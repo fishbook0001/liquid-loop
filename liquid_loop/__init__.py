@@ -23,6 +23,14 @@ from .replay_plan import (  # 确定性重放计划（蒸馏 RoboAgentLab 2026-1
     ReplayPlan, ReplayStep, ReplayAnchorMismatch, ReplayPlanError,
     build_plan, check_anchors, run_replay,
 )
+from .idle_anticipator import Candidate, generate_candidates  # 空闲预判候选生成（蒸馏 ProAct 2026-12-02）
+from .incremental_acquisition import (  # 覆盖感知增量获取（蒸馏 ProAct 2026-12-02）
+    AcquisitionPlan, Artifact, Evidence, InsufficientEvidence,
+    build_artifact, plan_acquisition,
+)
+from .delivery_gate import (  # 效用感知三档交付（蒸馏 ProAct 2026-12-02）
+    DeliveryDecision, DeliveryWindow, decide as delivery_decide, push_score,
+)
 from .auction_route import route, Bid, RouteDecision  # 拍卖路由原语（蒸馏 DeepMind 2610.22201，2026-10-21 接活 v390-DC1）
 from .bucket_brigade_credit import assign_credit, Contribution  # 信用分配原语（蒸馏 2610.22201+2610.22322，2026-10-21 接活 v390-DC2）
 from .cost_meter import CostMeter, Usage  # per-agent 成本/令牌计量 + 会话缓存亲和（蒸馏 magpie v392，2026-10-21 接活）
