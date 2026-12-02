@@ -31,6 +31,15 @@ from .incremental_acquisition import (  # 覆盖感知增量获取（蒸馏 ProA
 from .delivery_gate import (  # 效用感知三档交付（蒸馏 ProAct 2026-12-02）
     DeliveryDecision, DeliveryWindow, decide as delivery_decide, push_score,
 )
+from .editable_context import (  # 可编辑上下文镜像（蒸馏 CLM 2026-12-02）
+    ContextMirror, ContextParseError, mirror_context, reconcile,
+)
+from .context_edit_gate import (  # 上下文编辑 fit/shrink 门（蒸馏 CLM 2026-12-02）
+    EditDecision, apply_edit, counts_as_real_edit,
+)
+from .context_cost import (  # 前缀复用 FLOPs 口径（蒸馏 CLM 2026-12-02）
+    CostReport, ModelConstants, prefix_reuse_flops,
+)
 from .auction_route import route, Bid, RouteDecision  # 拍卖路由原语（蒸馏 DeepMind 2610.22201，2026-10-21 接活 v390-DC1）
 from .bucket_brigade_credit import assign_credit, Contribution  # 信用分配原语（蒸馏 2610.22201+2610.22322，2026-10-21 接活 v390-DC2）
 from .cost_meter import CostMeter, Usage  # per-agent 成本/令牌计量 + 会话缓存亲和（蒸馏 magpie v392，2026-10-21 接活）
