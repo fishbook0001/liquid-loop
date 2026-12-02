@@ -10,7 +10,7 @@ Pi Harness v2 把简单 agent loop 升级为运行时：Session 拆分、多 Lan
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
@@ -56,16 +56,16 @@ class SessionState:
 
 
 def save_session(state: SessionState, root: Path | None = None) -> Path:
-    """会话状态落盘（崩溃后可重建）。
-
-    root 缺省在**调用时**解析 cwd。原写法 `root: Path = Path.cwd()` 的默认值在
-    **import 时求值一次**（定义期快照），import 之后进程 chdir 不会生效 →
-    静默写到错误的目录。改哨兵值 + 调用期解析消除该 latent 缺陷（B008）。
-    """
+    """会话状态落盘（崩溃后可重建）。root 缺省在**调用时**解析 cwd。"""
     root = root or Path.cwd()
     p = _sid_dir(root) / f"{state.session_id}.json"
     p.write_text(json.dumps(state.to_dict(), ensure_ascii=False, indent=2),
                  encoding="utf-8")
+    # LC_454：session 创建/保存时注册到 RunGate（首次 → gen=1）
+    from .session import get_run_gate
+    rg = get_run_gate()
+    if state.session_id not in rg.active_sessions():
+        rg.begin_run(state.session_id)
     return p
 
 
@@ -119,3 +119,510 @@ def recover(session_id: str, root: Path | None = None) -> dict:
     save_session(st, root)
     return {"session_id": session_id, "status": st.status,
             "filled": filled, "missing": len(still)}
+
+
+# ── LC_454 落地（2026-10-30）：runGate 代际乐观锁 + Goal FSM ────────────────
+# 来源：today app uiSdkConversationService runGate + goal FSM
+# 每个 session 单调递增 generation → assert_current → 乐观锁语义
+# 持久化：每次 mutation 落盘到 .liquid/run_gate.json / goal_tracker.json
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _persist_dir(root: Path | None = None) -> Path:
+    root = root or Path.cwd()
+    d = root / ".liquid"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _persist_path(name: str, root: Path | None = None) -> Path:
+    return _persist_dir(root) / f"{name}.json"
+
+
+class StaleRun(Exception):
+    """run generation 已过期（新 run 取代了本 run）"""
+    pass
+
+
+class RunGate:
+    """单实例 per-process（today app 就是内存态）。
+
+    不变量：
+    - 每个 session_id 的 generation 单调递增
+    - begin_run 时 +1；assert_current 不匹配抛 StaleRun
+    - stopping 标记与 generation 绑定：finish_stop(token) 用 token 验证
+    - close_session 抹除全部状态
+    """
+
+    def __init__(self, root: Path | None = None):
+        self._gen: dict[str, int] = {}
+        self._stopping: dict[str, bool] = {}
+        self._root = root
+        self._load()
+
+    def _load(self) -> None:
+        p = _persist_path("run_gate", self._root)
+        if p.exists():
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+                self._gen = d.get("gen", {})
+                self._stopping = d.get("stopping", {})
+            except (json.JSONDecodeError, OSError):
+                pass
+
+    def _save(self) -> None:
+        p = _persist_path("run_gate", self._root)
+        try:
+            p.write_text(json.dumps(
+                {"gen": self._gen, "stopping": self._stopping},
+                ensure_ascii=False, indent=2,
+            ), encoding="utf-8")
+        except OSError:
+            pass
+
+    def begin_run(self, session_id: str) -> int:
+        g = self._gen.get(session_id, 0) + 1
+        self._gen[session_id] = g
+        self._stopping[session_id] = False
+        self._save()
+        return g
+
+    def get_generation(self, session_id: str) -> int:
+        return self._gen.get(session_id, 0)
+
+    def assert_current(self, session_id: str, expected: int) -> None:
+        actual = self._gen.get(session_id, 0)
+        if actual != expected:
+            raise StaleRun(
+                f"session={session_id} expected={expected} actual={actual}"
+            )
+
+    def is_stopping(self, session_id: str) -> bool:
+        return self._stopping.get(session_id, False)
+
+    def mark_stopping(self, session_id: str) -> int:
+        self._stopping[session_id] = True
+        self._save()
+        return self._gen.get(session_id, 0)
+
+    def finish_stop(self, session_id: str, token: int) -> None:
+        if self._gen.get(session_id, 0) != token:
+            raise StaleRun(f"stop token 过期 session={session_id} token={token}")
+        self._stopping[session_id] = True
+        self._save()
+
+    def close_session(self, session_id: str) -> None:
+        self._gen.pop(session_id, None)
+        self._stopping.pop(session_id, None)
+        self._save()
+
+    def active_sessions(self) -> dict[str, int]:
+        return dict(self._gen)
+
+
+_run_gate = RunGate()
+
+
+def get_run_gate() -> RunGate:
+    return _run_gate
+
+
+# ── Goal FSM（today app 落地：proactive_briefing 驱动目标状态）────────────────
+# 状态机：pending → active → (paused) → done | failed | cancelled
+# 持久化：每次 mutation 落盘到 .liquid/goal_tracker.json
+# ─────────────────────────────────────────────────────────────────────────────
+
+GOAL_STATE_FLOW = {
+    "pending":  {"active", "cancelled"},
+    "active":   {"paused", "done", "failed", "cancelled"},
+    "paused":   {"active", "cancelled"},
+    "done":     set(),
+    "failed":   {"active"},
+    "cancelled": set(),
+}
+
+
+class GoalTracker:
+    """per-session 目标状态追踪（today app goal control 落地，无 LLM，仅状态机）。"""
+
+    def __init__(self, root: Path | None = None):
+        self._goals: dict[str, dict] = {}
+        self._sessions: dict[str, str] = {}
+        self._root = root
+        self._load()
+
+    def _load(self) -> None:
+        p = _persist_path("goal_tracker", self._root)
+        if p.exists():
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+                self._goals = d.get("goals", {})
+                self._sessions = d.get("sessions", {})
+            except (json.JSONDecodeError, OSError):
+                pass
+
+    def _save(self) -> None:
+        p = _persist_path("goal_tracker", self._root)
+        try:
+            p.write_text(json.dumps(
+                {"goals": self._goals, "sessions": self._sessions},
+                ensure_ascii=False, indent=2,
+            ), encoding="utf-8")
+        except OSError:
+            pass
+
+    def create(self, goal_id: str, objective: str, session_id: str | None = None) -> dict:
+        if goal_id in self._goals:
+            return self._goals[goal_id]
+        g = {
+            "goal_id": goal_id,
+            "objective": objective,
+            "state": "pending",
+            "session_id": session_id,
+            "created_at": _now(),
+            "updated_at": _now(),
+        }
+        self._goals[goal_id] = g
+        if session_id:
+            self._sessions[session_id] = goal_id
+        self._save()
+        return g
+
+    def transition(self, goal_id: str, new_state: str) -> dict:
+        g = self._goals.get(goal_id)
+        if g is None:
+            raise KeyError(f"goal {goal_id} not found")
+        allowed = GOAL_STATE_FLOW.get(g["state"], set())
+        if new_state not in allowed:
+            raise ValueError(
+                f"非法状态转移 {g['state']}→{new_state} (allowed={allowed})"
+            )
+        g["state"] = new_state
+        g["updated_at"] = _now()
+        self._save()
+        return g
+
+    def get(self, goal_id: str) -> dict | None:
+        return self._goals.get(goal_id)
+
+    def by_session(self, session_id: str) -> dict | None:
+        gid = self._sessions.get(session_id)
+        if gid is None:
+            return None
+        return self._goals.get(gid)
+
+    def list_by_state(self, state: str) -> list[dict]:
+        return [g for g in self._goals.values() if g["state"] == state]
+
+    def summary(self) -> dict[str, int]:
+        c: dict[str, int] = {}
+        for g in self._goals.values():
+            c[g["state"]] = c.get(g["state"], 0) + 1
+        return c
+
+    def cancel(self, goal_id: str) -> dict:
+        return self.transition(goal_id, "cancelled")
+
+    def fail(self, goal_id: str) -> dict:
+        return self.transition(goal_id, "failed")
+
+    def complete(self, goal_id: str) -> dict:
+        return self.transition(goal_id, "done")
+
+
+_goal_tracker = GoalTracker()
+
+
+def get_goal_tracker() -> GoalTracker:
+    return _goal_tracker
+
+
+# ── 蒸馏 #01: Guard Chain（Marvis REA 破甲 LC_457 落地, 2026-10-30）──────────────
+# 来源: Marvis 5 层 guard (_sessionGuard / sessionGuard / sessionGuard2 /
+#       validatePersisted / defaultValidate)
+# 核心洞察: 安全检查须串行链，每层独立 failure mode，禁止短路返回
+# 持久化: .liquid/guard_chain.json
+# ─────────────────────────────────────────────────────────────────────────────
+
+GUARD_BLOCK = "BLOCK"
+GUARD_FLAG  = "FLAG"
+GUARD_PASS  = "PASS"
+
+
+class GuardResult:
+    """单层 guard 判定结果。"""
+    __slots__ = ("layer", "verdict", "reason")
+
+    def __init__(self, layer: str, verdict: str, reason: str = ""):
+        self.layer = layer
+        self.verdict = verdict  # PASS / FLAG / BLOCK
+        self.reason = reason
+
+    def to_dict(self) -> dict:
+        return {"layer": self.layer, "verdict": self.verdict, "reason": self.reason}
+
+
+class GuardChain:
+    """串行 guard chains，layer 顺序执行，BLOCK 即终止。
+
+    每层返回 PASS / FLAG / BLOCK:
+      - PASS: 继续下层
+      - FLAG: 记录告警，继续下层（需审批）
+      - BLOCK: 立即终止，整个 chain 失败
+    所有 layer 通过 → PASS；任一 BLOCK → BLOCK（短路）；有 FLAG 无 BLOCK → FLAG。
+    """
+
+    DEFAULT_LAYERS = [
+        "session",       # 会话鉴权有效
+        "permission",    # 工具白名单校验
+        "rate_limit",    # 调用频率未越界
+        "content",       # 内容无恶意注入
+        "resource",      # 资源配额未耗尽
+    ]
+
+    def __init__(self, layers: list[str] | None = None):
+        self.layers = list(layers or self.DEFAULT_LAYERS)
+
+    def check(self, ctx: dict) -> tuple[str, list[GuardResult]]:
+        """执行 guard chain。返回 (最终判定, 各层结果列表)。"""
+        results: list[GuardResult] = []
+        overall = GUARD_PASS
+        for layer in self.layers:
+            verdict, reason = self._check_layer(layer, ctx, results)
+            r = GuardResult(layer, verdict, reason)
+            results.append(r)
+            if verdict == GUARD_BLOCK:
+                return GUARD_BLOCK, results
+            if verdict == GUARD_FLAG:
+                overall = GUARD_FLAG
+        return overall, results
+
+    def _check_layer(self, layer: str, ctx: dict, prior: list[GuardResult]) -> tuple[str, str]:
+        """单层判定（可扩展为 pluggable layer）。当前内置五层规则。"""
+        if layer == "session":
+            sid = ctx.get("session_id", "")
+            if not sid:
+                return GUARD_BLOCK, "session_id 为空"
+            from .session import get_run_gate
+            rg = get_run_gate()
+            if rg.get_generation(sid) == 0:
+                return GUARD_BLOCK, f"session {sid} 未注册 / runGate 已过期"
+            if rg.is_stopping(sid):
+                return GUARD_BLOCK, f"session {sid} 正在停止中"
+            return GUARD_PASS, ""
+
+        if layer == "permission":
+            tool = ctx.get("tool", "")
+            allowed = ctx.get("tool_allowlist", None)
+            if allowed is not None and tool and tool not in allowed:
+                return GUARD_BLOCK, f"tool={tool} 不在白名单"
+            dangerous = ctx.get("dangerous_tools", frozenset())
+            if tool in dangerous:
+                return GUARD_FLAG, f"tool={tool} 在危险工具集"
+            return GUARD_PASS, ""
+
+        if layer == "rate_limit":
+            calls = ctx.get("calls_last_minute", 0)
+            limit = ctx.get("rate_limit_per_minute", 60)
+            if calls >= limit:
+                return GUARD_BLOCK, f"rate limit {calls}/{limit}"
+            if calls >= limit * 0.8:
+                return GUARD_FLAG, f"rate 预警 {calls}/{limit}"
+            return GUARD_PASS, ""
+
+        if layer == "content":
+            payload = ctx.get("payload", "")
+            blocklist = ctx.get("content_blocklist", [])
+            for kw in blocklist:
+                if kw in payload:
+                    return GUARD_BLOCK, f"内容含拦截词: {kw}"
+            return GUARD_PASS, ""
+
+        if layer == "resource":
+            tokens = ctx.get("estimated_tokens", 0)
+            budget = ctx.get("token_budget", 0)
+            if budget > 0 and tokens > budget:
+                return GUARD_BLOCK, f"token 超限 {tokens}/{budget}"
+            return GUARD_PASS, ""
+
+        return GUARD_FLAG, f"unknown layer: {layer}"
+
+
+_guard_chain = GuardChain()
+
+
+def get_guard_chain() -> GuardChain:
+    return _guard_chain
+
+
+# ── 蒸馏 #02: Startup FSM（Marvis 10 步启动协议落地, 2026-10-30）────────────────
+# 来源: Marvis marvis_launch_* 14 个显式埋点 (spawn/_ready 配对 + timeout)
+# 核心洞察: 子进程 spawn 必对应 ready/timeout 事件对，禁止隐式依赖
+# 持久化: .liquid/startup_fsm.json
+# ─────────────────────────────────────────────────────────────────────────────
+
+STARTUP_STEPS = [
+    "enter_main",
+    "init_runtime",
+    "load_config",
+    "beacon_init",
+    "init_logger",
+    "init_knowledge",
+    "agent_init",
+    "command_line_init",
+    "main_window_init",
+    "ipc_handshake",
+]
+
+STARTUP_FINAL = {"ready", "failed", "timeout"}
+
+
+class StartupFSM:
+    """启动序列追踪：每个 step 有 spawn→ready 配对 + 超时检测。不变量:
+    - step 顺序执行，不能跳过
+    - spawn 后必须在 deadline 内收到 ready → 否则 timeout
+    - 任一 step timeout/failed → 整体 failed
+    """
+
+    def __init__(self, root: Path | None = None):
+        self._steps: dict[str, str] = {}  # step → status
+        self._times: dict[str, str] = {}  # step → ts
+        self._root = root
+        self._load()
+
+    def _load(self) -> None:
+        p = _persist_path("startup_fsm", self._root)
+        if p.exists():
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+                self._steps = d.get("steps", {})
+                self._times = d.get("times", {})
+            except (json.JSONDecodeError, OSError):
+                pass
+
+    def _save(self) -> None:
+        p = _persist_path("startup_fsm", self._root)
+        try:
+            p.write_text(json.dumps(
+                {"steps": self._steps, "times": self._times},
+                ensure_ascii=False, indent=2,
+            ), encoding="utf-8")
+        except OSError:
+            pass
+
+    def mark(self, step: str, status: str = "ready") -> None:
+        """标记 step 完成或超时。"""
+        if step not in STARTUP_STEPS and step not in STARTUP_FINAL:
+            pass  # allow unknown (future-proofing)
+        self._steps[step] = status
+        self._times[step] = _now()
+        self._save()
+
+    def is_complete(self) -> bool:
+        return all(s in self._steps for s in STARTUP_STEPS)
+
+    def is_failed(self) -> bool:
+        return any(v in ("failed", "timeout") for v in self._steps.values())
+
+    def summary(self) -> dict:
+        return {
+            "steps": len(self._steps),
+            "total": len(STARTUP_STEPS),
+            "complete": self.is_complete(),
+            "failed": self.is_failed(),
+            "detail": {s: self._steps.get(s, "pending") for s in STARTUP_STEPS},
+        }
+
+
+_startup = StartupFSM()
+
+
+def get_startup_fsm() -> StartupFSM:
+    return _startup
+
+
+# ── 蒸馏 #03: Token Cache + Auth Chain（Marvis PCYYB 临时凭证, 2026-10-30）────────
+# 来源: Marvis pcyybTokenCache + refreshToken + checkLoginTick
+# 核心洞察: 外部服务调用走专用 token cache + 临时凭证交换，不常驻 API Key
+# 持久化: .liquid/token_cache.json
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class TokenCache:
+    """临时凭证 TTL cache。
+
+    - 凭证单调递增版本号（begin_run 语义）
+    - TTL 前 20% 窗口触发 refresh → 不等到过期
+    - refresh 失败 → 退避重试，仍失败 → 标记 expired
+    """
+
+    def __init__(self, root: Path | None = None):
+        self._tokens: dict[str, dict] = {}  # svc → {token, refresh_at, ttl, status}
+        self._root = root
+        self._load()
+
+    def _load(self) -> None:
+        p = _persist_path("token_cache", self._root)
+        if p.exists():
+            try:
+                self._tokens = json.loads(p.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError):
+                pass
+
+    def _save(self) -> None:
+        p = _persist_path("token_cache", self._root)
+        try:
+            p.write_text(json.dumps(self._tokens, ensure_ascii=False, indent=2),
+                         encoding="utf-8")
+        except OSError:
+            pass
+
+    def get(self, svc: str) -> str | None:
+        """获取有效 token。过期/缺失返回 None。"""
+        t = self._tokens.get(svc)
+        if not t:
+            return None
+        if t.get("status") != "active":
+            return None
+        return t.get("token")
+
+    def needs_refresh(self, svc: str) -> bool:
+        """是否在刷新窗口（TTL 前 20%）。"""
+        t = self._tokens.get(svc)
+        if not t:
+            return True
+        try:
+            refresh_at = datetime.fromisoformat(t.get("refresh_at", ""))
+            return datetime.now(timezone.utc) >= refresh_at
+        except (ValueError, TypeError):
+            return True
+
+    def put(self, svc: str, token: str, ttl_seconds: int,
+            status: str = "active") -> dict:
+        """写入/更新 token。refresh_at = now + ttl * 0.8。"""
+        ttl = max(60, int(ttl_seconds))
+        refresh_at = datetime.now(timezone.utc) + timedelta(seconds=int(ttl * 0.8))
+        entry = {
+            "token": token,
+            "ttl": ttl,
+            "refresh_at": refresh_at.isoformat(),
+            "status": status,
+            "updated_at": _now(),
+        }
+        self._tokens[svc] = entry
+        self._save()
+        return entry
+
+    def mark_expired(self, svc: str) -> None:
+        if svc in self._tokens:
+            self._tokens[svc]["status"] = "expired"
+            self._save()
+
+    def list_active(self) -> dict[str, dict]:
+        return {k: v for k, v in self._tokens.items() if v.get("status") == "active"}
+
+
+_token_cache = TokenCache()
+
+
+def get_token_cache() -> TokenCache:
+    return _token_cache

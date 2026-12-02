@@ -35,7 +35,7 @@ def _load_consensus_parties():
     唯一事实源 = ~/.liquidloop/memory/.liquid/identity_registry.json（2026-09-23 合并
     distill_registry.json/agents 后统一；原 distill_registry.json/agents 已移除去冗余）。
 
-    返回 set(agent_id) 或 None（文件缺失/不可读 → fail-open：允许全部，不告警不拒绝）。
+    返回 set(agent_id) 或 None（文件缺失/不可读 → fail-closed：返回空集拒绝全部，不告警不拒绝）。
     结果缓存于模块级；registry 变更需随 8790 进程 reload 生效。
     """
     global _CONSENSUS_PARTY_CACHE
@@ -50,9 +50,43 @@ def _load_consensus_parties():
         _CONSENSUS_PARTY_CACHE = _parties
         return _parties
     except Exception:
-        _CONSENSUS_PARTY_CACHE = None
-        return None
+        _CONSENSUS_PARTY_CACHE = set()
+        return set()
 
+_CONSENSUS_GRANTS_CACHE = "UNSET"
+
+def _load_consensus_grants():
+    """读取飞哥显式授权放行名单（共识隔离的唯一突破通道）。
+
+    唯一事实源 = ~/.liquidloop/memory/.liquid/consensus_grants.json：
+    {"grants": [{"agent_id": "...", "granted_at": "...", "reason": "...", "expires_at": "..."}]}
+
+    语义：隔离为硬性（LIQUID_CONSENSUS_ENFORCE=1 时非白名单一律拒绝成核）；
+    突破隔离的唯一途径 = 飞哥明确授权后将 agent_id 写入本文件（可审计、可撤销、可过期）。
+    文件缺失/不可读/无匹配 → 返回空集（不授权任何人突破）。
+    结果缓存于模块级；授权变更需随 8790 进程 reload 生效。
+    """
+    global _CONSENSUS_GRANTS_CACHE
+    if _CONSENSUS_GRANTS_CACHE != "UNSET":
+        return _CONSENSUS_GRANTS_CACHE
+    p = os.path.expanduser("~/.liquidloop/memory/.liquid/consensus_grants.json")
+    try:
+        with open(p, encoding="utf-8") as _f:
+            _data = json.load(_f)
+        _grants = set()
+        for _g in (_data.get("grants", []) or []):
+            _aid = _g.get("agent_id")
+            if not _aid:
+                continue
+            _exp = _g.get("expires_at")
+            if _exp and _exp <= datetime.now(timezone.utc).isoformat():
+                continue  # 过期授权不生效
+            _grants.add(_aid)
+        _CONSENSUS_GRANTS_CACHE = _grants
+        return _grants
+    except Exception:
+        _CONSENSUS_GRANTS_CACHE = set()
+        return set()
 
 # ========== 链式哈希审计（借鉴 KFG MemoryGovernance）==========
 
@@ -128,6 +162,10 @@ class Anchor:
     staleness_score: float = 0.0      # 常驻陈旧度 = f(时间,访问,证据质量)（缺4·重构非重写）
     last_probed: str = ""             # 主动探活时间戳（缺2）
     liveness: str = "unknown"         # active / dormant / dead / unknown（缺2）
+    # ── AMemGym 启发:锚点生命阶段三态(零破坏性新增,存量锚点默认 evolving 逐步由 derive_life_stage 迁移)──
+    life_stage: str = "evolving"      # evolving / stable / decaying
+    # ── v2.4 本体化 Phase0：锚点类型系统（零破坏性新增，缺省 backwards-compat）──
+    type: str = "concept"  # concept | person | project | event | evidence | mechanism | principle | general_rule
 
     def decay_value(self, factor: float = 0.95, evidence_count: int = 0) -> float:
         if not self.created_at:
@@ -228,7 +266,25 @@ class Anchor:
         evidence_factor = min(len(self.evidence_ids) / 5.0, 1.0)
         freshness = 0.5 * time_factor + 0.3 * access_factor + 0.2 * evidence_factor
         self.staleness_score = round(max(0.0, min(1.0, 1.0 - freshness)), 4)
+        self.derive_life_stage()
         return self.staleness_score
+
+    def derive_life_stage(self) -> str:
+        """AMemGym 启发:根据 staleness_score 派生三态生命阶段(不改变 staleness 自身语义)。
+
+        阈值对齐 probe 的 liveness 分档(staleness<0.6=active, 0.6~0.85=dormant, >=0.85→decaying):
+          staleness < 0.35  → evolving  (高频访问/证据增长中)
+          0.35 ≤ staleness < 0.65 → stable  (稳定或缓慢衰退)
+          staleness ≥ 0.65  → decaying  (显著衰退,接近归档线)
+        零破坏性:仅写入 life_stage 字段,不修改 staleness_score / liveness。
+        """
+        if self.staleness_score < 0.35:
+            self.life_stage = "evolving"
+        elif self.staleness_score < 0.65:
+            self.life_stage = "stable"
+        else:
+            self.life_stage = "decaying"
+        return self.life_stage
 
     def age_days(self, ref_dt=None) -> float:
         """锚点年龄（天）：created_at → ref。空 created_at 视为极老(9999)以便归档。"""
@@ -350,6 +406,14 @@ class Evidence:
     confidence: float = 0.0  # 0~1 写入者置信度；模型常规推断0.5，用户手写行=1.0
     user_owned: bool = False  # True=用户手写行，冲突/成核时优先级高于模型推断行
     # superseded_by 已存在(v1.8软取代)：被哪条新证据取代，与 invalidated_at 互补
+    # ── LC_443 X-cand-14:参数化占位符(证据模板槽位) ──
+    template_slots: list = field(default_factory=list)  # 参数化占位符名(无{{}}),如 ["project_name","api_path"]
+    # ── LC_456 落地(2026-10-30): 遗忘曲线 importance + AstrBot memory_system 遗忘曲线 ──
+    importance: int = 5              # 重要度 1-10，控制半衰期倍数；5=baseline
+    next_decay_at: str = ""          # 下次衰减评估时间戳；空=用默认周期
+    # ── LC_456 落地(2026-10-30): 隐私边界 + memory_beyond 模型 ──
+    scope: str = "session"           # session(本会话) / shared(跨会话共享) / global(全局，默认关)
+    source_agent_id: str = ""        # 写入者 agent_id（覆盖默认 agent_id 作为 source）
 
 
 @dataclass
@@ -415,6 +479,8 @@ class Memory:
     # ── v2.1 权威直注核（authority_direct，规则类单源合法）──
     authority_source: str = ""  # 权威来源标识（如 marvis_rule_v1, liquid_loop_spec）
     authorization_record: str = ""  # 授权记录（如 user_authorized@2026-08-20, scope=R17-R27）
+    # ── LC_443 X-cand-14:参数化占位符(记忆模板槽位) ──
+    template_slots: list = field(default_factory=list)  # 参数化占位符名(无{{}}),如 ["project_name","api_path"]
 
 
 @dataclass

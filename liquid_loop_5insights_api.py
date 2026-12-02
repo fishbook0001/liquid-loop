@@ -185,8 +185,17 @@ class InsightsAPIHandler(BaseHTTPRequestHandler):
             if not internal_params or not external_params:
                 self._send_json({"error": "both_internal_and_external_required"}, status=400)
                 return
-            result = dual_engine_monitor_decision(internal_params, external_params)
-            self._send_json(result)
+            try:
+                result = dual_engine_monitor_decision(internal_params, external_params)
+                self._send_json(result)
+            except (TypeError, ValueError, KeyError) as exc:
+                # 2026-10-22 健壮性修复：缺必填字段时底层抛异常且未被捕获，
+                # 导致连接直接断开（HTTP 000）。现统一转 400 JSON 响应。
+                self._send_json({
+                    "error": "invalid_internal_params",
+                    "message": str(exc),
+                    "hint": "internal 需含 memory_total / recall_success_rate / association_density / regeneration_score / task_completion_rate / error_rate / cpu_usage / memory_usage / disk_usage 等必填字段"
+                }, status=400)
 
         elif self.path == "/api/v1/feeder/run":
             # T2 D4/D5 写侧：手工触发一轮喂送（默认 D5 按周期判定，force_d5 可强制）

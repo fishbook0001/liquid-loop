@@ -12,6 +12,7 @@ from .workspace import (
     WorkspaceState, Anchor, Evidence, Memory,
     Conflict, StateSnapshot, AnchorRelation, AuditChain, now,
 )
+from .workspace_models import WorkingMemoryItem
 
 
 LIQUID_DIR = ".liquid"
@@ -368,4 +369,8 @@ def _from_dict(data: dict) -> WorkspaceState:
         instant_events=data.get("instant_events", []),
         instant_awareness_stats=data.get("instant_awareness_stats", {"total_events": 0, "detected": 0, "awareness_rate": 0.0}),
         instant_recent_ops=data.get("instant_recent_ops", []),
+        # 【v2.1.0】L1 工作记忆层
+        working_memory=[WorkingMemoryItem(**_safe_kwargs(WorkingMemoryItem, w)) for w in data.get("working_memory", [])],
+        working_memory_capacity=data.get("working_memory_capacity", 50),
+        working_memory_default_ttl_hours=data.get("working_memory_default_ttl_hours", 4),
     )

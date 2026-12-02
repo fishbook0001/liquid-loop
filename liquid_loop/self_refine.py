@@ -71,6 +71,47 @@ class SelfRefineEngine:
                 })
         return probes
 
+    def generate_primitive_probes(self, anchor_ids=None):
+        """LC_399 Agent Primitives: Review/Voting/Planning 三模板探测。
+        Review: 审查现有证据链，找逻辑漏洞/缺失。
+        Voting: 并行生成多个候选让probe投票选最优。
+        Planning: 将成核任务拆为 Plan→Execute 两阶段。
+        """
+        probes = []
+        anchors = self.state.anchors
+        if anchor_ids:
+            anchors = [a for a in anchors if a.id in anchor_ids]
+        for a in anchors:
+            evs = [e for e in self.state.evidences if e.anchor_id == a.id]
+            # Review probe
+            probes.append({
+                "type": "review",
+                "primitive": "Review",
+                "question": f"[Review] 锚点'{a.name}'的{len(evs)}条证据链是否完整？有无逻辑漏洞或缺失环节？",
+                "mode": "critique",
+                "source_id": a.id,
+            })
+            # Voting probe
+            if evs:
+                top = sorted(evs, key=lambda e: e.weight, reverse=True)[:3]
+                probes.append({
+                    "type": "voting",
+                    "primitive": "Voting",
+                    "question": f"[Voting] 锚点'{a.name}'的{len(evs)}条证据中，哪条权重最高？请投票选Top-3。",
+                    "candidates": [e.id for e in top],
+                    "mode": "elect",
+                    "source_id": a.id,
+                })
+            # Planning probe
+            probes.append({
+                "type": "planning",
+                "primitive": "Planning",
+                "question": f"[Planning] 要为锚点'{a.name}'补强证据，请规划Plan(采集什么)→Execute(如何成核)两阶段。",
+                "mode": "plan_execute",
+                "source_id": a.id,
+            })
+        return probes
+
     def verify(self, probe: dict[str, Any]) -> dict[str, Any]:
         """验证单条探测：用关键词检索模拟回忆。"""
         question = probe.get("question", "")

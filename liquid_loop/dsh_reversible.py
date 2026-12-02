@@ -2,6 +2,10 @@
 """
 dsh_reversible.py — Cordis 可逆副作用（Disposable Pattern）零依赖原语
 ==============================================================================
+**[STATUS: infrastructure-reserved]** — 底座已完整实现 + 单元测试通过，当前生产
+路径暂零调用（预留给 undo_snapshot / supersede rollback 等可逆写路径的后续接入）。
+删除前务必确认无调用方——见 `__init__.py` 的 re-export 链路与 `tests/` 中的自测。
+
 蒸馏自 DeepSeek Harness #204（2026-08-14 一手核验），2026-08-28 接活进液环运行时。
 
 Cordis 的核心机制（Koishi/Shigma 元框架，DeepSeek vendored + 北大联合扩展）：

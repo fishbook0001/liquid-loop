@@ -29,6 +29,9 @@ _ENTITY_TOKEN = re.compile(r"[一-鿿]|[a-zA-Z0-9]+")
 # D编号提取（军师调研 D570 / [D593] / 标签·D590 等主题标识）
 _D_ID_RE = re.compile(r"\bD\d{2,}\b")
 
+# LC_443 X-cand-14:参数化占位符匹配（{{xxx}}格式）
+_TEMPLATE_SLOT_RE = re.compile(r"\{\{(\w+)\}\}")
+
 # 顶层scope标签：只标识证据域，不标识内容主题，标签匹配时跳过
 _SCOPE_TAG_RE = re.compile(r"^(research|fix|active_question|junshi_distill)$")
 
@@ -36,6 +39,37 @@ _SCOPE_TAG_RE = re.compile(r"^(research|fix|active_question|junshi_distill)$")
 def _extract_d_ids(s: str) -> set:
     """提取内容中的D编号集合（如 {'D570','D593'}）；无编号返回空集。"""
     return set(_D_ID_RE.findall(s or ""))
+
+
+def _detect_template_slots(content: str) -> list:
+    """LC_443 X-cand-14:从文本中检测 {{xxx}} 占位符，返回保序去重的槽位名列表。
+
+    参数:
+        content: 输入文本（如 "{{project_name}} 的 API"）
+    返回:
+        含括号内名称的列表（如 ["project_name"]），无括号，去重保序
+    """
+    if not content:
+        return []
+    seen = set()
+    result = []
+    for m in _TEMPLATE_SLOT_RE.findall(content):
+        if m not in seen:
+            seen.add(m)
+            result.append(m)
+    return result
+
+
+def _normalize_slots(slots: list) -> list:
+    """LC_443 X-cand-14:清洗 slot 名（strip + lowercase + 去空串 + 保序去重）。"""
+    seen = set()
+    result = []
+    for s in slots:
+        name = (s or "").strip().lower()
+        if name and name not in seen:
+            seen.add(name)
+            result.append(name)
+    return result
 
 
 def _subject_drift_penalty(evidence_content: str, memory_content: str) -> float:
@@ -162,7 +196,8 @@ def compute_match_score(evidence_content: str, memory_content: str,
                         evidence_anchor_id: str = "",
                         memory_evidence_anchor_ids: set | None = None,
                         evidence_principle: str = "",
-                        memory_principle: str = "") -> float:
+                        memory_principle: str = "",
+                        conflict_penalty: float = 0.0) -> float:
     """计算evidence与Memory的匹配得分（0~1）。
 
     权重：
@@ -180,20 +215,47 @@ def compute_match_score(evidence_content: str, memory_content: str,
     tag_bonus = 0.15 * _tag_prefix_match(evidence_content, memory_content)
     principle_bonus = 0.15 if _principle_match(evidence_principle, memory_principle) else 0.0
     score = 0.2 * kw + 0.15 * jac + 0.15 * dist_sim + anchor_bonus + tag_bonus + principle_bonus
-    # L2主题漂移惩罚：编号无交集 → 总分衰减，阻断跨主题吸附（D570≠D571）
+    # L2主题漂移惩罚:编号无交集 → 总分衰减,阻断跨主题吸附(D570≠D571)
     score *= _subject_drift_penalty(evidence_content, memory_content)
+    # LC_442 X-cand-13:反模式惩罚(关系型冲突惩罚,来自 AnchorRelation 拓扑)
+    score = max(score - conflict_penalty, 0.0)
     return round(min(score, 1.0), 4)
+
+
+def _conflict_pairs_from_state(state) -> set:
+    """从 AnchorRelation 拓扑中提取 conflict 类型的锚点对(LC_442 X-cand-13)。
+
+    返回 {(source_id, target_id), ...} 的无序对集合(双向对称存储,
+    查 (a,b) 时要求 a 和 b 都出现任一方向即视为 conflict)。
+    """
+    pairs = set()
+    if not state:
+        return pairs
+    for r in getattr(state, 'relations', []):
+        if getattr(r, 'relation_type', 'relates_to') == 'conflict':
+            s, t = getattr(r, 'source_id', ''), getattr(r, 'target_id', '')
+            if s and t:
+                pairs.add((s, t))
+                pairs.add((t, s))
+    return pairs
 
 
 def find_best_match(evidence_content: str, memories: list,
                     evidence_anchor_id: str = "",
                     evidences: list | None = None,
                     evidence_principle: str = "",
-                    threshold: float = 0.35) -> tuple[object, float] | None:
-    """为新evidence寻找最佳匹配的Memory。
+                    threshold: float = 0.35,
+                    state=None) -> tuple[object, float] | None:
+    """为新evidence寻找最佳匹配的 Memory(读路径)。
 
-    返回 (memory, score) 或 None（无匹配达到阈值）。
-    每个evidence最多匹配到1个Memory（最佳匹配）。
+    读路径职责:从已有记忆中找最相关的一条,不修改任何状态,只返回匹配结果。
+    LC_441 MemOS 内化:读路径跳过 TTL 已过期的 Memory(is_expired()=True),
+    防止过期记忆被召回重生(对齐 MemOS 的 TTL 硬淘汰原则)。
+    LC_442 Cindy 内化:读路径尊重 AnchorRelation 中的 conflict 关系,
+    对与 evidence 的 anchor 有 conflict 关系的 memory anchor 给予反模式惩罚。
+
+    返回 (memory, score) 或 None（无匹配达到阈值或全过期）。
+    每个 evidence 最多匹配到 1 个 Memory（最佳匹配）。
     """
     if not memories:
         return None
@@ -204,18 +266,31 @@ def find_best_match(evidence_content: str, memories: list,
         for e in evidences:
             ev_id_to_anchor[getattr(e, 'id', '')] = getattr(e, 'anchor_id', '')
 
+    # 预提取 conflict 对(LC_442 X-cand-13)
+    conflicts = _conflict_pairs_from_state(state) if state is not None else set()
+
     best_memory = None
     best_score = 0.0
 
     for m in memories:
-        # 跳过已归档/已满的Memory
+        # 跳过已归档/已满/已过期的 Memory(LC_441:读路径尊重 TTL)
         if len(getattr(m, 'evidence_ids', [])) >= 50:
+            continue
+        if getattr(m, 'is_expired', lambda: False)():
             continue
 
         mem_anchor_ids = set()
         for eid in getattr(m, 'evidence_ids', []):
             if eid in ev_id_to_anchor:
                 mem_anchor_ids.add(ev_id_to_anchor[eid])
+
+        # conflict penalty:memory 的 evidence anchor 与当前 evidence anchor 有冲突 → 罚分
+        penalty = 0.0
+        if conflicts and evidence_anchor_id and mem_anchor_ids:
+            for ma in mem_anchor_ids:
+                if (evidence_anchor_id, ma) in conflicts:
+                    penalty = 0.1
+                    break
 
         score = compute_match_score(
             evidence_content=evidence_content,
@@ -224,6 +299,7 @@ def find_best_match(evidence_content: str, memories: list,
             memory_evidence_anchor_ids=mem_anchor_ids,
             evidence_principle=evidence_principle,
             memory_principle=getattr(m, 'principle', ''),
+            conflict_penalty=penalty,
         )
 
         if score > best_score:
@@ -236,9 +312,12 @@ def find_best_match(evidence_content: str, memories: list,
 
 
 def update_memory_with_evidence(memory, evidence, match_score: float = 0.0) -> dict:
-    """将evidence关联到Memory，并更新结晶内容（活锚点演化）。
+    """将 evidence 关联到 Memory,并更新结晶内容(写路径·活锚点演化)。
 
-    更新逻辑：
+    写路径职责:evidence 匹配成功后修改 Memory 状态(关联/融合/增稳/计数)。
+    与 find_best_match(读路径)分离:读路径只匹配不动状态,写路径才修改状态。
+
+    更新逻辑:
     1. evidence_id加入memory.evidence_ids（去重）
     2. 结晶内容加权融合：旧内容权重=n/(n+1)，新evidence权重=1/(n+1)
        （n=关联证据数，旧内容随证据数衰减，避免单条证据主导）
@@ -252,6 +331,13 @@ def update_memory_with_evidence(memory, evidence, match_score: float = 0.0) -> d
     ev_id = getattr(evidence, 'id', '')
     ev_content = getattr(evidence, 'content', '')
     ev_agent = getattr(evidence, 'agent_id', '')
+
+    # LC_443 X-cand-14:自动识别 evidence 中的模板槽位
+    if hasattr(evidence, 'template_slots') and ev_content:
+        raw_slots = _detect_template_slots(ev_content)
+        if raw_slots:
+            existing = list(getattr(evidence, 'template_slots', []) or [])
+            evidence.template_slots = _normalize_slots(existing + raw_slots)
 
     # 1. 关联evidence（去重）
     if ev_id not in memory.evidence_ids:
@@ -504,6 +590,11 @@ def _create_preliminary_crystal(state, evidence, similar_evidence, match_score: 
     # 确定principle（取非空的那个）
     principle = getattr(ev1, 'principle', '') or getattr(ev2, 'principle', '')
 
+    # LC_443 X-cand-14:继承两条参数的模板槽位
+    ev1_slots = getattr(ev1, 'template_slots', []) or []
+    ev2_slots = getattr(ev2, 'template_slots', []) or []
+    merged_slots = _normalize_slots(ev1_slots + ev2_slots) if (ev1_slots or ev2_slots) else []
+
     # 创建Memory
     memory = Memory(
         content=fused_content,
@@ -516,6 +607,7 @@ def _create_preliminary_crystal(state, evidence, similar_evidence, match_score: 
         principle=principle,
         principle_grounded=bool(principle),
         tier="fact",
+        template_slots=merged_slots,
     )
 
     # 标记为初步结晶
@@ -566,10 +658,11 @@ def adaptive_crystallize(state, evidence, threshold: float = 0.35) -> dict:
         evidences=evidences,
         evidence_principle=getattr(evidence, 'principle', ''),
         threshold=threshold,
+        state=state,
     )
 
     if result is None:
-        # 匹配失败：检查是否有接近阈值的匹配（需要降低阈值重新找最佳）
+        # 匹配失败:检查是否有接近阈值的匹配(需要降低阈值重新找最佳)
         near_result = find_best_match(
             evidence_content=getattr(evidence, 'content', ''),
             memories=memories,
@@ -577,6 +670,7 @@ def adaptive_crystallize(state, evidence, threshold: float = 0.35) -> dict:
             evidences=evidences,
             evidence_principle=getattr(evidence, 'principle', ''),
             threshold=ACTIVE_VERIFY_LOW,  # 降低阈值找接近匹配
+            state=state,
         )
 
         if near_result is not None:

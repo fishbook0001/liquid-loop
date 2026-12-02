@@ -414,6 +414,59 @@ class CPERegularizer:
             "remaining": len(evs) - len(to_remove),
         }
 
+    # ── LC_451 落地（2026-10-30）：推理密度 / 硬度预算侧写 ──────────────────
+    # 不改写现有裁决链路，只在 details 输出中增加"推理密度"维度，
+    # 供 cli.py status 展示。与 ALAR hardness-aware 核心原则同构：
+    #   "简单锚点→低密度写入，成熟锚点高密度但需防堆积"
+    def reasoning_budget_advice(self) -> dict[str, Any]:
+        """侧写当前工作区各锚点的推理密度，返回简化/保留/扩展建议
+
+        不参与 CPE 的 PASS/BLOCK/FLAG 裁决，只作为 status 展示层输出。
+        密度分级参考 ALAR 论文实验：7B 模型在易任务上潜式占比 89-91%，
+        难任务上低至 59%。此处映射为证据年龄-数量比的启发式。
+        """
+        anchor_stats = []
+        for a in self.state.anchors:
+            evs = [e for e in self.state.evidences if e.anchor_id == a.id]
+            n = len(evs)
+            if n == 0:
+                continue
+            # 密度指标：证据数量 / 锚点年龄天数（+1 防零）
+            age_days = 1
+            if evs[0].timestamp:
+                try:
+                    from datetime import datetime, timezone
+                    first_ts = datetime.fromisoformat(str(evs[0].timestamp).replace("Z", "+00:00"))
+                    age_days = max((datetime.now(timezone.utc) - first_ts).days, 1)
+                except (ValueError, TypeError):
+                    pass
+            density = n / age_days
+            # 启发式分级（与 ALAR 难度梯度同构）
+            if density > 5:
+                advice = "高密度：建议精简写入"
+            elif density > 2:
+                advice = "中密度：维持现状"
+            else:
+                advice = "低密度：可继续累积"
+            anchor_stats.append({
+                "anchor": a.name,
+                "evidence_count": n,
+                "age_days": age_days,
+                "density": round(density, 2),
+                "advice": advice,
+            })
+        anchor_stats.sort(key=lambda x: x["density"], reverse=True)
+        high = [s for s in anchor_stats if "高密度" in s["advice"]]
+        mid = [s for s in anchor_stats if "中密度" in s["advice"]]
+        low = [s for s in anchor_stats if "低密度" in s["advice"]]
+        return {
+            "total_anchors": len(anchor_stats),
+            "high_density": {"count": len(high), "anchors": [s["anchor"] for s in high[:5]]},
+            "mid_density": {"count": len(mid), "anchors": [s["anchor"] for s in mid[:5]]},
+            "low_density": {"count": len(low), "anchors": [s["anchor"] for s in low[:5]]},
+            "top_dense": anchor_stats[:3],
+        }
+
     def regularize(self, anchor_name: str, content: str, force: bool = False) -> dict[str, Any]:
         """对单条证据执行 CPE 正则化检查（对外接口）
 

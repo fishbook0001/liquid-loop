@@ -1,5 +1,5 @@
-"""Liquid Loop — Workspace Cognitive Runtime v2.3.0 (禁向量·活态液态神经网络：成核门槛/反证轨/老化回收/原理优先成核/因果演化/软取代supersede+治理查询state_at/impact/duplicates+程序性记忆层procedural_memory+PerceptionGate因果共生门控+分级存储归档ll_archive冷数据gzip稀疏CSV编码+去中心化拍卖路由auction_route+桶队信用分配bucket_brigade+per-agent成本计量cost_meter+熵结构分项降级)"""
-__version__ = "2.3.0"
+"""Liquid Loop — Workspace Cognitive Runtime v2.4.0 (禁向量·活态液态神经网络：成核门槛/反证轨/老化回收/原理优先成核/因果演化/软取代supersede+治理查询state_at/impact/duplicates+程序性记忆层procedural_memory+PerceptionGate因果共生门控+分级存储归档ll_archive冷数据gzip稀疏CSV编码+去中心化拍卖路由auction_route+桶队信用分配bucket_brigade+per-agent成本计量cost_meter+熵结构分项降级+v2.4本体化(锚点类型系统/关系公理/描述逻辑推理/MCP动作绑定/小时级自演化)+记忆治理三层分离+召回管线+上下文预算)"""
+__version__ = "2.4.0"
 
 from .workspace import (
     WorkspaceState, Anchor, Evidence, Memory, Conflict,

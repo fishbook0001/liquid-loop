@@ -1,5 +1,30 @@
 # Changelog
 
+## v2.4.0 (2026-12-02) — 本体化五阶段 + 记忆治理/召回管线（2.3.0→2.4.0 minor）
+
+### 新机制
+- **本体化 Phase0 类型系统**：`WorkspaceState` 新增锚点类型（concept/person/project/event/evidence/mechanism/principle/general_rule），缺省向后兼容。
+- **Phase1 关系公理 `relation_constraints.py`**：关系定义域/值域与传递性约束，写入侧校验。
+- **Phase2 描述逻辑推理 `ontology_reasoner.py`**：轻量规则推理，零外部依赖。
+- **Phase3 MCP 动作绑定 `mcp_action_hooks.py`**：工具调用与记忆动作挂钩。
+- **Phase4 小时级自演化 `lifecycle_hourly.py`**：活跃度分级 hot/warm/cold/frozen，驱动价值密度与生命周期清扫。
+- **记忆治理三层分离 `memory_governance.py`**：存储 / 治理 / 使用解耦。
+- **召回管线 `recall_pipeline.py`**：检索 → 上下文预算 → 轻量 reranker → 安全扫描四阶段；配套 `context_budget.py`、`retrieval_benchmark.py`、`probe_baseline.py`。
+- **本机数据加密 `crypto.py`**：age 文件加密 wrapper。
+- **Agent Card 注册表 `agent_cards.py`**、**框架-参数分离 `framework_config.py`**、**自我模型 `self_model.py`**、**子代理检查点 `subagent_checkpoint.py`**、**工具自述 `tool_self_report.py`**、**主题派生 `topic_derive.py`**、**噪声清扫 `noise_sweep.py`**、**感知账本 `perception_ledger.py`**。
+
+### 接线与改造
+- `cli.py` 新增本体/治理/召回相关命令与参数（+965 行）；`session.py` 扩写（+521 行）；`recall_filter.py` 增强；`adaptive_crystallization.py`、`cpe.py`、`guard.py`、`self_refine.py`、`workspace_models.py`、`workspace_ops_1.py` 适配 v2.4。
+- 新增 `liquid_loop_orchestrator/` 编排目录与 `liquid_auto.sh`、`docs/MARVIS_MEMORY.md`、`liquid_loop/LiveMemory_note.md`。
+- 新增单测 `tests/test_cpe_core.py`、`tests/test_self_refine_core.py`、`tests/test_workspace_ops_core.py`。
+
+### 版本统一（六源 + 投喂客户端）
+- `__init__.__version__` · `pyproject.toml` · `README.md` · `textutil._get_version` fallback · 技术字典版本表 · `/health`（动态读）统一至 **2.4.0**；投喂客户端 `junshi/feed_junshi.py::LIQUIDLOOP_CLIENT_VERSION` 由 2.2.0 对齐至 2.4.0。
+- 数据 schema `0.4.0` / workspace state `0.5.1` 不动。
+
+### 测试
+- 全量 `pytest` **289 passed / 0 failed**（含 retention 10 例与新增 core 测试）。
+
 ## v2.3.0 (2026-10-21) — 去中心化协作原语 + 熵结构降级（2.2.1→2.3.0 minor）
 
 ### 新机制（公共原语，零依赖，可被 cli/server/agent loop 接入）
