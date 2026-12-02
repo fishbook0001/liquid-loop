@@ -36,6 +36,8 @@ class RecallResult:
     stage3_blocked: bool = False      # Stage 3 安全扫描结果
     stage3_hits: list = field(default_factory=list)        # 命中的安全信号
     final_output: list = field(default_factory=list)       # 最终可交付上下文
+    replay_status: str = ""           # "" | replayed | step_failed
+    replay_results: list = field(default_factory=list)     # 确定性重放逐步结果
     total_ms: float = 0.0             # 管线总耗时
 
 
@@ -45,7 +47,8 @@ class RecallPipeline:
     def __init__(self, anchors: list[dict], strategy: str = "symbolic",
                  budget: int = 500, mode: str = "merged_rerank",
                  enable_safety: bool = True, enable_rerank: bool = True,
-                 top_k: int = 10):
+                 top_k: int = 10, replay_plan=None, replay_executor=None,
+                 replay_anchors: dict | None = None, replay_effects=None):
         from liquid_loop.retrieval_benchmark import _retrieve
         from liquid_loop.context_budget import ContextBudget
         self._retrieve_fn = _retrieve
@@ -55,9 +58,32 @@ class RecallPipeline:
         self.budget = ContextBudget(budget=budget, mode=mode)
         self.enable_safety = enable_safety
         self.enable_rerank = enable_rerank
+        self.replay_plan = replay_plan
+        self.replay_executor = replay_executor
+        self.replay_anchors = replay_anchors
+        self.replay_effects = replay_effects
 
     def __call__(self, query: str) -> RecallResult:
         t0 = time.perf_counter()
+
+        # ── 确定性重放（可选）：先校验锚点，漂移即中止，不盲跑 ──────
+        if self.replay_plan is not None:
+            from liquid_loop.replay_plan import run_replay
+            if self.replay_executor is None:
+                raise ValueError("replay_plan 已设置但缺少 replay_executor")
+            replay = run_replay(self.replay_plan, self.replay_executor,
+                                current_anchors=self.replay_anchors,
+                                effects=self.replay_effects)
+            return RecallResult(
+                query=query,
+                strategy="replay",
+                stage1_candidates=[],
+                stage2_included=[],
+                stage2_overflow=[],
+                replay_status=replay["status"],
+                replay_results=replay["results"],
+                total_ms=round((time.perf_counter() - t0) * 1000, 2),
+            )
 
         # ── Stage 1: Recall ─────────────────────────────────────────
         candidates, _ = self._retrieve_fn(self.anchors, query, self.strategy, top_k=self.top_k)

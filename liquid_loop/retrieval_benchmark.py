@@ -270,6 +270,109 @@ def run_benchmark(scales: list[int] | None = None,
     }
 
 
+def _mean(xs: list[float]) -> float:
+    return sum(xs) / len(xs) if xs else 0.0
+
+
+def _paired_stats(deltas: list[float]) -> dict:
+    """配对差值统计：均值 + 95% 置信区间（正态近似，零依赖）。"""
+    n = len(deltas)
+    if n == 0:
+        return {"n": 0, "mean": 0.0, "ci95_low": 0.0, "ci95_high": 0.0, "stdev": 0.0}
+    m = _mean(deltas)
+    if n < 2:
+        return {"n": n, "mean": round(m, 4), "ci95_low": round(m, 4),
+                "ci95_high": round(m, 4), "stdev": 0.0}
+    sd = (sum((d - m) ** 2 for d in deltas) / (n - 1)) ** 0.5
+    half = 1.96 * sd / (n ** 0.5)
+    return {"n": n, "mean": round(m, 4), "ci95_low": round(m - half, 4),
+            "ci95_high": round(m + half, 4), "stdev": round(sd, 4)}
+
+
+def run_retained_ab_eval(cases: list[dict], runner,
+                         min_pairs: int = 5,
+                         higher_is_better: tuple[str, ...] = ("success",)) -> dict:
+    """保留物 A/B 评测：同一任务集，开关 retained artifact，配对比较。
+
+    runner(retained: bool, case: dict) -> dict，至少含 success（0/1 或 float），
+    可含 steps / cost（越小越好）。
+
+    契约：
+      in : 同一任务集 + retained artifact 开关
+      out: 每个指标的 Δ均值 + 95%CI + 样本量 + decision
+      edge: n < min_pairs → decision=insufficient_sample，只报方向，不下结论
+    """
+    rows, deltas = [], {k: [] for k in ("success", "steps", "cost")}
+    for case in cases:
+        ctrl = runner(False, case)
+        exp = runner(True, case)
+        row = {"case": case.get("id", case.get("query", "?")), "control": ctrl, "retained": exp}
+        for key in deltas:
+            if key in ctrl and key in exp:
+                d = float(exp[key]) - float(ctrl[key])
+                deltas[key].append(d)
+                row[f"delta_{key}"] = round(d, 4)
+        rows.append(row)
+
+    stats = {k: _paired_stats(v) for k, v in deltas.items() if v}
+    n = stats.get("success", {}).get("n", 0)
+    if n < min_pairs:
+        return {"pairs": n, "min_pairs": min_pairs, "stats": stats, "rows": rows,
+                "decision": "insufficient_sample",
+                "note": "样本不足，只报方向，不判定保留"}
+
+    def verdict(key: str) -> str:
+        s = stats[key]
+        if s["ci95_low"] > 0 and s["ci95_high"] > 0:
+            return "improved" if key in higher_is_better else "degraded"
+        if s["ci95_high"] < 0 and s["ci95_low"] < 0:
+            return "degraded" if key in higher_is_better else "improved"
+        return "no_effect"
+
+    verdicts = {k: verdict(k) for k in stats}
+    success_ok = verdicts.get("success") == "improved"
+    cost_ok = all(verdicts.get(k) != "degraded" for k in ("steps", "cost") if k in verdicts)
+    decision = "retain" if (success_ok and cost_ok) else "drop"
+    return {"pairs": n, "min_pairs": min_pairs, "stats": stats,
+            "verdicts": verdicts, "decision": decision, "rows": rows}
+
+
+def run_retained_retrieval_ab(retained_anchors: list[dict],
+                              scales: list[int] | None = None,
+                              strategies: list[str] | None = None,
+                              seed: int = 42) -> dict:
+    """检索侧 A/B：把 retained anchors（技能库/记忆）加入语料，对照不加入。
+
+    与 run_retained_ab_eval 同契约，指标为 recall / mrr / latency_ms。
+    """
+    if scales is None:
+        scales = [100, 1000]
+    if strategies is None:
+        strategies = ["symbolic", "hybrid"]
+    deltas = {"recall": [], "mrr": [], "latency_ms": []}
+    per_scale = []
+    for scale in scales:
+        rng = random.Random(seed)
+        base = [_make_anchor(i, rng) for i in range(scale)]
+        augmented = base + list(retained_anchors)
+        for strat in strategies:
+            for tq in _TEST_QUERIES:
+                c = _eval_query(base, tq, strat)
+                e = _eval_query(augmented, tq, strat)
+                for k in ("recall", "mrr", "latency_ms"):
+                    deltas[k].append(float(e[k]) - float(c[k]))
+                per_scale.append({"scale": scale, "strategy": strat,
+                                  "query": tq["description"],
+                                  "delta_recall": round(e["recall"] - c["recall"], 4),
+                                  "delta_mrr": round(e["mrr"] - c["mrr"], 4)})
+    stats = {k: _paired_stats(v) for k, v in deltas.items()}
+    n = len(deltas["recall"])
+    decision = "insufficient_sample" if n < 5 else (
+        "retain" if stats["recall"]["ci95_low"] > 0 else "drop")
+    return {"pairs": n, "scales": scales, "strategies": strategies,
+            "stats": stats, "decision": decision, "rows": per_scale}
+
+
 def _aggregate(report: dict) -> list[dict]:
     """按 (scale, strategy) 聚合 recall + MRR + avg latency。"""
     from collections import defaultdict

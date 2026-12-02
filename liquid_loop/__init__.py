@@ -18,6 +18,11 @@ from .procedural_memory import (
 # 蒸馏落地的公共原语（零侵入，供 cli / server / agent loop 接入）
 from .guard import should_escalate, confirm_gate, CapabilityMenu, PerceptionGate
 from .dsh_reversible import ReversibleRegistry  # 可逆副作用底座（蒸馏 DeepSeek Harness #204，2026-08-28 接活）
+from .tool_self_report import ToolDef, ToolRegistry, get_registry  # 工具自述 + 三动作面 manifest（蒸馏 RoboAgentLab 2026-12-02）
+from .replay_plan import (  # 确定性重放计划（蒸馏 RoboAgentLab 2026-12-02）
+    ReplayPlan, ReplayStep, ReplayAnchorMismatch, ReplayPlanError,
+    build_plan, check_anchors, run_replay,
+)
 from .auction_route import route, Bid, RouteDecision  # 拍卖路由原语（蒸馏 DeepMind 2610.22201，2026-10-21 接活 v390-DC1）
 from .bucket_brigade_credit import assign_credit, Contribution  # 信用分配原语（蒸馏 2610.22201+2610.22322，2026-10-21 接活 v390-DC2）
 from .cost_meter import CostMeter, Usage  # per-agent 成本/令牌计量 + 会话缓存亲和（蒸馏 magpie v392，2026-10-21 接活）

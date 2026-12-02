@@ -1,3 +1,4 @@
+import json
 import click
 from pathlib import Path
 from . import __version__
@@ -1210,10 +1211,12 @@ def _tool_reg_cli():
 
 
 @main.command()
-@click.argument("action", type=click.Choice(["list", "export", "validate", "summary"]))
-@click.option("--name", "-n", default=None, help="工具名 (validate 时使用)")
-@click.option("--params", "-p", default=None, help="调用参数 JSON (validate 时使用)")
-def tool_reg(action, name, params):
+@click.argument("action", type=click.Choice(["list", "export", "validate", "summary", "manifest", "surface"]))
+@click.option("--name", "-n", default=None, help="工具名 (validate/surface 时使用)")
+@click.option("--surface", "-s", default=None, type=click.Choice(["units", "tools", "code"]),
+              help="动作面 (surface 时使用)")
+@click.option("--params", "-p", default=None, help="调用参数 JSON (validate/surface 时使用)")
+def tool_reg(action, name, params, surface):
     """Tool Self-Report 注册表 (LC_460 蒸馏 + P2-b)"""
     from liquid_loop.tool_self_report import get_registry
     reg = get_registry()
@@ -1225,6 +1228,17 @@ def tool_reg(action, name, params):
             click.echo(f"    {t.description[:60]}")
     elif action == "export":
         click.echo(reg.export_schema())
+    elif action == "manifest":
+        click.echo(reg.export_surface_manifest())
+    elif action == "surface":
+        if not name or not surface:
+            click.echo("need --name and --surface")
+            return
+        p = {}
+        if params:
+            import json as _j
+            p = _j.loads(params)
+        click.echo(json.dumps(reg.render_surface(name, surface, p), ensure_ascii=False, indent=2))
     elif action == "validate":
         if not name:
             click.echo("need --name")

@@ -2,6 +2,12 @@
 
 ## v2.4.0 (2026-12-02) — 本体化五阶段 + 记忆治理/召回管线（2.3.0→2.4.0 minor）
 
+### 2026-12-02 追加：Agentic Robotics 三条机制打通（未发版，随 2.4.x 生效）
+- **`tool_self_report.py` 三动作面**：`render_surface(name, units|tools|code)`、`canonical_call`、`surface_equivalence_report`、`export_surface_manifest`；不支持面抛 `UnsupportedSurfaceError`，不静默降级。CLI 新增 `tool-reg manifest` 与 `tool-reg surface --name --surface`。
+- **`retrieval_benchmark.py` 保留增益 A/B**：`run_retained_ab_eval`（任意 case runner 的配对 A/B，Δsuccess/Δsteps/Δcost + 95%CI，n<5 只报方向）与 `run_retained_retrieval_ab`（retained anchors 加入语料的检索侧 A/B）。
+- **`replay_plan.py` 确定性重放**：成功 trace → `ReplayPlan`，导出 units/tools/code 三格式；`run_replay` 先校验锚点，漂移即抛 `ReplayAnchorMismatch`，执行器零调用；可接 `ReversibleRegistry` 登记 undo。`RecallPipeline` 新增 `replay_plan/replay_executor/replay_anchors/replay_effects` 可选路径。
+- 新增测试 `test_surface_manifest.py`、`test_retained_ab.py`、`test_replay_plan.py`；全量 306 passed。
+
 ### 新机制
 - **本体化 Phase0 类型系统**：`WorkspaceState` 新增锚点类型（concept/person/project/event/evidence/mechanism/principle/general_rule），缺省向后兼容。
 - **Phase1 关系公理 `relation_constraints.py`**：关系定义域/值域与传递性约束，写入侧校验。

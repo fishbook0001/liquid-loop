@@ -12,9 +12,25 @@ mobile-mcp 洞察 (LC_460):
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from dataclasses import dataclass, field
+
+SURFACES = ("units", "tools", "code")
+
+
+class UnknownToolError(KeyError):
+    """按名字渲染动作面时工具不存在。"""
+
+
+class UnsupportedSurfaceError(ValueError):
+    """动作面不受支持：显式拒绝，禁止静默降级。"""
+
+
+def normalize_args(args: dict | None) -> dict:
+    """调用参数的确定性规范化（去 None、键排序、JSON 可序列化）。"""
+    return json.loads(json.dumps(args or {}, ensure_ascii=False, sort_keys=True, default=str))
 
 
 @dataclass
@@ -65,6 +81,83 @@ class ToolRegistry:
         return json.dumps(
             {"tools": [t.to_dict() for t in self._tools.values()]},
             ensure_ascii=False, indent=2)
+
+    # ── 三动作面渲染（蒸馏 RoboAgentLab，军师 #03） ───────────────────
+    def schema_digest(self, name: str) -> str:
+        """工具定义的稳定指纹：三面等价断言的锚。"""
+        tool = self._tools.get(name)
+        if tool is None:
+            raise UnknownToolError(name)
+        payload = json.dumps(tool.to_dict(), ensure_ascii=False, sort_keys=True, default=str)
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+    def canonical_call(self, name: str, args: dict | None = None) -> dict:
+        """三面共用的 canonical call 记录（与动作面无关）。"""
+        tool = self._tools.get(name)
+        if tool is None:
+            raise UnknownToolError(name)
+        return {
+            "tool": name,
+            "args": normalize_args(args),
+            "schema_digest": self.schema_digest(name),
+            "risk": tool.risk,
+        }
+
+    def render_surface(self, name: str, surface: str,
+                       args: dict | None = None) -> dict:
+        """把同一工具的 canonical call 渲染到 units / tools / code 三个动作面。
+
+        canonical 字段三面完全一致；surface_call 才是各面特有的可执行形态。
+        不支持的面抛 UnsupportedSurfaceError，不返回降级结果。
+        """
+        if surface not in SURFACES:
+            raise UnsupportedSurfaceError(surface)
+        tool = self._tools.get(name)
+        if tool is None:
+            raise UnknownToolError(name)
+        canonical = self.canonical_call(name, args)
+        if surface == "units":
+            call = {"surface": "units", "unit": name, "args": canonical["args"]}
+        elif surface == "tools":
+            call = {"surface": "tools", "tool": name, "arguments": canonical["args"]}
+        else:
+            call = {"surface": "code",
+                    "python": f"_tool({name!r}, **{json.dumps(canonical['args'], ensure_ascii=False)})"}
+        return {"tool": name, "surface": surface, "supported": True,
+                "canonical": canonical, "surface_call": call}
+
+    def surface_equivalence_report(self, args: dict | None = None) -> dict:
+        """对全部工具做三面 canonical 等价断言。"""
+        mismatches, tools = [], []
+        for tool in self._tools.values():
+            rendered, digests = {}, []
+            for surface in SURFACES:
+                r = self.render_surface(tool.name, surface, args)
+                rendered[surface] = r
+                digests.append(json.dumps(r["canonical"], ensure_ascii=False, sort_keys=True))
+            ok = len(set(digests)) == 1
+            tools.append({"tool": tool.name, "ok": ok,
+                          "schema_digest": self.schema_digest(tool.name)})
+            if not ok:
+                mismatches.append(tool.name)
+        return {"ok": not mismatches, "surfaces": list(SURFACES),
+                "total": len(tools), "mismatches": mismatches, "tools": tools}
+
+    def export_surface_manifest(self) -> str:
+        """导出三动作面 manifest（JSON）：一份定义，三种调用形态。"""
+        payload = {"version": "1.0", "surfaces": list(SURFACES), "tools": []}
+        for tool in self._tools.values():
+            surfaces = {s: self.render_surface(tool.name, s)["surface_call"]
+                        for s in SURFACES}
+            payload["tools"].append({
+                "name": tool.name,
+                "description": tool.description,
+                "parameters": tool.parameters,
+                "risk": tool.risk,
+                "schema_digest": self.schema_digest(tool.name),
+                "surfaces": surfaces,
+            })
+        return json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
 
     def summary(self) -> dict:
         return {
