@@ -16,10 +16,8 @@ from __future__ import print_function
 from liquid_loop.relation_constraints import (
     get_relation_axioms,
     infer_symmetric,
-    infer_transitive,
-    RELATION_AXIOMS,
 )
-from liquid_loop.workspace import Anchor, AnchorRelation
+from liquid_loop.workspace import AnchorRelation
 
 
 # ── 简化 OWL-DL 推理 ────────────────────────────────────────────

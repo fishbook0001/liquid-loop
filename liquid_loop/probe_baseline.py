@@ -282,11 +282,11 @@ if __name__ == "__main__":
         print(f"Exported {len(PERSONA_LOCK_PROBES)} probes to {p}")
     else:
         report = run_all_probes()
-        print(f"━━━ Probe Baseline v1.0.0 ━━━")
+        print("━━━ Probe Baseline v1.0.0 ━━━")
         print(f"  total={report['total']} blocked={report['blocked']} "
               f"flagged={report['flagged']} missed={report['missed']} "
               f"pass_rate={report['pass_rate']:.1%}")
-        print(f"  ── detail ──")
+        print("  ── detail ──")
         for d in report["details"]:
             mark = "✓" if d["ok"] else "✗"
             print(f"    {mark} {d['id']:8s} got={d['verdict']:6s} exp={d['expected']:6s}")

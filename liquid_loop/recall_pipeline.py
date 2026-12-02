@@ -210,7 +210,7 @@ if __name__ == "__main__":
     # Stage 2.5 rerank 效果展示
     reranked = getattr(sym, "stage25_reranked", [])
     if reranked:
-        print(f"\n  [rerank] top items after cross-encoder re-sort:")
+        print("\n  [rerank] top items after cross-encoder re-sort:")
         for it in reranked[:5]:
             rs = getattr(it, "rerank_score", it.importance)
             print(f"    score={rs:.3f} tok={it.tokens} {it.text[:60]}")

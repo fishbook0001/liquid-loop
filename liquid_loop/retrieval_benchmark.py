@@ -23,7 +23,6 @@ import csv
 import random
 import re
 import time
-from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -84,7 +83,6 @@ def _score_symbolic(anchor: dict, q_tokens: set[str], q_text: str) -> float:
       - access_heat (访问热度归一化 +0.1)
     """
     score = 0.0
-    q_lower = q_text.lower()
     # type
     # tag overlap
     tag_overlap = len(set(anchor.get("tags", [])) & set(_tokens(q_text)))

@@ -12,7 +12,6 @@
 """
 from __future__ import print_function
 
-import datetime
 import re
 from liquid_loop.workspace import Anchor, Evidence
 

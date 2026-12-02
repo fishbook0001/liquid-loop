@@ -10,7 +10,6 @@
 from __future__ import print_function
 
 import datetime
-import math
 from collections import Counter
 
 from liquid_loop.workspace import Anchor
@@ -47,10 +46,8 @@ def _auto_promote_demote(ws) -> list:
 
         # 活跃度→密度映射
         density_map = {"hot": "high", "warm": "medium", "cold": "low", "frozen": "low"}
-        stage_map = {"hot": "wip", "warm": "wip", "cold": "crystallized", "frozen": "crystallized"}
 
         new_density = density_map.get(level, "medium")
-        new_stage = stage_map.get(level, "raw")
 
         if new_density != old_density:
             a.value_density = new_density
@@ -109,7 +106,7 @@ def hourly_lifecycle_sweep(ws) -> dict:
 if __name__ == "__main__":
     import sys
     sys.path.insert(0, "/Users/feixubuke/liquid-loop")
-    from liquid_loop.storage import load, save
+    from liquid_loop.storage import load
     ws = load("/Users/feixubuke/.liquidloop/memory")
     result = hourly_lifecycle_sweep(ws)
     print("hourly_lifecycle_sweep result:")

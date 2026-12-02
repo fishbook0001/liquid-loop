@@ -73,7 +73,7 @@ def test_floor_blocks_decay():
     it = MemoryItem(id="m7", strength=0.10, last_recall_at=T)
     declare_importance(it, "记住这个", floor_tier="normal")
     import random
-    r = apply_tick(it, T + timedelta(days=30), rng=random.Random(1))
+    apply_tick(it, T + timedelta(days=30), rng=random.Random(1))
     assert it.tier == "normal" and it.level >= 1
 
 

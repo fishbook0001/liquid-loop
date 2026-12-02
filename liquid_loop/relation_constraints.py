@@ -5,7 +5,6 @@
 """
 from __future__ import print_function
 
-from liquid_loop.workspace import AnchorRelation
 
 
 # ── 关系公理注册表 ──────────────────────────────────────────────

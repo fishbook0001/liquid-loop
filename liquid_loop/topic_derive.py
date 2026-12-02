@@ -34,8 +34,6 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field as _field
 from datetime import datetime, timezone
-from pathlib import Path
-from typing import Optional
 
 _TOKEN = re.compile(r"[一-鿿]|[a-zA-Z0-9_]{2,}")
 

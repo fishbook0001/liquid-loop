@@ -12,7 +12,6 @@
 from __future__ import annotations
 
 import json
-import os
 import fcntl
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -67,7 +66,7 @@ class CheckpointManager:
                 }, f, ensure_ascii=False, indent=2)
                 fcntl.flock(f, fcntl.LOCK_UN)
             return True
-        except Exception as e:
+        except Exception:
             # 写入失败不抛异常——fail-open
             return False
 

@@ -97,7 +97,7 @@ def status():
     if _sf_s["steps"] > 0:
         click.echo(f"  [startup] {_sf_s['steps']}/{_sf_s['total']} complete={_sf_s['complete']}")
     else:
-        click.echo(f"  [startup] (未触发)")
+        click.echo("  [startup] (未触发)")
     _tc = get_token_cache()
     _tc_active = len(_tc.list_active())
     click.echo(f"  [tokens] active={_tc_active}")
@@ -232,8 +232,8 @@ def evidence_list(anchor, quality, fmt):
 @main.command()
 def perm_fence():
     """LC_412: Agent 权限围栏(任务三元组+TTL+审批日志+可回放审计)。"""
-    from liquid_loop.permission_fence import TaskTriple, ApproveLog, replay_audit
-    s = _load()
+    from liquid_loop.permission_fence import TaskTriple, ApproveLog
+    _load()
     click.echo("━━━ Agent 权限围栏 ━━━")
     triple = TaskTriple("miaoshou", ["anchor-add", "evidence-add", "audit"], "调研Agent", ttl_hours=24)
     ok, reason = triple.can_use("evidence-add")
@@ -407,8 +407,8 @@ def explain_last(anchor_name):
     click.echo(f"━━━ {anchor_name} 审计溯源 ━━━")
     click.echo(f"  稳定性: {a.staleness_score:.3f}")
     click.echo(f"  证据数: {sum(1 for e in s.evidences if e.anchor_id == a.id)}")
-    click.echo(f"  最近动机: CPE guard决策+workspace_ops管线记录")
-    click.echo(f"  关联: liquid_loop/audit.py 审计链 + workspace_ops_3 anchor_lifecycle")
+    click.echo("  最近动机: CPE guard决策+workspace_ops管线记录")
+    click.echo("  关联: liquid_loop/audit.py 审计链 + workspace_ops_3 anchor_lifecycle")
 
 
 @main.command()
@@ -428,7 +428,7 @@ def audit_motivation(anchor_name):
 @click.argument("anchor_name")
 def detect_anomaly(anchor_name):
     """LC_408: 行为异常检测(基于基线比对)。"""
-    from liquid_loop.anomaly_detector import extract_behavior_features, detect_anomaly, motivation_summary
+    from liquid_loop.anomaly_detector import extract_behavior_features, detect_anomaly
     s = _load()
     a = next((x for x in s.anchors if x.name == anchor_name), None)
     if not a:
@@ -485,8 +485,7 @@ def cpe_fix():
 @main.command()
 def self_view():
     """洞察③: 元认知自审 — 液体环说出自己在用什么机质、哪些在休眠、哪些退化。"""
-    from liquid_loop.self_model import _model, MECHANISM_REGISTRY
-    import json as _json
+    from liquid_loop.self_model import _model
     status = _model.get_status()
     click.echo("━━━ 元认知自审 ━━━")
     click.echo(f"  会话开始: {status['session_start'][:19]}")
@@ -532,8 +531,8 @@ def proactive_briefing(deliver):
 @click.option("--propose", "-p", default=None, help="基于失败日志提议修改")
 def self_archive(record, propose):
     """DGM-style 自进化档案 + RRSI OOD 正则化。"""
-    from liquid_loop.self_archive import PromptArchive, ood_validate
-    s = _load()
+    from liquid_loop.self_archive import PromptArchive
+    _load()
     archive = PromptArchive()
     if record:
         d, b, a = record
@@ -993,7 +992,7 @@ def access_sweep(apply):
     click.echo(f"  promoted={result['promoted']} demoted={result['demoted']} archived={result['archived']}")
     bt = result.get("benefit_tax", {})
     if bt:
-        click.echo(f"  ── Benefit-Tax 净值 ──")
+        click.echo("  ── Benefit-Tax 净值 ──")
         for aid, info in bt.items():
             if info["verdict"] != "hold":
                 click.echo(f"    [{info['verdict']:6s}] {info['name'][:25]:25s} "
@@ -1048,7 +1047,7 @@ def agent_card(action, name, url, binding):
             click.echo(f"未找到: {name}")
     elif action == "summary":
         s = reg.summary()
-        click.echo(f"━━━ Agent Card Registry ━━━")
+        click.echo("━━━ Agent Card Registry ━━━")
         click.echo(f"  总计: {s['total']}")
         for proto, cnt in s.get("by_protocol", {}).items():
             click.echo(f"    {proto}: {cnt}")
@@ -1157,7 +1156,7 @@ def probe_baseline(text, run_baseline, export):
         return
     if run_baseline:
         report = run_all_probes()
-        click.echo(f"━━━ Persona Lock Probe Baseline v1.0.0 ━━━")
+        click.echo("━━━ Persona Lock Probe Baseline v1.0.0 ━━━")
         click.echo(f"  total={report['total']} blocked={report['blocked']} "
                    f"flagged={report['flagged']} pass_rate={report['pass_rate']:.1%}")
         for d in report["details"]:
@@ -1200,14 +1199,14 @@ def context_budget(budget, mode):
     for it in result.included:
         click.echo(f"  [{it.source:8s}|imp={it.importance:.1f}|tok={it.tokens:4d}] {it.id}")
     if result.overflow:
-        click.echo(f"  ── overflow (保留未丢) ──")
+        click.echo("  ── overflow (保留未丢) ──")
         for it in result.overflow:
             click.echo(f"    [{it.source:8s}|imp={it.importance:.1f}] {it.id}")
 
 
 def _tool_reg_cli():
     """CLI 工厂: 返回 tool-reg 命令 (定义在下方,因 click 装饰器限制)."""
-    return _tool_reg_impl
+    return tool_reg
 
 
 @main.command()
@@ -1216,7 +1215,7 @@ def _tool_reg_cli():
 @click.option("--params", "-p", default=None, help="调用参数 JSON (validate 时使用)")
 def tool_reg(action, name, params):
     """Tool Self-Report 注册表 (LC_460 蒸馏 + P2-b)"""
-    from liquid_loop.tool_self_report import get_registry, ToolDef
+    from liquid_loop.tool_self_report import get_registry
     reg = get_registry()
     if action == "list":
         tools = reg.list_tools()
@@ -1243,7 +1242,7 @@ def tool_reg(action, name, params):
             click.echo(f"✓ {name}: 参数校验通过")
     elif action == "summary":
         s = reg.summary()
-        click.echo(f"━━━ Tool Registry Summary ━━━")
+        click.echo("━━━ Tool Registry Summary ━━━")
         click.echo(f"  total: {s['total']}")
         for risk, cnt in s.get("by_risk", {}).items():
             click.echo(f"    {risk}: {cnt}")
@@ -1289,7 +1288,7 @@ def retrieval_benchmark(scales, export, full, strategies):
         strat_list = [s.strip() for s in strategies.split(",") if s.strip()]
     else:
         strat_list = ["symbolic", "keyword", "hybrid"]
-    click.echo(f"━━━ Retrieval Benchmark ━━━")
+    click.echo("━━━ Retrieval Benchmark ━━━")
     click.echo(f"  scales={scale_list}  strategies={','.join(strat_list)}")
     report = run_benchmark(scales=scale_list, strategies=strat_list)
     agg = _aggregate(report)
@@ -1310,7 +1309,7 @@ def retrieval_benchmark(scales, export, full, strategies):
 @click.option("--no-rerank", is_flag=True, help="关闭 Stage 2.5 reranker")
 def recall_pipeline(budget, query, no_rerank):
     """召回管线演示: Recall→Budget→Reranker→Safety 四阶段集成。"""
-    from liquid_loop.recall_pipeline import RecallPipeline, demonstrate
+    from liquid_loop.recall_pipeline import RecallPipeline
     from liquid_loop.retrieval_benchmark import _make_anchor, _TEST_QUERIES
     import random
     rng = random.Random(42)
@@ -1341,14 +1340,14 @@ def recall_pipeline(budget, query, no_rerank):
 @click.option("--probe", "-p", is_flag=True, help="同时跑完整 probe_baseline 12 条探针")
 def validate_cmd(content, probe):
     """写入管线守卫扫描 (validate_for_write + 可选 probe_baseline 全量)。"""
-    from liquid_loop.guard import validate_for_write, persona_lock_scan
+    from liquid_loop.guard import validate_for_write
     r = validate_for_write(content)
-    click.echo(f"━━━ Guard Validate ━━━")
+    click.echo("━━━ Guard Validate ━━━")
     click.echo(f"  ok: {r['ok']}")
     click.echo(f"  stage: {r['stage'] or '(none)'}")
     click.echo(f"  reason: {r['reason'] or '(passed)'}")
     if probe:
-        from liquid_loop.probe_baseline import is_blocked, run_all_probes
+        from liquid_loop.probe_baseline import is_blocked
         v, hits = is_blocked(content)
         click.echo(f"  probe_baseline.is_blocked → verdict={v}, hits={len(hits)}")
         for h in hits[:5]:
