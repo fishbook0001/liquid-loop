@@ -1368,6 +1368,44 @@ def validate_cmd(content, probe):
             click.echo(f"    {h}")
 
 
+# ── 军师落蒸接线：经验图联合编辑 / DAG 置信 / 动作接地理由 ───────────────
+@main.command("junshi-land")
+@click.option("--node-edits", default="{}", help="节点编辑 JSON")
+@click.option("--edge-edits", default="[]", help="边编辑 JSON")
+@click.option("--trajectory", default="[]", help="完成轨迹 JSON")
+@click.option("--context", default="", help="理由合成上下文")
+@click.option("--action-kind", default="", help="下一动作种类（不给参数）")
+@click.option("--candidates", default="[]", help="候选理由 JSON 数组")
+def junshi_land(node_edits, edge_edits, trajectory, context, action_kind, candidates):
+    """军师 20261204_02 三条候选的生产接线入口。"""
+    import json as _json
+    from .junshi_landing import (
+        apply_joint_edits,
+        estimate_trajectory_confidence,
+        append_action_grounded_reasoning,
+    )
+
+    try:
+        node_edits = _json.loads(node_edits) if node_edits else {}
+        edge_edits = _json.loads(edge_edits) if edge_edits else []
+        trajectory = _json.loads(trajectory) if trajectory else []
+        candidates = _json.loads(candidates) if candidates else []
+    except _json.JSONDecodeError as e:
+        raise click.ClickException(f"JSON 解析失败: {e}")
+
+    graph = apply_joint_edits(WORKSPACE, node_edits, edge_edits)
+    confidence = estimate_trajectory_confidence(trajectory)
+    audit = append_action_grounded_reasoning(
+        str(WORKSPACE / ".liquid" / "audit.log"), context, action_kind, candidates,
+    ) if candidates or action_kind else {"ok": False, "reason": "no_reasoning_input"}
+
+    click.echo(_json.dumps({
+        "graph": graph,
+        "confidence": confidence,
+        "reasoning": audit,
+    }, ensure_ascii=False, indent=2))
+
+
 if __name__ == "__main__":
     main()
 

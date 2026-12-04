@@ -68,6 +68,7 @@ class ProceduralMemory:
     use_count: int = 0
     success_count: int = 0
     contract: dict = field(default_factory=dict)         # {inputs, outputs} 契约(门2 校验依据)
+    relations: list = field(default_factory=list)        # [{to, kind}] 状态转移/依赖边；经验图用
     irreversible: bool = False                           # 不可逆操作→交人工(↔ ops_gate)
     requires_human: bool = False                         # 不可逆技能晋级到 canary 后需人工放行
     created_at: str = field(default_factory=now)
@@ -98,6 +99,7 @@ class ProceduralMemory:
             "success_count": self.success_count,
             "success_rate": round(self.success_rate, 3),
             "contract": self.contract,
+            "relations": [dict(r) for r in self.relations if isinstance(r, dict)],
             "irreversible": self.irreversible,
             "requires_human": self.requires_human,
             "created_at": self.created_at,
@@ -242,6 +244,7 @@ class ProceduralRegistry:
                 use_count=existing.use_count if preserved else 0,
                 success_count=existing.success_count if preserved else 0,
                 contract=dict(contract or {}),
+                relations=list(existing.relations) if preserved else [],
                 irreversible=bool(irreversible),
                 requires_human=bool(irreversible) or bool(existing and existing.requires_human),
                 created_at=existing.created_at if existing else now(),
@@ -259,6 +262,142 @@ class ProceduralRegistry:
                 "gate_status": status,
                 "admit_score": admit_score,
             }
+        return self._with_lock(_do)
+
+    # ── 经验图联合编辑（蒸馏 EmbodiEvo 20261204_02）───────────────
+    @staticmethod
+    def _edges_of(pm: ProceduralMemory, kind: str | None = None) -> list[dict]:
+        out = []
+        for r in pm.relations:
+            if not isinstance(r, dict) or not r.get("to"):
+                continue
+            if kind is not None and r.get("kind", "requires") != kind:
+                continue
+            out.append({"to": str(r["to"]), "kind": str(r.get("kind", "requires"))})
+        return out
+
+    @staticmethod
+    def _has_requires_cycle(rel_map: dict[str, list[str]]) -> bool:
+        color: dict[str, int] = {}
+
+        def dfs(node: str) -> bool:
+            color[node] = 1
+            for nxt in rel_map.get(node, []):
+                state = color.get(nxt, 0)
+                if state == 1:
+                    return True
+                if state == 0 and dfs(nxt):
+                    return True
+            color[node] = 2
+            return False
+
+        return any(color.get(n, 0) == 0 and dfs(n) for n in rel_map)
+
+    def apply_joint_edits(self, node_edits: dict | None = None,
+                          edge_edits: list | None = None) -> dict:
+        """联合编辑经验图：节点内容与 requires 边在同一事务内改。
+
+        契约:
+          in : node_edits={skill_id: {task_tags|invocation|evidence|contract|note}},
+               edge_edits=[{from,to,kind,op(add|remove)}]
+          out: {ok, nodes_applied, edges_applied, conflicts, graph}
+          edge: 未知节点 / 未知 kind / requires 环 → 整次拒绝，不落半改。
+
+        只允许改已准入技能，不在这里创建新技能；新技能仍走 admit 三门。
+        fail-open 之外，本方法对图结构错误返回 ok=False，不静默吞掉。
+        """
+        def _do():
+            n_edits = {} if node_edits is None else node_edits
+            e_edits = [] if edge_edits is None else edge_edits
+            if not isinstance(n_edits, dict):
+                return {"ok": False, "error": "node_edits 必须是 dict"}
+            if not isinstance(e_edits, list):
+                return {"ok": False, "error": "edge_edits 必须是 list"}
+
+            allowed = {"task_tags", "invocation", "evidence", "contract", "note"}
+            conflicts: list[str] = []
+            ids = set(self._items)
+            for sid, patch in n_edits.items():
+                if sid not in self._items:
+                    conflicts.append(f"unknown_node:{sid}")
+                    continue
+                if not isinstance(patch, dict):
+                    conflicts.append(f"bad_node_patch:{sid}")
+                    continue
+                bad = set(patch) - allowed
+                if bad:
+                    conflicts.append(f"bad_fields:{sid}:{sorted(bad)}")
+
+            valid_edges = []
+            for e in e_edits:
+                if not isinstance(e, dict):
+                    conflicts.append("bad_edge:not_dict")
+                    continue
+                src = str(e.get("from") or "")
+                dst = str(e.get("to") or "")
+                kind = str(e.get("kind") or "requires")
+                op = str(e.get("op") or "add")
+                if src not in ids or dst not in ids:
+                    conflicts.append(f"unknown_edge_node:{src}->{dst}")
+                    continue
+                if kind not in ("requires", "enables", "conflicts", "related"):
+                    conflicts.append(f"unknown_edge_kind:{kind}")
+                    continue
+                if op not in ("add", "remove"):
+                    conflicts.append(f"unknown_edge_op:{op}")
+                    continue
+                valid_edges.append({"from": src, "to": dst, "kind": kind, "op": op})
+
+            rel_map = {
+                sid: [r["to"] for r in self._edges_of(pm, "requires")]
+                for sid, pm in self._items.items()
+            }
+            for e in valid_edges:
+                if e["kind"] != "requires":
+                    continue
+                if e["op"] == "add":
+                    rel_map.setdefault(e["from"], []).append(e["to"])
+                else:
+                    rel_map[e["from"]] = [x for x in rel_map.get(e["from"], []) if x != e["to"]]
+
+            if self._has_requires_cycle(rel_map):
+                conflicts.append("requires_cycle")
+            if conflicts:
+                return {"ok": False, "conflicts": conflicts, "nodes_applied": 0,
+                        "edges_applied": 0, "graph": {"nodes": sorted(ids), "edges": []}}
+
+            for sid, patch in n_edits.items():
+                pm = self._items[sid]
+                for key, value in patch.items():
+                    setattr(pm, key, list(value) if key == "task_tags" else value)
+
+            applied = 0
+            for e in valid_edges:
+                pm = self._items[e["from"]]
+                rels = [r for r in pm.relations if isinstance(r, dict)]
+                target = {"to": e["to"], "kind": e["kind"]}
+                if e["op"] == "add":
+                    if not any(r.get("to") == e["to"] and r.get("kind", "requires") == e["kind"]
+                               for r in rels):
+                        rels.append(target)
+                        applied += 1
+                else:
+                    before = len(rels)
+                    rels = [r for r in rels
+                            if not (r.get("to") == e["to"] and r.get("kind", "requires") == e["kind"])]
+                    applied += before - len(rels)
+                pm.relations = rels
+
+            graph = {
+                "nodes": sorted(self._items),
+                "edges": [
+                    {"from": sid, **edge}
+                    for sid, pm in self._items.items()
+                    for edge in self._edges_of(pm)
+                ],
+            }
+            return {"ok": True, "nodes_applied": len(n_edits),
+                    "edges_applied": applied, "conflicts": [], "graph": graph}
         return self._with_lock(_do)
 
     # ── 晋级/回退（EvoC2F 分阶段部署 + 回归门控）────────────────────

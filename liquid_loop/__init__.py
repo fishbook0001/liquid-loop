@@ -16,9 +16,16 @@ from .procedural_memory import (
     ProceduralMemory, ProceduralRegistry, procmem_recall, procmem_admit,
 )
 # 蒸馏落地的公共原语（零侵入，供 cli / server / agent loop 接入）
-from .guard import should_escalate, confirm_gate, CapabilityMenu, PerceptionGate
+from .guard import should_escalate, confirm_gate, confirm_gate_with_ledger, CapabilityMenu, PerceptionGate
+from .approval_ledger import (  # 审批决策账本（蒸馏 LoopForge #09，2026-12-03）
+    ApprovalLedger, ApprovalRecord, ApprovalError, ApprovalDenied, StaleApproval,
+    estimate_confidence,
+)
 from .dsh_reversible import ReversibleRegistry  # 可逆副作用底座（蒸馏 DeepSeek Harness #204，2026-08-28 接活）
 from .tool_self_report import ToolDef, ToolRegistry, get_registry  # 工具自述 + 三动作面 manifest（蒸馏 RoboAgentLab 2026-12-02）
+from .async_context_router import (  # 异步双流上下文路由（蒸馏 AHA-WAM #d922，2026-12-03）
+    AsyncContextRouter, PlanFrame, RoutedContext, phase_offset,
+)
 from .replay_plan import (  # 确定性重放计划（蒸馏 RoboAgentLab 2026-12-02）
     ReplayPlan, ReplayStep, ReplayAnchorMismatch, ReplayPlanError,
     build_plan, check_anchors, run_replay,

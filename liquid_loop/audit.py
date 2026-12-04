@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-import os
 import hashlib
+import json
+import os
+import re
 
 from .textutil import (
     now,
@@ -44,6 +46,49 @@ class AuditChain:
         with open(self._path, "a") as f:
             f.write(f"{ts}|{chain_hash}|{event_type}|{data}|{prev}\n")
         return chain_hash
+
+    @staticmethod
+    def _reason_tokens(text: str) -> set[str]:
+        text = str(text or "")
+        tokens = {t.lower() for t in re.findall(r"[A-Za-z0-9\u4e00-\u9fff]+", text)}
+        tokens |= {ch for ch in text if "\u4e00" <= ch <= "\u9fff"}
+        return tokens
+
+    def append_reasoning(self, context: str, action_kind: str,
+                         candidates: list[str],
+                         action_args: dict | None = None) -> dict:
+        """动作接地理由合成：只看动作种类，不看参数，避免事后合理化。
+
+        契约:
+          in : context + action_kind + candidates；action_args 必须缺省
+          out: {ok, rationale, score, audit_hash, hindsight_guard}
+          edge: action_args 非空/非 None → 拒绝合成（参数可见会诱导 hindsight）。
+        零 LLM：用上下文/动作种类与候选的词面重叠做确定性选择。
+        """
+        if action_args is not None:
+            return {"ok": False, "reason": "action_args_visible",
+                    "hindsight_guard": "reject_args"}
+        if not isinstance(candidates, list) or not candidates:
+            return {"ok": False, "reason": "no_candidates"}
+        query = self._reason_tokens(f"{context} {action_kind}")
+        best, best_score = "", -1.0
+        for cand in candidates:
+            if not isinstance(cand, str) or not cand.strip():
+                continue
+            score = len(query & self._reason_tokens(cand))
+            if score > best_score:
+                best, best_score = cand.strip(), float(score)
+        if not best:
+            return {"ok": False, "reason": "no_valid_candidate"}
+        payload = json.dumps({
+            "action_kind": action_kind,
+            "rationale": best,
+            "candidates": len(candidates),
+            "hindsight_guard": "args_hidden",
+        }, ensure_ascii=False, sort_keys=True)
+        audit_hash = self.append("reasoning_synthesis", payload)
+        return {"ok": True, "rationale": best, "score": best_score,
+                "audit_hash": audit_hash, "hindsight_guard": "args_hidden"}
 
     @property
     def root(self) -> str:
