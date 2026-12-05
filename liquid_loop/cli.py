@@ -1406,6 +1406,58 @@ def junshi_land(node_edits, edge_edits, trajectory, context, action_kind, candid
     }, ensure_ascii=False, indent=2))
 
 
+# ── 军师落蒸接线：事件级结构化记忆 / 覆盖率新颖度闸门（20261205） ─────────
+@main.command("junshi-structmem")
+@click.option("--event", default="{}", help="事件 JSON（facts/interactions/ts/source）")
+@click.option("--query", default="", help="召回问句")
+@click.option("--consolidate", "do_consolidate", is_flag=True, help="执行周期整合")
+@click.option("--force", is_flag=True, help="忽略窗口，立即整合")
+@click.option("--top-k", default=5, help="召回条数")
+def junshi_structmem(event, query, do_consolidate, force, top_k):
+    """StructMem：事件级双视角绑定 + 周期整合 + 锚点召回。"""
+    import json as _json
+    from .structured_memory import add_event, consolidate_events, recall_events
+
+    path = WORKSPACE / ".liquid" / "structured_memory.json"
+    try:
+        event = _json.loads(event) if event else {}
+    except _json.JSONDecodeError as e:
+        raise click.ClickException(f"JSON 解析失败: {e}")
+
+    out = {}
+    if event:
+        out["add"] = add_event(path, event)
+    if do_consolidate:
+        out["consolidate"] = consolidate_events(path, force=force)
+    if query:
+        out["recall"] = recall_events(path, query, top_k=int(top_k))
+    if not out:
+        raise click.ClickException("至少给 --event / --consolidate / --query 之一")
+    click.echo(_json.dumps(out, ensure_ascii=False, indent=2))
+
+
+@main.command("junshi-novelty")
+@click.option("--item", default="{}", help="经验条目 JSON（id/task_tags/invocation/evidence）")
+@click.option("--report", "do_report", is_flag=True, help="只出覆盖率报告")
+def junshi_novelty(item, do_report):
+    """JAMEL：覆盖集持久化的二值新颖度判定（投喂前去重闸）。"""
+    import json as _json
+    from .novelty_gate import observe_novelty, coverage_report
+
+    path = WORKSPACE / ".liquid" / "novelty_coverage.json"
+    if do_report:
+        click.echo(_json.dumps(coverage_report(path), ensure_ascii=False, indent=2))
+        return
+    try:
+        item = _json.loads(item) if item else {}
+    except _json.JSONDecodeError as e:
+        raise click.ClickException(f"JSON 解析失败: {e}")
+    if not item:
+        raise click.ClickException("--item 不能为空")
+    click.echo(_json.dumps(observe_novelty(path, item), ensure_ascii=False, indent=2))
+
+
+
 if __name__ == "__main__":
     main()
 
