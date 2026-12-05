@@ -1458,6 +1458,30 @@ def junshi_novelty(item, do_report):
 
 
 
+@main.command("junshi-turnmeter")
+@click.option("--turns", default="[]", help="轮次用量 JSON 数组：[{context_tokens,input_tokens,cached_tokens,output_tokens,cost_usd,elapsed_s}]")
+@click.option("--window", type=int, default=0, help="上下文窗口 token 数")
+@click.option("--max-cost", type=float, default=None, help="累计成本上限（USD），越过即建议停")
+@click.option("--max-turns", type=int, default=None, help="最大轮次")
+@click.option("--tier", default="frontier", help="frontier | mid | small（弱模型更早压缩）")
+def junshi_turnmeter(turns, window, max_cost, max_turns, tier):
+    """FreeHand：每轮计量回灌 + 三选一建议（continue/compress/stop）。"""
+    import json as _json
+    from .turn_meter import status_for
+
+    try:
+        data = _json.loads(turns) if turns else []
+    except _json.JSONDecodeError as e:
+        raise click.ClickException(f"JSON 解析失败: {e}")
+    if not isinstance(data, list):
+        raise click.ClickException("--turns 必须是 JSON 数组")
+    try:
+        out = status_for(data, window_tokens=window, max_cost_usd=max_cost,
+                         max_turns=max_turns, model_tier=tier)
+    except ValueError as e:
+        raise click.ClickException(str(e))
+    click.echo(_json.dumps(out, ensure_ascii=False, indent=2))
+
+
 if __name__ == "__main__":
     main()
-
