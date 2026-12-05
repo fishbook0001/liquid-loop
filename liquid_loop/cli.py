@@ -1483,5 +1483,49 @@ def junshi_turnmeter(turns, window, max_cost, max_turns, tier):
     click.echo(_json.dumps(out, ensure_ascii=False, indent=2))
 
 
+@main.command("junshi-freehand")
+@click.option("--task", required=True, help="交给模型的原始任务")
+@click.option("--base-url", default="", help="OpenAI 兼容端点根地址，如 http://127.0.0.1:8080/v1")
+@click.option("--model", default="", help="模型名")
+@click.option("--api-key", default="", help="API key（本地端点可空）")
+@click.option("--session-dir", default="", help="会话目录，默认 ./freehand-session")
+@click.option("--workdir", default="", help="bash 工作目录，默认当前目录")
+@click.option("--window", type=int, default=0, help="上下文窗口 token 数")
+@click.option("--max-cost", type=float, default=None, help="累计成本上限（USD）")
+@click.option("--max-turns", type=int, default=1000, help="最大轮次（上游默认 1000）")
+@click.option("--tier", default="frontier", help="frontier | mid | small")
+@click.option("--timeout", type=float, default=300.0, help="单次 LLM 请求超时秒")
+@click.option("--dry-run", is_flag=True, help="只建会话并打印首轮 prompt，不发请求")
+def junshi_freehand(task, base_url, model, api_key, session_dir, workdir, window,
+                    max_cost, max_turns, tier, timeout, dry_run):
+    """FreeHand 本地化轻量运行时：ReAct 循环 + bash + 可编辑 transcript + 每轮状态行。"""
+    import json as _json
+    from pathlib import Path
+    from .freehand_local import LocalSession, OpenAIChatClient
+
+    sess = LocalSession(
+        Path(session_dir) if session_dir else Path.cwd() / "freehand-session",
+        workdir=workdir or str(Path.cwd()),
+        context_window=window or 0,
+        max_cost_usd=max_cost,
+        max_turns=max_turns,
+        model_tier=tier,
+    )
+    if dry_run:
+        from .freehand_local import bash_tool_spec
+        click.echo(_json.dumps({"system": sess.system_prompt(), "tools": [bash_tool_spec()],
+                                "transcript": str(sess.transcript_path),
+                                "config": sess.cfg}, ensure_ascii=False, indent=2))
+        return
+    if not base_url or not model:
+        raise click.ClickException("实跑需要 --base-url 与 --model（或用 --dry-run 只看 prompt）")
+    client = OpenAIChatClient(base_url, model=model, api_key=api_key, timeout=timeout)
+    result = sess.run(task, client,
+                      on_turn=lambda snap: click.echo(f"[turn {snap.turn}] {snap.status}", err=True))
+    click.echo(_json.dumps({"status": result["status"], "turns": result["turns"],
+                            "reply": result["reply"], "session": str(sess.dir)},
+                           ensure_ascii=False, indent=2))
+
+
 if __name__ == "__main__":
     main()
