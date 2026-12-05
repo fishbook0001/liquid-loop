@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
@@ -26,12 +27,31 @@ class MemoryGovernance:
     session_history: List[Dict] = field(default_factory=list)
     session_state: Dict[str, any] = field(default_factory=dict)
 
-    def write_long_term(self, key: str, value: any) -> None:
-        """写长期记忆（蒸馏后的知识/规则）"""
-        self.long_term[key] = {
+    def write_long_term(self, key: str, value: any, principal: Optional[str] = None,
+                        scope: Optional[str] = None, expires: Optional[float] = None) -> dict:
+        """写长期记忆（蒸馏后的知识/规则）。
+
+        2026-12-06 按 arXiv:2611.07554《The Memory Trap》补授权范围：
+        写入前过 `guard_write`，level≥3 的许可型记忆缺 principal 或非 explicit 直接拒写
+        （ScopeEscalation），并把 scope_level / principal / expires 一起落盘，供召回方判断
+        「这条还适用吗」。老调用方（只传 key/value）在普通知识下行为不变。
+        """
+        from .memory_scope import guard_write
+
+        text = f"{key} {value}"
+        audit = guard_write(text, principal=principal, scope=scope)
+        entry = {
             "value": value,
             "type": "long_term",
+            "scope_level": audit.level,
+            "scope_reasons": audit.reasons,
+            "principal": principal,
+            "scope": scope or "task",
+            "expires": expires,
+            "written_at": time.time(),
         }
+        self.long_term[key] = entry
+        return entry
 
     def write_session_history(self, message: Dict) -> None:
         """写会话历史（原始消息）"""
