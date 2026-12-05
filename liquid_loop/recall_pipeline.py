@@ -39,6 +39,8 @@ class RecallResult:
     replay_status: str = ""           # "" | replayed | step_failed
     replay_results: list = field(default_factory=list)     # 确定性重放逐步结果
     total_ms: float = 0.0             # 管线总耗时
+    query_granularity: str = "X1"     # visual_evidence_sidecar：本轮查询所需视觉粒度
+    visual_revalidations: list = field(default_factory=list)  # 被视觉门拦下、须重取证的候选
 
 
 class RecallPipeline:
@@ -88,6 +90,15 @@ class RecallPipeline:
         # ── Stage 1: Recall ─────────────────────────────────────────
         candidates, _ = self._retrieve_fn(self.anchors, query, self.strategy, top_k=self.top_k)
 
+        # visual_evidence_sidecar：只标注视觉粒度/时序门，不重排、不丢候选
+        from liquid_loop.visual_evidence import (
+            collect_revalidations, infer_query_granularity, route_candidates,
+        )
+        query_granularity = infer_query_granularity(query)
+        candidates = route_candidates(candidates, query=query,
+                                      requested_granularity=query_granularity)
+        visual_revalidations = collect_revalidations(candidates)
+
         # ── Stage 2: Budget ─────────────────────────────────────────
         from liquid_loop.context_budget import ContextItem
         display_candidates = candidates[:self.top_k]
@@ -130,6 +141,8 @@ class RecallPipeline:
             stage3_hits=hits,
             final_output=pool,
             total_ms=round(elapsed, 2),
+            query_granularity=query_granularity,
+            visual_revalidations=visual_revalidations,
         )
 
 

@@ -402,6 +402,11 @@ class Evidence:
     valid_from: str = ""  # 生效时间戳(ISO)；空=回退timestamp视为生效起点
     invalidated_at: str = ""  # 失效时间戳(ISO)；空=当前有效，默认活跃查询排除非空
     source_ref: str = ""  # 来源引用(调研链接/论文DOI/上游memory_id等溯源)
+    # ── visual_evidence_sidecar（军师调研 2026-12-03 #08 · MemEye arXiv:2605.15128）──
+    # 原图旁挂而不塞进 content；守禁向量。空=纯文本证据，按 caption_only 处理。
+    visual_ref: str = ""  # img://本地路径#region=x,y,w,h；只认 img:// scheme
+    visual_granularity: str = ""  # X1场景 / X2区域 / X3实例 / X4像素
+    visual_region: list = field(default_factory=list)  # [x,y,w,h]，可选，冗余于 ref fragment
     # ── d900落地：记忆provenance置信度 + 用户手写行优先（nanoMuse arXiv:2610.08699 借鉴）──
     confidence: float = 0.0  # 0~1 写入者置信度；模型常规推断0.5，用户手写行=1.0
     user_owned: bool = False  # True=用户手写行，冲突/成核时优先级高于模型推断行

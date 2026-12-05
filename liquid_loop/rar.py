@@ -325,6 +325,14 @@ class RARIndex:
                 "category": _category_of(state, e.anchor_id),
                 "content": e.content, "timestamp": e.timestamp,
                 "owner": e.agent_id, "scope": "", "contributors": [],
+                # visual_evidence_sidecar：原图引用随候选回传，recall 才能做粒度/时序门
+                "source_ref": getattr(e, "source_ref", ""),
+                "visual_ref": getattr(e, "visual_ref", ""),
+                "visual_granularity": getattr(e, "visual_granularity", ""),
+                "visual_region": getattr(e, "visual_region", []),
+                "valid_from": getattr(e, "valid_from", ""),
+                "invalidated_at": getattr(e, "invalidated_at", ""),
+                "superseded_by": getattr(e, "superseded_by", ""),
             })
         for m in state.memories:
             if m.scope == "consensus" or (m.scope == "private" and agent_id in m.contributors):

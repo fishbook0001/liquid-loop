@@ -343,6 +343,10 @@ class WorkspaceOps2:
                 "id": e.id, "content": e.content, "agent_id": e.agent_id,
                 "category": anchor_name.get(e.anchor_id, ""),
                 "timestamp": e.timestamp,
+                # visual_evidence_sidecar：历史快照也保留原图旁挂，便于重验而非只看 caption
+                "visual_ref": getattr(e, "visual_ref", ""),
+                "visual_granularity": getattr(e, "visual_granularity", ""),
+                "visual_region": getattr(e, "visual_region", []),
             })
         mems = []
         for m in self.memories:
