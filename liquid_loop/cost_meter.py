@@ -85,6 +85,42 @@ class CostMeter:
         except Exception:
             pass  # fail-open：计量失败不影响主推理
 
+    def period_spend(self, agent_id: str, period_start: float) -> float:
+        """按 agent + 周期起点聚合已花成本；用于调用前预算门。"""
+        spent = 0.0
+        for u in self._records:
+            if u.agent_id == agent_id and u.ts >= period_start:
+                spent += u.cost
+        return round(spent, 6)
+
+    def check_budget(self, agent_id: str, estimated_cost: float,
+                     period_start: float, budget_limit: float) -> dict:
+        """调用前预算门：未知 agent / 无预算 / 超额 → deny；异常 fail-closed。
+
+        语义是「调用前拒绝」，不是账单后告警。period_start 用 epoch 秒，
+        由调用方按自然月/自然日换算；跨周期自然重置，不把旧周期余额带进来。
+        """
+        try:
+            if not agent_id:
+                return {"allow": False, "remaining": 0.0, "spent": 0.0,
+                        "reason": "missing agent_id"}
+            if budget_limit is None or float(budget_limit) <= 0:
+                return {"allow": False, "remaining": 0.0, "spent": 0.0,
+                        "reason": "no budget"}
+            if estimated_cost is None or float(estimated_cost) < 0:
+                return {"allow": False, "remaining": 0.0, "spent": 0.0,
+                        "reason": "invalid estimated_cost"}
+            spent = self.period_spend(agent_id, float(period_start))
+            remaining = round(float(budget_limit) - spent, 6)
+            if float(estimated_cost) > remaining + 1e-12:
+                return {"allow": False, "remaining": remaining, "spent": spent,
+                        "reason": "estimated_cost exceeds remaining budget"}
+            return {"allow": True, "remaining": round(remaining - float(estimated_cost), 6),
+                    "spent": spent, "reason": "ok"}
+        except Exception as exc:
+            return {"allow": False, "remaining": 0.0, "spent": 0.0,
+                    "reason": f"fail-closed: {type(exc).__name__}"}
+
     def agent_cost(self, agent_id: str) -> dict:
         """按 agent 维度聚合（token 总量 + 成本 + 调用次数）。"""
         calls = 0

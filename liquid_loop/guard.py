@@ -211,6 +211,33 @@ def confirm_gate(action: str, risk: str = "high", auto_approve: bool = False) ->
     return True
 
 
+def confirm_gate_with_ledger(action: str, ledger, ticket_id: str,
+                             risk: str = "high", auto_approve: bool = False,
+                             allow_bypass: bool = False) -> bool:
+    """带审批账本的确认闸：只有 approved ticket 才放行。
+
+    ``confirm_gate`` 的布尔返回值无法回答“谁批的、哪次 attempt、为什么”。
+    本函数把审批记录作为唯一放行依据：
+      - ticket 不存在 / waiting / rejected / reworked → False（拦截）
+      - ticket.status=approved 且 action 匹配 → True
+      - ticket.gate_bypassed=True 且 allow_bypass=True → True（显式直推）
+    """
+    if auto_approve:
+        return True
+    if risk not in RISK_LEVELS:
+        risk = "high"
+    rec = ledger.get(ticket_id) if ledger is not None else None
+    if rec is None:
+        return False
+    if rec.action and rec.action != action:
+        return False
+    if rec.status == "approved":
+        return True
+    if rec.status == "bypassed" and rec.gate_bypassed and allow_bypass:
+        return True
+    return False
+
+
 class PerceptionGate:
     """门控-液环因果共生环的胶水层（“单终端机器人”概念落地件）。
 

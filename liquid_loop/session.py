@@ -218,6 +218,32 @@ class RunGate:
     def active_sessions(self) -> dict[str, int]:
         return dict(self._gen)
 
+    # ── 审批账本接线（蒸馏 LoopForge #09，2026-12-03）─────────────
+    # 不变量：审批前先校验 run generation；旧 run 不能批新 run 的 ticket。
+    def begin_approval(self, ledger, session_id: str, node_id: str, attempt: int,
+                       expected_generation: int, **kwargs):
+        """在当前 run 下开审批 ticket；generation 不匹配 → StaleRun。"""
+        self.assert_current(session_id, expected_generation)
+        return ledger.open(session_id=session_id, node_id=node_id,
+                           attempt=attempt, **kwargs)
+
+    def decide_approval(self, ledger, session_id: str, ticket_id: str,
+                        expected_generation: int, approver_id: str,
+                        decision: str, reason: str = ""):
+        """处理审批 ticket；先校验 run generation，再校验审批人/attempt。"""
+        self.assert_current(session_id, expected_generation)
+        return ledger.decide(ticket_id=ticket_id, approver_id=approver_id,
+                             decision=decision, reason=reason)
+
+    def approval_gate(self, ledger, ticket_id: str, action: str,
+                      allow_bypass: bool = False) -> bool:
+        """只读闸：approved ticket 放行；bypassed 需显式 allow_bypass。"""
+        from .guard import confirm_gate_with_ledger
+        return confirm_gate_with_ledger(
+            action=action, ledger=ledger, ticket_id=ticket_id,
+            allow_bypass=allow_bypass,
+        )
+
 
 _run_gate = RunGate()
 
