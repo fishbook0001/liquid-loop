@@ -12,7 +12,7 @@
     - 失败 fail-open：缓存空 / 路由异常 → 返回上一版上下文，不阻塞执行。
 
 用法：
-    router = AsyncContextRouter(max_frames=6, top_k=3)
+    router = AsyncContextRouter(agent_id="doubao", max_frames=6, top_k=3)
     router.publish_plan(tick=0, summary="初始规划", items=["整理桌面", "收纳盘子"])
     router.publish_plan(tick=8, summary="更新规划", items=["叠毛巾", "整理桌面"])
     routed = router.route("现在先叠毛巾")
@@ -30,6 +30,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
+from .identity import require_agent_id
 from .bounded_replan import (
     DEFAULT_MAX_CHANGES,
     DEFAULT_MIN_INTERVAL,
@@ -50,9 +51,11 @@ class PlanFrame:
     tick: int
     summary: str
     items: tuple[str, ...] = ()
+    agent_id: str = ""
 
     def to_dict(self) -> dict:
-        return {"tick": self.tick, "summary": self.summary, "items": list(self.items)}
+        return {"tick": self.tick, "summary": self.summary,
+                "items": list(self.items), "agent_id": self.agent_id}
 
 
 @dataclass(frozen=True)
@@ -199,9 +202,12 @@ class PlanCache:
 class AsyncContextRouter:
     """慢规划缓存 + 快执行路由的门面；执行端只调用 route()。"""
 
-    def __init__(self, max_frames: int = _DEFAULT_MAX_FRAMES, top_k: int = _DEFAULT_TOP_K,
+    def __init__(self, agent_id: str, max_frames: int = _DEFAULT_MAX_FRAMES,
+                 top_k: int = _DEFAULT_TOP_K,
                  min_interval: int = DEFAULT_MIN_INTERVAL,
                  max_changes: int = DEFAULT_MAX_CHANGES):
+        # 身份先于状态：没有归属的规划帧不允许进缓存
+        self.agent_id = require_agent_id(agent_id, where="AsyncContextRouter")
         self.cache = PlanCache(max_frames=max_frames)
         self.top_k = max(1, int(top_k))
         self.min_interval = int(min_interval)
@@ -232,7 +238,8 @@ class AsyncContextRouter:
         )
         if not decision.ok and not force:
             raise UnboundedReplan(decision.reason)
-        frame = PlanFrame(tick=int(tick), summary=str(summary), items=items)
+        frame = PlanFrame(tick=int(tick), summary=str(summary), items=items,
+                          agent_id=self.agent_id)
         self.cache.append(frame)
         return frame
 
@@ -263,7 +270,7 @@ class AsyncContextRouter:
 
 
 def _demo() -> int:
-    router = AsyncContextRouter(max_frames=6, top_k=3)
+    router = AsyncContextRouter(agent_id="doubao", max_frames=6, top_k=3)
     router.publish_plan(0, "初始规划：先清理桌面", ["整理桌面", "收纳盘子", "叠毛巾"])
     router.publish_plan(8, "更新规划：先处理毛巾", ["叠毛巾", "整理桌面"])
     result = router.route("现在先叠毛巾，再整理桌面")

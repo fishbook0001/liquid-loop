@@ -1130,7 +1130,8 @@ def crypto(action, file, output):
 @click.option("--source-range", default="0,50", help="来源范围 lo,hi (默认 0,50)")
 @click.option("--declared-loss", default=None, help="声明丢失的信息类别 (逗号分隔)")
 @click.option("--threshold", "-t", default=0.7, help="faithfulness 阈值 (默认 0.7)")
-def memory_gate(summary, source_text, source_file, source_range, declared_loss, threshold):
+@click.option("--agent", "agent_id", default=None, help="调用方身份 id（也可用 $LL_AGENT_ID）")
+def memory_gate(summary, source_text, source_file, source_range, declared_loss, threshold, agent_id):
     """写入前 faithfulness 门控 (LC_458 A2 + LC_462 D02)。
 
     强契约: source_file 必填, 否则 fail-fast。
@@ -1139,6 +1140,12 @@ def memory_gate(summary, source_text, source_file, source_range, declared_loss, 
     from liquid_loop.topic_derive import (
         ExactSource, MemoryWriteRequest, MemoryGateRejected, write_memory
     )
+    from liquid_loop.identity import MissingAgentId, resolve_cli
+    try:
+        agent_id = resolve_cli(agent_id, where="memory-gate")
+    except MissingAgentId as exc:
+        click.echo("✗ %s" % exc, err=True)
+        raise SystemExit(2)
     if not source_file:
         click.echo("✗ 必须提供 --source-file (ExactSource 写入契约: LC_462)")
         return
@@ -1146,7 +1153,7 @@ def memory_gate(summary, source_text, source_file, source_range, declared_loss, 
     lo, hi = int(rng[0]), int(rng[1]) if len(rng) > 1 else int(rng[0])
     dloss = [x.strip() for x in declared_loss.split(",")] if declared_loss else []
     src = ExactSource(file=source_file, lo=lo, hi=hi, content_hash="")
-    req = MemoryWriteRequest(summary=summary, source=src,
+    req = MemoryWriteRequest(summary=summary, source=src, agent_id=agent_id,
                              declared_loss=dloss,
                              metadata={"source_text": source_text} if source_text else {})
     try:

@@ -34,7 +34,7 @@ class TestPlanCache(unittest.TestCase):
 
 class TestAsyncContextRouter(unittest.TestCase):
     def setUp(self):
-        self.router = AsyncContextRouter(max_frames=6, top_k=3)
+        self.router = AsyncContextRouter(agent_id="doubao", max_frames=6, top_k=3)
         self.router.publish_plan(0, "初始规划：先清理桌面", ["整理桌面", "收纳盘子", "叠毛巾"])
         self.router.publish_plan(8, "更新规划：先处理毛巾", ["叠毛巾", "整理桌面"])
 
@@ -52,7 +52,7 @@ class TestAsyncContextRouter(unittest.TestCase):
         self.assertFalse(routed.fallback)
 
     def test_route_empty_items_falls_back(self):
-        router = AsyncContextRouter()
+        router = AsyncContextRouter(agent_id="doubao")
         router.publish_plan(0, "空计划", [])
         routed = router.route("叠毛巾")
         self.assertTrue(routed.fallback)

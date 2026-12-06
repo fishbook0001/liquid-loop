@@ -52,21 +52,21 @@ class TestBoundedReplan(unittest.TestCase):
 
 class TestRouterWiring(unittest.TestCase):
     def test_router_rejects_unbounded_replan(self):
-        r = AsyncContextRouter(min_interval=4, max_changes=1)
+        r = AsyncContextRouter(agent_id="doubao", min_interval=4, max_changes=1)
         r.publish_plan(0, "初始", ["整理桌面", "收纳盘子"])
         with self.assertRaises(UnboundedReplan):
             r.publish_plan(1, "急改", ["整理桌面", "叠毛巾", "倒垃圾"])
         self.assertEqual(r.frames[-1].tick, 0)
 
     def test_router_accepts_bounded_replan(self):
-        r = AsyncContextRouter(min_interval=4, max_changes=1)
+        r = AsyncContextRouter(agent_id="doubao", min_interval=4, max_changes=1)
         r.publish_plan(0, "初始", ["整理桌面", "收纳盘子"])
         frame = r.publish_plan(4, "改一处", ["整理桌面", "叠毛巾"])
         self.assertEqual(frame.tick, 4)
         self.assertEqual(r.frames[-1].items, ("整理桌面", "叠毛巾"))
 
     def test_force_is_explicit_override(self):
-        r = AsyncContextRouter(min_interval=4)
+        r = AsyncContextRouter(agent_id="doubao", min_interval=4)
         r.publish_plan(0, "初始", ["a"])
         frame = r.publish_plan(1, "事故恢复", ["b"], force=True)
         self.assertEqual(frame.tick, 1)

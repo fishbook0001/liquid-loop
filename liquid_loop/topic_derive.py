@@ -69,6 +69,7 @@ class MemoryWriteRequest:
     """写入请求的强类型契约 (LC_462 M1 + LC_458 A4 双刃偏离约束)。"""
     summary: str
     source: ExactSource
+    agent_id: str = ""  # 写入归属，write_memory 强制非空
     declared_loss: list[str] = _field(default_factory=list)  # 压缩丢掉了什么信息
     tags: list[str] = _field(default_factory=list)
     metadata: dict = _field(default_factory=dict)
@@ -188,6 +189,9 @@ def write_memory(req: MemoryWriteRequest,
       3. 可选: source_text 存在时过 CoverageGauge
     返回写入凭证 {ok, source, coverage, ticket_id}。
     """
+    from .identity import require_agent_id
+    agent_id = require_agent_id(req.agent_id, where="write_memory")
+
     if not req.source.is_valid():
         raise MemoryGateRejected(
             "ExactSource 缺失: 写入必须携带 {file, range, hash}, "
@@ -227,6 +231,7 @@ def write_memory(req: MemoryWriteRequest,
 
     return {
         "ok": True,
+        "agent_id": agent_id,
         "source": req.source.to_dict(),
         "coverage": coverage,
         "certified": certified.to_dict(),
