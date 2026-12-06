@@ -30,6 +30,13 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
+from .bounded_replan import (
+    DEFAULT_MAX_CHANGES,
+    DEFAULT_MIN_INTERVAL,
+    UnboundedReplan,
+    bounded_replan,
+)
+
 _TOKEN_RE = re.compile(r"[一-鿿]+|[a-zA-Z0-9]+")
 _DEFAULT_MAX_FRAMES = 6
 _DEFAULT_TOP_K = 3
@@ -192,18 +199,40 @@ class PlanCache:
 class AsyncContextRouter:
     """慢规划缓存 + 快执行路由的门面；执行端只调用 route()。"""
 
-    def __init__(self, max_frames: int = _DEFAULT_MAX_FRAMES, top_k: int = _DEFAULT_TOP_K):
+    def __init__(self, max_frames: int = _DEFAULT_MAX_FRAMES, top_k: int = _DEFAULT_TOP_K,
+                 min_interval: int = DEFAULT_MIN_INTERVAL,
+                 max_changes: int = DEFAULT_MAX_CHANGES):
         self.cache = PlanCache(max_frames=max_frames)
         self.top_k = max(1, int(top_k))
+        self.min_interval = int(min_interval)
+        self.max_changes = int(max_changes)
         self._last = RoutedContext(0, (), (), (), fallback=True, note="no_route_yet")
 
     @property
     def frames(self) -> tuple[PlanFrame, ...]:
         return self.cache.frames
 
-    def publish_plan(self, tick: int, summary: str, items: Iterable[str]) -> PlanFrame:
-        """slow planner 写入一帧；items 建议 1~5 条短句。"""
-        frame = PlanFrame(tick=int(tick), summary=str(summary), items=tuple(str(x) for x in items))
+    def publish_plan(self, tick: int, summary: str, items: Iterable[str],
+                     force: bool = False) -> PlanFrame:
+        """slow planner 写入一帧；items 建议 1~5 条短句。
+
+        TacoMAS 有界重规划闸：两次改动至少隔 min_interval 步，单次至多改
+        max_changes 处；越界抛 UnboundedReplan，不静默丢帧。force=True 是
+        人工显式越权（如事故恢复），调用方自负其责。
+        """
+        items = tuple(str(x) for x in items)
+        prev = self.cache.frames[-1] if self.cache.frames else None
+        decision = bounded_replan(
+            prev.tick if prev else None,
+            prev.items if prev else (),
+            tick,
+            items,
+            min_interval=self.min_interval,
+            max_changes=self.max_changes,
+        )
+        if not decision.ok and not force:
+            raise UnboundedReplan(decision.reason)
+        frame = PlanFrame(tick=int(tick), summary=str(summary), items=items)
         self.cache.append(frame)
         return frame
 

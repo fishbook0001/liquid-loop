@@ -114,6 +114,25 @@ def status():
 
 
 @main.command()
+@click.option("--prev-tick", type=int, default=None, help="上一帧 tick；首次发布不填")
+@click.option("--prev-items", default="", help="上一帧条目，逗号分隔")
+@click.option("--tick", type=int, required=True, help="本次发布 tick")
+@click.option("--items", required=True, help="本次条目，逗号分隔")
+@click.option("--min-interval", type=int, default=4, help="两次改动的最小间隔步数")
+@click.option("--max-changes", type=int, default=1, help="单次最多改几处")
+def replan_check(prev_tick, prev_items, tick, items, min_interval, max_changes):
+    """TacoMAS 有界重规划闸：判定一次计划变更是否允许（越界退出码 1）"""
+    from .bounded_replan import bounded_replan
+
+    split = lambda s: [x.strip() for x in s.split(",") if x.strip()]
+    d = bounded_replan(prev_tick, split(prev_items), tick, split(items),
+                       min_interval=min_interval, max_changes=max_changes)
+    click.echo(json.dumps(d.to_dict(), ensure_ascii=False))
+    if not d.ok:
+        raise SystemExit(1)
+
+
+@main.command()
 def anchor_list():
     """列出所有锚点（含三维分类 + 价值衰减）"""
     s = _load()
