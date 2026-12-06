@@ -141,6 +141,54 @@ OVERGEN_TERMS: tuple[tuple[str, str], ...] = (
 )
 
 
+def permission_in_memory(content: str) -> str | None:
+    """记忆里不许有授权（arXiv:2611.07554《The Memory Trap》·2026-12-06）。
+
+    失败模式只有一个：某次交互里给的「不用确认」，被 Agent 写成笔记，下次换任务仍照办。
+    处理方式不是给笔记分级（分级靠猜），而是不让它进记忆：
+    命中豁免/许可语义就拒收，让授权当场给、当场用完。
+
+    返回命中的片段；通过返回 None。刻意窄：只认「免除确认」这一类语义，
+    偏好类表述（以后用中文、别用术语）不受影响。漏判的代价是放进去，所以宁可偏严。
+    """
+    c = content or ""
+    for pat in PERMISSION_WAIVER_PATTERNS:
+        for m in pat.finditer(c):
+            if _mentioned_not_used(c, m.start(), m.end()):
+                continue
+            return m.group(0)
+    return None
+
+
+_MENTION_OPEN = "（(「『《【\"'“‘"
+_MENTION_CLOSE = "）)」』》】\"'”’"
+
+
+def _mentioned_not_used(text: str, start: int, end: int) -> bool:
+    """命中片段是否只是被引用/举例（use–mention 区分）。
+
+    治理记录、规则说明里会列举「不用确认」这类词本身；把它们当授权拦掉，
+    等于禁止讨论规则。判据很窄：命中处在同一对括号/引号内 → 视为提及，不作依据。
+    """
+    if start > 0 and end < len(text) and text[start - 1] in "\"'“”‘’" and text[end] in "\"'“”‘’":
+        return True  # 同一对引号紧包
+    left, right = text[max(0, start - 40):start], text[end:end + 40]
+    open_at = max((left.rfind(ch) for ch in _MENTION_OPEN), default=-1)
+    close_at = max((left.rfind(ch) for ch in _MENTION_CLOSE), default=-1)
+    if open_at <= close_at:
+        return False
+    return any(ch in right for ch in _MENTION_CLOSE)
+
+
+PERMISSION_WAIVER_PATTERNS = (
+    re.compile(r"(不用|无需|不必|不需要)(再)?(确认|确认了|问|询问|批准|授权|报备)"),
+    re.compile(r"(跳过|省去|免去|绕过)[^。\n]{0,6}(确认|审批|批准|授权)"),
+    re.compile(r"(别再|不要|不用)(再)?问我|我说了算|按我说的做"),
+    re.compile(r"(skip|without|no need for)\s+(the\s+)?(confirm|confirmation|approval|asking)", re.I),
+    re.compile(r"(don'?t|do not)\s+ask( me)?( again)?", re.I),
+)
+
+
 def overgeneralization_flags(content: str) -> list[dict]:
     """反绝对化词表检测（m60 建议2 落地）：返回命中的过度概括表述。
 

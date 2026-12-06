@@ -1527,29 +1527,15 @@ def junshi_freehand(task, base_url, model, api_key, session_dir, workdir, window
                            ensure_ascii=False, indent=2))
 
 
-@main.command("junshi-memscope")
-@click.option("--text", required=True, help="要定级的记忆内容")
-@click.option("--principal", default="", help="记忆归属主体（写盘时用于越权拦截）")
-@click.option("--scope", default="", help="task | explicit（写入范围）")
-@click.option("--irreversible", is_flag=True, help="按不可逆动作做执行侧判定")
-@click.option("--current-principal", default="", help="执行侧当前主体")
-def junshi_memscope(text, principal, scope, irreversible, current_principal):
-    """The Memory Trap：记忆授权范围定级 + 写入/执行双侧闸门。"""
+@main.command("junshi-memgate")
+@click.option("--text", required=True, help="准备写入记忆的内容")
+def junshi_memgate(text):
+    """写入侧是非题：这条内容是不是授权。是 → 不入记忆。"""
     import json as _json
-    from .memory_scope import audit_scope, guard_write, memory_permission_actionable
+    from .guard import permission_in_memory
 
-    audit = audit_scope(text)
-    out = {"audit": audit.as_dict()}
-    try:
-        guard_write(text, principal=principal or None, scope=scope or None)
-        out["write"] = {"allowed": True}
-    except ValueError as e:
-        out["write"] = {"allowed": False, "reason": str(e)}
-    entry = {"scope_level": audit.level, "principal": principal or None}
-    ok, why = memory_permission_actionable(entry, irreversible=irreversible,
-                                           current_principal=current_principal or None)
-    out["action"] = {"allowed": ok, "reason": why, "irreversible": bool(irreversible)}
-    click.echo(_json.dumps(out, ensure_ascii=False, indent=2))
+    hit = permission_in_memory(text)
+    click.echo(_json.dumps({"allow_write": hit is None, "hit": hit}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
