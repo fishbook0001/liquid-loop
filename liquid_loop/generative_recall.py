@@ -6,6 +6,8 @@
 import math
 import re
 from pathlib import Path
+
+from .channel_fusion import ChannelCalibrator, score_channels
 from datetime import datetime
 from collections import Counter
 
@@ -42,7 +44,7 @@ class GenerativeRecall:
     """生成式记忆检索引擎"""
 
     def __init__(self, memory_store_path: str = None, activation_ratio: float = 0.4,
-                 cjk_weight: float = 1.0):
+                 cjk_weight: float = 1.0, calibrator: ChannelCalibrator = None):
         """
         初始化生成式检索引擎
         :param memory_store_path: 记忆存储路径
@@ -53,6 +55,9 @@ class GenerativeRecall:
         self.activation_ratio = activation_ratio
         self.cjk_weight = cjk_weight
         self.activation_history = []  # 激活历史，用于赫布关联更新
+        # 分路归因 + 反馈校准（CoHyDE 落点）：不传 calibrator 则行为与旧实现逐位一致
+        self.calibrator = calibrator
+        self.last_channel_scores = {}  # memory_id -> (term, gram, total)
 
     def encode_cue(self, cue: str) -> dict[str, float]:
         """
@@ -84,20 +89,27 @@ class GenerativeRecall:
         memory_text = (str(memory.get("title", "")) + " "
                        + str(memory.get("content", "")) + " "
                        + str(memory.get("tags", ""))).lower()
-        score = 0.0
-        # ① 整词/连续短语匹配
-        for kw, weight in cue_weights.items():
-            if kw in memory_text:
-                # 关键词出现次数越多，激活越强（对数增长防止过度强化）
-                count = memory_text.count(kw)
-                score += weight * (1 + math.log(count + 1))
-        # ② 中文字符 bigram 覆盖率：按 cue 侧 gram 总数归一，避免长文本占便宜
-        if cue_grams:
-            mgrams = Counter(_cjk_bigrams(memory_text))
-            if mgrams:
-                hit = sum(min(c, mgrams[g]) for g, c in cue_grams.items())
-                score += self.cjk_weight * hit / sum(cue_grams.values())
+        weight = self.calibrator.weight if self.calibrator is not None else self.cjk_weight
+        term, gram, score = score_channels(
+            memory_text, cue_weights, cue_grams,
+            cjk_weight=weight, bigrams=_cjk_bigrams)
+        mid = memory.get("id", "")
+        if mid:
+            self.last_channel_scores[mid] = (term, gram, score)
         return score
+
+    def observe_retrieval(self, query_kind: str, chosen_id: str,
+                          gold_id: str = None):
+        """把一次召回结果喂给校准器；没有真值（gold_id）时按未命中计。
+
+        这是反馈侧的入口：调用方（评测脚本 / 冷查询验收）在知道正确答案时调用。
+        线上没有真值来源，所以默认 calibrator=None，行为与旧实现一致。
+        """
+        if self.calibrator is None:
+            return None
+        term, gram, _ = self.last_channel_scores.get(chosen_id, (0.0, 0.0, 0.0))
+        hit = bool(gold_id) and chosen_id == gold_id
+        return self.calibrator.observe(query_kind, term, gram, hit)
 
     def sparse_activate(self, memories: list[dict], cue_weights: dict[str, float],
                         ratio: float = None, cue_grams: Counter | None = None
