@@ -17,6 +17,7 @@
 """
 import json
 import os
+import sys
 from datetime import datetime, timezone, timedelta
 
 _CST = timezone(timedelta(hours=8))
@@ -102,8 +103,8 @@ def perception_stats() -> dict:
                     continue
                 c[d.get("klass", "other")] += 1
                 total += 1
-    except Exception:
-        pass
+    except Exception as e:
+        sys.stderr.write(f"[perception_ledger] 统计读取失败: {type(e).__name__}: {e}\n")
     return {"total": total, "by_klass": dict(c.most_common())}
 
 

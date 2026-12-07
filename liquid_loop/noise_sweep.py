@@ -19,6 +19,7 @@
 """
 import json
 import os
+import sys
 from datetime import datetime, timezone, timedelta
 
 _CST = timezone(timedelta(hours=8))
@@ -163,8 +164,8 @@ def sweep_noise(apply=False):
     try:
         json.dump(report.to_dict(), open(NOISE_REPORT_FILE, "w", encoding="utf-8"),
                   ensure_ascii=False, indent=2)
-    except Exception:
-        pass
+    except Exception as e:
+        sys.stderr.write(f"[noise_sweep] 报告落盘失败: {type(e).__name__}: {e}\n")
     if apply:
         report.apply_result = report.apply()
     return report

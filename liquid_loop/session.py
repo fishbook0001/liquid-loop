@@ -10,8 +10,21 @@ Pi Harness v2 把简单 agent loop 升级为运行时：Session 拆分、多 Lan
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+
+def _default_root() -> Path:
+    """状态持久化基准目录。
+
+    优先取 LIQUIDLOOP_HOME 环境变量（launchd 托管时注入）；未设置再回退当前工作目录。
+    避免守护进程在 launchd 默认 cwd=/ 下把 .liquid 拼到只读根卷（Errno 30）。
+    """
+    env_root = os.environ.get("LIQUIDLOOP_HOME")
+    if env_root:
+        return Path(env_root).expanduser()
+    return Path.cwd()
 
 
 def _sid_dir(root: Path) -> Path:
@@ -128,7 +141,7 @@ def recover(session_id: str, root: Path | None = None) -> dict:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _persist_dir(root: Path | None = None) -> Path:
-    root = root or Path.cwd()
+    root = root or _default_root()
     d = root / ".liquid"
     d.mkdir(parents=True, exist_ok=True)
     return d

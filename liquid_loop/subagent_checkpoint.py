@@ -49,8 +49,9 @@ class CheckpointManager:
                 existing = json.loads(state_file.read_text())
                 if existing.get("status") == "completed" and checkpoint.status == "completed":
                     return False  # 幂等：跳过重复写入
-            except Exception:
-                pass
+            except Exception as e:
+                import sys
+                sys.stderr.write(f"[subagent_checkpoint] 幂等读取失败: {type(e).__name__}: {e}\n")
 
         # 写入状态文件（fcntl 锁）
         try:
