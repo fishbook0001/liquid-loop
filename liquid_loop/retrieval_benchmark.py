@@ -25,6 +25,8 @@ import re
 import time
 from pathlib import Path
 
+from .ab_adaptive import adaptive_judge
+
 
 # ── 合成锚点生成器 ───────────────────────────────────────────────────────────
 
@@ -329,12 +331,23 @@ def run_retained_ab_eval(cases: list[dict], runner,
             return "degraded" if key in higher_is_better else "improved"
         return "no_effect"
 
-    verdicts = {k: verdict(k) for k in stats}
-    success_ok = verdicts.get("success") == "improved"
-    cost_ok = all(verdicts.get(k) != "degraded" for k in ("steps", "cost") if k in verdicts)
-    decision = "retain" if (success_ok and cost_ok) else "drop"
+    # 2026-12-07: 判决改走符号检验 + 序贯 α（ab_adaptive）。
+    # 正态 CI 只留作描述，不再当判决依据——n=5 的 4/5 会被它误判 improved。
+    adj = {k: adaptive_judge(v, higher_is_better=(k in higher_is_better))
+           for k, v in deltas.items() if v}
+    verdicts = {k: a["decision"] for k, a in adj.items()}
+    legacy = {k: verdict(k) for k in stats}
+
+    success_ok = adj.get("success", {}).get("decision") == "improved"
+    cost_ok = all(a["decision"] != "degraded"
+                  for k, a in adj.items() if k in ("steps", "cost"))
+    if adj.get("success", {}).get("decision") == "insufficient_sample":
+        decision = "insufficient_sample"
+    else:
+        decision = "retain" if (success_ok and cost_ok) else "drop"
     return {"pairs": n, "min_pairs": min_pairs, "stats": stats,
-            "verdicts": verdicts, "decision": decision, "rows": rows}
+            "verdicts": verdicts, "legacy_verdicts": legacy,
+            "adaptive": adj, "decision": decision, "rows": rows}
 
 
 def run_retained_retrieval_ab(retained_anchors: list[dict],
