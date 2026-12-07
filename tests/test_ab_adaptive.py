@@ -13,7 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from liquid_loop.ab_adaptive import (      # noqa: E402
-    adaptive_judge, binom_sf, judge_evidence, needed_pairs, sign_test,
+    adaptive_judge, binom_sf, evidence_confidence, judge_evidence,
+    needed_pairs, sign_test,
 )
 
 
@@ -102,3 +103,16 @@ def test_judge_evidence_two_shapes():
 
 def test_judge_evidence_rejects_non_dict():
     assert judge_evidence("nope")["decision"] == "insufficient_sample"
+
+
+def test_evidence_confidence_unified_scale():
+    """统一口径：1 − 符号检验 p。旧 min(n/5,1) 在 n=5 就给满分。"""
+    assert evidence_confidence(0, 0) == 0.0
+    assert evidence_confidence(1) == 0.5
+    assert evidence_confidence(5) == 0.96875
+    assert evidence_confidence(5) < 1.0          # 5 条不等于"确定"
+    assert evidence_confidence(4, 1) == 0.8125   # 有反证就掉下来
+    # 单调不减且不饱和到 1.0（cap 之上同级，属预期饱和）
+    seq = [evidence_confidence(n) for n in range(1, 21)]
+    assert all(a <= b for a, b in zip(seq, seq[1:]))
+    assert seq[4] == 0.96875 and seq[-1] == 0.9999

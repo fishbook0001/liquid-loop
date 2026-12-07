@@ -21,6 +21,8 @@ import re
 import hashlib
 from datetime import datetime
 
+from .ab_adaptive import evidence_confidence
+
 
 # 关键词提取（与selfspin实体boost同构，零向量纯标量）
 _ENTITY_KEY_NUM = re.compile(r"[0-9]+")
@@ -406,7 +408,10 @@ def update_memory_with_evidence(memory, evidence, match_score: float = 0.0) -> d
         obs_timestamps[ev_agent] = ev_ts
 
     # 7. confidence更新（随证据数增加）
-    memory.confidence = min(len(memory.contributors) / 2.0, 1.0) if memory.scope == "consensus" else min(n / 5.0, 1.0)
+    # 2026-12-07 统一口径：从 min(n/5,1) 换成 evidence_confidence(1 - 符号检验 p)。
+    # 旧口径 n=5 就满分，等于把"5 条证据"断言成"确定"；实测 5 条全胜 p=0.031。
+    memory.confidence = evidence_confidence(n, 0) if memory.scope != "consensus" \
+        else evidence_confidence(len(memory.contributors), 0)
 
     return {
         "memory_id": memory.id,

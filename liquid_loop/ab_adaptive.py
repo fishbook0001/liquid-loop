@@ -22,6 +22,7 @@ import math
 
 __all__ = [
     "binom_sf", "sign_test", "needed_pairs", "adaptive_judge", "judge_evidence",
+    "evidence_confidence",
 ]
 
 DECISIONS = ("improved", "degraded", "no_effect", "insufficient_sample")
@@ -122,6 +123,25 @@ def adaptive_judge(deltas, alpha: float = 0.05, max_pairs: int = 40,
                "continue": False, "needed_pairs": 0,
                "note": f"未达显著（{pos}胜/{neg}负，p={st['p_value']}）；负向也只是一次观测，不判 degraded"})
     return st
+
+
+def evidence_confidence(positive: int, negative: int = 0,
+                        cap: float = 0.9999) -> float:
+    """证据强度分 = 1 − 单侧符号检验 p（多数侧）。全库唯一的"证据够不够"口径。
+
+    这不是后验概率，是频率学派 p 的补；仅用于排序与门限，不做概率解释。
+
+    对照旧口径 `min(n/5, 1.0)`（结晶模块）：n=5 直接满分，等于宣称 5 条证据
+    已经"确定"。实际 5 条全胜 p=0.031，4 胜 1 负 p=0.188。统一后:
+        n=1 → 0.500   n=3 → 0.875   n=5 → 0.969   n=7 → 0.992
+    有反证时按多数侧算，天然低于全胜。
+    """
+    pos, neg = max(0, int(positive)), max(0, int(negative))
+    n = pos + neg
+    if n == 0:
+        return 0.0
+    p = binom_sf(max(pos, neg), n)
+    return round(min(1.0 - p, cap), 6)
 
 
 def judge_evidence(ev: dict, alpha: float = 0.05, max_pairs: int = 40,
