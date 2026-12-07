@@ -39,6 +39,8 @@ class RecallResult:
     replay_status: str = ""           # "" | replayed | step_failed
     replay_results: list = field(default_factory=list)     # 确定性重放逐步结果
     total_ms: float = 0.0             # 管线总耗时
+    locators: list[dict] = field(default_factory=list)      # 两段式：定位结果（不含正文）
+    locate_used_tokens: int = 0       # 两段式：定位阶段实际占用
     query_granularity: str = "X1"     # visual_evidence_sidecar：本轮查询所需视觉粒度
     visual_revalidations: list = field(default_factory=list)  # 被视觉门拦下、须重取证的候选
 
@@ -50,7 +52,8 @@ class RecallPipeline:
                  budget: int = 500, mode: str = "merged_rerank",
                  enable_safety: bool = True, enable_rerank: bool = True,
                  top_k: int = 10, replay_plan=None, replay_executor=None,
-                 replay_anchors: dict | None = None, replay_effects=None):
+                 replay_anchors: dict | None = None, replay_effects=None,
+                 two_stage: bool = False, locate_k: int = 50):
         from liquid_loop.retrieval_benchmark import _retrieve
         from liquid_loop.context_budget import ContextBudget
         self._retrieve_fn = _retrieve
@@ -64,6 +67,13 @@ class RecallPipeline:
         self.replay_executor = replay_executor
         self.replay_anchors = replay_anchors
         self.replay_effects = replay_effects
+        self.two_stage = two_stage
+        self.locate_k = locate_k
+
+    def fetch(self, ids: list[str]) -> dict[str, str]:
+        """两段式第二步：按定位 id 取回正文。未开两段式时返回空。"""
+        ts = getattr(self, "_last_two_stage", None)
+        return ts.fetch(ids) if ts is not None else {}
 
     def __call__(self, query: str) -> RecallResult:
         t0 = time.perf_counter()
@@ -88,6 +98,26 @@ class RecallPipeline:
             )
 
         # ── Stage 1: Recall ─────────────────────────────────────────
+        if self.two_stage:
+            # 两段式：先回定位（id+gist，只占 gist 预算），正文按需 fetch。
+            # 排序与 stage1 检索不变，变的是"预算里放什么"。
+            from liquid_loop.two_stage_recall import TwoStageRecall, locators_to_prompt
+            ts = TwoStageRecall(self.anchors, strategy=self.strategy,
+                                locate_k=self.locate_k, budget=self.budget.budget or 0)
+            loc = ts.locate(query)
+            self._last_two_stage = ts
+            return RecallResult(
+                query=query,
+                strategy=self.strategy,
+                stage1_candidates=[],
+                stage2_included=[],
+                stage2_overflow=[],
+                locators=[l.as_dict() for l in loc.locators],
+                locate_used_tokens=loc.used_tokens,
+                final_output=locators_to_prompt(loc.locators),
+                total_ms=round((time.perf_counter() - t0) * 1000, 2),
+            )
+
         candidates, _ = self._retrieve_fn(self.anchors, query, self.strategy, top_k=self.top_k)
 
         # visual_evidence_sidecar：只标注视觉粒度/时序门，不重排、不丢候选

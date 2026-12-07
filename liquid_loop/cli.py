@@ -1347,7 +1347,9 @@ def retrieval_benchmark(scales, export, full, strategies):
 @click.option("--budget", "-b", default=500, help="上下文预算 (默认 500 tokens)")
 @click.option("--query", "-q", default=None, help="指定查询 (默认用 demo 集)")
 @click.option("--no-rerank", is_flag=True, help="关闭 Stage 2.5 reranker")
-def recall_pipeline(budget, query, no_rerank):
+@click.option("--two-stage", is_flag=True, help="两段式：只回定位，正文按需 fetch")
+@click.option("--locate-k", default=50, help="两段式定位候选数 (默认 50)")
+def recall_pipeline(budget, query, no_rerank, two_stage, locate_k):
     """召回管线演示: Recall→Budget→Reranker→Safety 四阶段集成。"""
     from liquid_loop.recall_pipeline import RecallPipeline
     from liquid_loop.retrieval_benchmark import _make_anchor, _TEST_QUERIES
@@ -1364,8 +1366,13 @@ def recall_pipeline(budget, query, no_rerank):
     click.echo("─" * 55)
     for strat in strategies:
         pipe = RecallPipeline(anchors=anchors, strategy=strat, budget=budget,
-                              enable_rerank=not no_rerank)
+                              enable_rerank=not no_rerank,
+                              two_stage=two_stage, locate_k=locate_k)
         r = pipe(query)
+        if two_stage:
+            click.echo(f"  [{strat}] 定位 {len(r.locators)} 条 / 用 {r.locate_used_tokens} tok"
+                       f" / 候选 {r.total_ms}ms")
+            continue
         rerank_n = len(getattr(r, "stage25_reranked", []))
         flag = " ⚠️" if r.stage3_blocked else ""
         click.echo(f"  {r.strategy:<10}  {len(r.stage1_candidates):>4}  "
