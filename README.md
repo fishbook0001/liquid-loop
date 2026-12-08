@@ -4,7 +4,7 @@
 
 > **Self-Organizing Cognitive Memory for AI Agents** — Zero LLM dependency, pure Python implementation of the Liquid Loop theory.
 
-> **当前包版本：`2.4.0`**（2026-12-02 v2.4 本体化：锚点类型系统 / 关系公理 / 描述逻辑推理 / MCP 动作绑定 / 小时级自演化，叠加记忆治理三层分离、召回管线与上下文预算，详见 [CHANGELOG.md](CHANGELOG.md)。数据 schema `0.4.0` 与 workspace state `0.5.1` 为记忆层数据格式版本，独立于包发布版本）。
+> **当前包版本：`2.5.0`**（2026-12-08 v2.5：双路召回分路归因 + 有界融合校准、两段式召回（locate/fetch 分离）、自适应 A/B 精确符号检验 + 序贯判停、记忆授权范围审计与写入/执行双侧闸门、有界重规划闸、FreeHand 轻量运行时与每轮计量硬止损，叠加 2.4 本体化五阶段，详见 [CHANGELOG.md](CHANGELOG.md)。数据 schema `0.4.0` 与 workspace state `0.5.1` 为记忆层数据格式版本，独立于包发布版本）。
 
 [![PyPI](https://img.shields.io/pypi/v/liquid-loop.svg)](https://pypi.org/project/liquid-loop/)
 [![Python](https://img.shields.io/pypi/pyversions/liquid-loop.svg)](https://pypi.org/project/liquid-loop/)

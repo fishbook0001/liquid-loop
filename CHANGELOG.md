@@ -1,5 +1,37 @@
 # Changelog
 
+## v2.5.0 (2026-12-08) — 召回分层 + 自适应判决 + 记忆授权闸 + FreeHand（2.4.0→2.5.0 minor）
+
+本轮 21 个提交（含版本统一），前 20 个自 2026-12-02 起累积在本地未推，远端 CI 首次见到这批代码。
+
+### 召回
+- **双路召回分路归因 + 有界融合校准**（`channel_fusion`，CoHyDE 落点）：两个通道各自打分再融合，融合权重有界，避免一路噪声拉偏；配套 10 项单测。
+- **两段式召回**：`locate` 只回 `id + gist + score`，`fetch` 按需取正文 —— 定位与取回分离，可见面缩小 3x 且金标不丢；**未证**命中提升，不宣称。
+- `generative_recall` 清理死导入；`RecallPipeline` 增补 replay 相关可选路径（见 2.4.x 条目）。
+
+### 判定
+- **自适应 A/B 判决**（`adaptive_ab`）：精确符号检验 + 序贯 α（≤4 look）+ 按胜率反推补样，取代 n=5 正态 CI —— 4/5 不再被判 improved（原口径的假阳来源）。
+- **证据口径统一**：`min(n/5,1)` 换成 `1 - 符号检验 p`，n=5 由满分降到 0.969（满分不再白送）。
+- **有界重规划闸**（`bounded_replan`，TacoMAS 蒸馏）：隔 K 步、单次只改一处，超限即拒；契约测试锁返回类型 `ReplanDecision`。
+
+### 记忆治理
+- **授权不入记忆**：撤掉 0-4 分级器。
+- **记忆授权范围审计 + 写入/执行双侧闸门**（`guard` / `session`）：审批账本闸 + 调用前预算门。
+- **写侧入口强制 `agent_id`**：无身份不落盘。
+- `visual_evidence_sidecar` 视觉旁挂 + 粒度/时序门。
+
+### 运行时
+- **FreeHand 轻量运行时**：ReAct + bash + 可编辑 transcript + 每轮状态；**每轮计量回灌 + 硬止损**。
+- 军师落地：StructMem event memory + JAMEL coverage novelty gate、experience graph / DAG confidence / action-grounded reasoning、CLM context mirror/edit gate/cost meter、ProAct 三机制（空闲预判 / 增量获取 / 三档交付）。
+
+### 质量闸
+- **包级符号遮蔽修复**：`incremental_acquisition.Evidence`（url/summary）曾遮蔽包级 `Evidence`（`workspace_models`，证据链节点），对外 `liquid_loop.Evidence(anchor_id=...)` 会 TypeError 且测试全绿。现别名导出为 `AcquisitionEvidence`，两个语义并存。
+- ruff A 级 4 项清零（2 处死导入、1 处测试死导入改为 `assertIsInstance` 契约断言、1 处 F811 见上）。全量 **455 passed**。
+
+### 版本统一
+`pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 → **2.5.0**。`/health` 动态读取，无需改代码。
+**未统一**：`液环技术字典与维护规范.md` 里 8790 运行态 `version=2.4.0` 是服务进程实读值，重启后才变，不做文本篡改；`tests/test_replay_plan.py` 的 `"2.4.0"` 是重放锚点测试数据，非包版本。
+
 ## v2.4.0 (2026-12-02) — 本体化五阶段 + 记忆治理/召回管线（2.3.0→2.4.0 minor）
 
 ### 2026-12-02 追加：Agentic Robotics 三条机制打通（未发版，随 2.4.x 生效）

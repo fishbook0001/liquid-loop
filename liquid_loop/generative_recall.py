@@ -3,7 +3,6 @@
 基于洞察一：液环记忆召回应是"线索激活→稀疏激活→生成整合"，而非精确ID查找。
 参考D539加州理工想象力编码：想象时40%神经元重新激活，想象=感知的神经再次触发。
 """
-import math
 import re
 from pathlib import Path
 

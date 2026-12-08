@@ -7,7 +7,6 @@ fit：允许增长，但结果必须落在预算内；shrink：任何增长都�
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict
-from typing import Literal
 
 TRIVIAL_TOKENS = 32
 TRIVIAL_FRACTION = 0.01

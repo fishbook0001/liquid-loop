@@ -1,5 +1,5 @@
-"""Liquid Loop — Workspace Cognitive Runtime v2.4.0 (禁向量·活态液态神经网络：成核门槛/反证轨/老化回收/原理优先成核/因果演化/软取代supersede+治理查询state_at/impact/duplicates+程序性记忆层procedural_memory+PerceptionGate因果共生门控+分级存储归档ll_archive冷数据gzip稀疏CSV编码+去中心化拍卖路由auction_route+桶队信用分配bucket_brigade+per-agent成本计量cost_meter+熵结构分项降级+v2.4本体化(锚点类型系统/关系公理/描述逻辑推理/MCP动作绑定/小时级自演化)+记忆治理三层分离+召回管线+上下文预算)"""
-__version__ = "2.4.0"
+"""Liquid Loop — Workspace Cognitive Runtime v2.5.0 (禁向量·活态液态神经网络：成核门槛/反证轨/老化回收/原理优先成核/因果演化/软取代supersede+治理查询state_at/impact/duplicates+程序性记忆层procedural_memory+PerceptionGate因果共生门控+分级存储归档ll_archive冷数据gzip稀疏CSV编码+去中心化拍卖路由auction_route+桶队信用分配bucket_brigade+per-agent成本计量cost_meter+熵结构分项降级+v2.4本体化(锚点类型系统/关系公理/描述逻辑推理/MCP动作绑定/小时级自演化)+记忆治理三层分离+召回管线+上下文预算+v2.5(双路召回分路归因+有界融合校准/两段式召回locate-fetch/自适应A-B精确符号检验+序贯/记忆授权双侧闸门+范围审计/有界重规划闸/FreeHand轻量运行时+每轮计量硬止损))"""
+__version__ = "2.5.0"
 
 from .workspace import (
     WorkspaceState, Anchor, Evidence, Memory, Conflict,
@@ -32,7 +32,10 @@ from .replay_plan import (  # 确定性重放计划（蒸馏 RoboAgentLab 2026-1
 )
 from .idle_anticipator import Candidate, generate_candidates  # 空闲预判候选生成（蒸馏 ProAct 2026-12-02）
 from .incremental_acquisition import (  # 覆盖感知增量获取（蒸馏 ProAct 2026-12-02）
-    AcquisitionPlan, Artifact, Evidence, InsufficientEvidence,
+    # 本模块的 Evidence 是「采集证据」（url/summary），与包级 Evidence（证据链节点：
+    # anchor_id/content/weight/quality，来自 workspace_models）同名不同义。
+    # 必须别名导出，否则包级 Evidence 会被静默遮蔽（F811 / 接口契约漂移）。
+    AcquisitionPlan, Artifact, Evidence as AcquisitionEvidence, InsufficientEvidence,
     build_artifact, plan_acquisition,
 )
 from .delivery_gate import (  # 效用感知三档交付（蒸馏 ProAct 2026-12-02）

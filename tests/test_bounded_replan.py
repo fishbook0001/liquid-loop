@@ -11,6 +11,7 @@ from liquid_loop.async_context_router import AsyncContextRouter
 class TestBoundedReplan(unittest.TestCase):
     def test_initial_plan_is_not_an_edit(self):
         d = bounded_replan(None, (), 0, ["a", "b", "c"])
+        self.assertIsInstance(d, ReplanDecision)  # 锁住声明的返回类型，不只断言字段
         self.assertTrue(d.ok)
         self.assertEqual(d.reason, "initial_plan")
 
