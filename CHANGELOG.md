@@ -30,7 +30,8 @@
 
 ### 版本统一
 `pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 → **2.5.0**。`/health` 动态读取，无需改代码。
-**未统一**：`液环技术字典与维护规范.md` 里 8790 运行态 `version=2.4.0` 是服务进程实读值，重启后才变，不做文本篡改；`tests/test_replay_plan.py` 的 `"2.4.0"` 是重放锚点测试数据，非包版本。
+**运行态同步**：8790 记忆后端（`Projects/liquidloop-memory`，launchd `com.liquidloop.memory.liquidloop`）通过 `PYTHONPATH=~/liquid-loop` 直接吃本包源码，2026-12-08 已 `kickstart -k` 重启，`/health` 实读 `version=2.5.0`、`handler_health=ok`、`[SELFCHECK] ok`，distill 记录数重启前后均为 7。投喂客户端 `junshi/feed_junshi.py::LIQUIDLOOP_CLIENT_VERSION` 同步至 2.5.0（服务端无客户端版本校验，该项仅用于 `/health` 显示）。
+**仍未统一**：`tests/test_replay_plan.py` 的 `"2.4.0"` 是重放锚点测试数据（验证锚点漂移用），非包版本。
 
 ## v2.4.0 (2026-12-02) — 本体化五阶段 + 记忆治理/召回管线（2.3.0→2.4.0 minor）
 
