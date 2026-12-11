@@ -1,0 +1,24 @@
+{
+ "ts": "2026-12-11T19:39:34",
+ "regression": {
+  "total": 18,
+  "pass": 17,
+  "fails": [
+   {
+    "id": "C7",
+    "act": "write",
+    "score": 0.609
+   }
+  ]
+ },
+ "library": {
+  "evidences": 46,
+  "alive": 46,
+  "memories": 4,
+  "superseded": 0,
+  "ruleish": 12,
+  "hollow": 4,
+  "hollow_ratio": 0.087,
+  "updated_at": "2026-12-11T11:33:38.049695+00:00"
+ }
+}
