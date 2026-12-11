@@ -147,3 +147,25 @@ def test_shadow_default_path_untouched(tmp_path, monkeypatch):
     r = shadow.observe("p", "召回置信度下限是 0.3", [("e1", "召回置信度下限是 0.3")])
     assert r["engine"] == "analyze"
     assert r["decision"] in ("supersede", "disjoint", "insufficient")
+
+
+def test_short_text_never_supersedes():
+    """编号型短文本不判覆写。实测 fact-40 对 fact-53 相似度 0.92，纯噪声。"""
+    from liquid_loop.intent.gate import DEC_DISJOINT, MIN_LEN
+
+    assert gate("fact-53", ["fact-40"]).decision == DEC_DISJOINT
+    # 一端够长、另一端是碎片：只丢碎片，保留正常候选
+    long = "召回置信度下限是 0.3，低于 0.3 的证据不进入活跃召回"
+    assert gate(long, ["fact-40"]).decision == DEC_DISJOINT
+    assert MIN_LEN == 8
+
+
+def test_short_candidate_does_not_block_long_one():
+    """一条短碎片混进候选，不该让整批都判不出来。"""
+    from liquid_loop.intent.gate import DEC_SUPERSEDE
+
+    old = "召回置信度下限是 0.3，低于 0.3 的证据不进入活跃召回"
+    new = "召回置信度下限改为 0.25，低于 0.25 的证据不进入活跃召回"
+    res = gate(new, ["fact-40", old])
+    assert res.decision == DEC_SUPERSEDE
+    assert res.index == 1  # 指回原始列表里的那条长规则

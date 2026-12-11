@@ -46,6 +46,15 @@ SIM_FLOOR = 0.85
 # 此线以下判覆写要额外留痕：0.85–0.88 这个窄带里证据偏薄，先记 soft=True 供回填校准。
 SOFT_CEIL = 0.88
 
+# 极短内容不参与覆写判定。
+# 实测「fact-40」对「fact-53」各 7 个字符，相似度 0.92，结构上只差数字一位，
+# 会被判成覆写——但这两串字符根本没有语义可判，分数是噪声。
+#
+# 为什么是 8 而不是按真实规则最短的 79：18 个标注 case 里有 12 个的条目是 10–19 字的
+# 短句（C12 最短 11 字），门槛抬到 20 会把基准本身挡掉一半。8 只拦编号碎片这类
+# 无意义的串，剩下的交给 validate_content——写入通道本来就不收这种内容。
+MIN_LEN = 8
+
 DEC_SUPERSEDE = "supersede"   # 同一条规则的新版本，旧版应被覆盖
 DEC_APPEND = "append"         # 旧内容完整保留且有新增，应合并而非覆盖
 DEC_DUPLICATE = "duplicate"   # 同一条规则、同取值、不同说法，无需重复写入
@@ -130,12 +139,18 @@ def gate(
     if anchor and old_anchor and anchor != old_anchor:
         return GateResult(DEC_CROSS_SCOPE, 0.0)
 
+    # 极短内容先筛掉再比。只丢短的那一端，不因为一条短就放弃整批候选。
+    usable = [o for o in olds if len(o.strip()) >= MIN_LEN]
+    if len(new.strip()) < MIN_LEN or not usable:
+        return GateResult(DEC_DISJOINT, 0.0)
+
     m = matcher or SemanticMatcher()
-    _, score, pick = m.judge3(new, list(olds))
+    _, score, pick = m.judge3(new, usable)
 
     if score < sim_floor:
         return GateResult(DEC_DISJOINT, score)
 
+    # index 按原始 olds 算，调用方拿它去回指 evidence id；usable 只是过滤后的视图
     idx = list(olds).index(pick) if pick in olds else -1
     old = pick
     soft = score < SOFT_CEIL
