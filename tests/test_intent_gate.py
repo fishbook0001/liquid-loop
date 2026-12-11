@@ -106,3 +106,42 @@ def test_string_olds_raises():
 def test_floor_is_documented_value():
     # 阈值改动必须同时改注释里的分布依据，这里只是防止静默漂移
     assert SIM_FLOOR == 0.85
+
+def test_shadow_gate_channel(tmp_path, monkeypatch):
+    """LIQUID_INTENT_GATE=1 时走 gate，四态落盘且 stats 兼容。"""
+    from liquid_loop.intent import shadow
+
+    log = tmp_path / "s.jsonl"
+    monkeypatch.setenv("LIQUID_INTENT_SHADOW", "1")
+    monkeypatch.setenv("LIQUID_INTENT_GATE", "1")
+    monkeypatch.setenv("LIQUID_INTENT_SHADOW_LOG", str(log))
+
+    old = ("e1", "召回置信度下限是 0.3，低于 0.3 不进入活跃召回")
+    r1 = shadow.observe("p", "召回置信度下限改为 0.25，低于 0.25 不进入活跃召回", [old])
+    r2 = shadow.observe("p", old[1] + "，例外：缓存命中不计入", [old])
+    r3 = shadow.observe("p", old[1], [old])
+
+    assert r1["decision"] == DEC_SUPERSEDE and r1["act"] == "supersede"
+    assert r2["decision"] == DEC_APPEND and r2["act"] == "ignore"
+    assert r3["decision"] == DEC_DUPLICATE and r3["act"] == "ignore"
+    # act 二值：只有 supersede 触发覆盖，append/duplicate 都不覆盖旧版
+    assert r1["target"] == "e1"
+    assert r1["engine"] == "gate"
+
+    s = shadow.stats(str(log))
+    assert s["records"] == 3
+    assert s["supersede"] == 1
+
+
+def test_shadow_default_path_untouched(tmp_path, monkeypatch):
+    """开关未设时仍走 analyze，engine 字段标 analyze。"""
+    from liquid_loop.intent import shadow
+
+    log = tmp_path / "a.jsonl"
+    monkeypatch.setenv("LIQUID_INTENT_SHADOW", "1")
+    monkeypatch.delenv("LIQUID_INTENT_GATE", raising=False)
+    monkeypatch.setenv("LIQUID_INTENT_SHADOW_LOG", str(log))
+
+    r = shadow.observe("p", "召回置信度下限是 0.3", [("e1", "召回置信度下限是 0.3")])
+    assert r["engine"] == "analyze"
+    assert r["decision"] in ("supersede", "disjoint", "insufficient")

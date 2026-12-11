@@ -42,30 +42,60 @@ def observe(anchor_id: str, content: str, olds: list[tuple[str, str]],
     """跑一次判定并落盘。olds 必须是 [(evidence_id, content)]，且已限定同 anchor。
 
     返回落盘记录；关闭或出错时返回 None。
+
+    判定引擎两套并存，由 LIQUID_INTENT_GATE 选择：
+
+    - 默认（未设）：走 analyze，decision 三态 supersede / disjoint / insufficient。
+    - 设 1：走 gate，decision 五态，多出 append（增量合并）与 duplicate（重复写入），
+      并把结构差异明细写进 gate_detail。act 仍是二值——只有 supersede 触发覆盖，
+      append/duplicate 都只要求合并或跳过，不覆盖旧版。
+
+    为什么要留开关而不是直接换：老日志已经按三态回填过 outcome，直接换口径会把
+    历史 precision 和新 precision 混在一起算。开关让两套口径各自成段。
     """
     if not enabled() or not olds:
         return None
     try:
-        from .analysis import Act, analyze
-        from .cognition import Candidate
-
-        frame = analyze(content, [Candidate(k, c) for k, c in olds])
-        rec = {
+        base = {
             "log_id": _new_log_id(),
             "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "anchor_id": anchor_id,
             "agent_id": agent_id,
-            "act": frame.act.value,
-            # 与 act 并存的第三态标记：act=ignore 里既有「确实无关」也有「判不准」，
-            # 只有 decision 能分开。回填 outcome 时按它分组，才不会把两类混在一起算准率。
-            "decision": ("insufficient" if "insufficient" in (frame.reason or [])
-                         else "supersede" if frame.act.value == "supersede" else "disjoint"),
-            "score": round(float(frame.score), 4),
-            "target": frame.target,
-            "reason": frame.reason,
             "new_head": content[:120],
             "outcome": "",
         }
+
+        if os.environ.get("LIQUID_INTENT_GATE") == "1":
+            from .gate import gate as _gate
+
+            g = _gate(content, [c for _, c in olds], anchor=anchor_id)
+            rec = {
+                **base,
+                "engine": "gate",
+                "act": "supersede" if g.decision == "supersede" else "ignore",
+                "decision": g.decision,
+                "score": round(float(g.score), 4),
+                "target": olds[g.index][0] if g.index >= 0 else None,
+                "gate_detail": g.diff,
+            }
+        else:
+            from .analysis import analyze
+            from .cognition import Candidate
+
+            frame = analyze(content, [Candidate(k, c) for k, c in olds])
+            rec = {
+                **base,
+                "engine": "analyze",
+                "act": frame.act.value,
+                # 与 act 并存的第三态标记：act=ignore 里既有「确实无关」也有「判不准」，
+                # 只有 decision 能分开。回填 outcome 时按它分组，才不会把两类混在一起算准率。
+                "decision": ("insufficient" if "insufficient" in (frame.reason or [])
+                             else "supersede" if frame.act.value == "supersede" else "disjoint"),
+                "score": round(float(frame.score), 4),
+                "target": frame.target,
+                "reason": frame.reason,
+            }
+
         p = Path(os.environ.get("LIQUID_INTENT_SHADOW_LOG", DEFAULT_LOG))
         p.parent.mkdir(parents=True, exist_ok=True)
         with p.open("a", encoding="utf-8") as fh:
