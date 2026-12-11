@@ -1,4 +1,6 @@
 """液环长会话提取式压缩落地测试（蒸馏自 Octomind condense.rs）"""
+import json
+
 from liquid_loop.context_compress import (
     ExtractiveCondenser,
     compress_context,
@@ -46,6 +48,23 @@ def test_condense_saves_tokens():
     assert rep.condensed == 1
     assert rep.saved_tokens > 0
     assert estimate_tokens(out[0]["content"]) < estimate_tokens(_big_text())
+
+
+def test_cold_archive_written_when_dir_given(tmp_path):
+    cond = ExtractiveCondenser(tokens_threshold=200, archive_dir=tmp_path / "archive")
+    out, rep = cond.condense_round([{"tool": "shell", "content": _big_text()}])
+    assert rep.triggered is True and rep.condensed == 1
+    assert rep.archive_handle is not None and rep.archive_dropped > 0
+    payload = json.loads((tmp_path / "archive" / rep.archive_handle).read_text(encoding="utf-8"))
+    assert payload["dropped"]
+    compressed = out[0]["content"]
+    assert any(line not in compressed for line in payload["dropped"])
+
+
+def test_no_archive_when_dir_none():
+    cond = ExtractiveCondenser(tokens_threshold=200)
+    _, rep = cond.condense_round([{"tool": "shell", "content": _big_text()}])
+    assert rep.archive_handle is None and rep.archive_dropped == 0
 
 
 def test_no_gain_keeps_original():

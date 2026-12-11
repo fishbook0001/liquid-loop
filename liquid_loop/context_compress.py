@@ -15,9 +15,12 @@
 """
 from __future__ import annotations
 
+import json
 import os
 import re
+import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 def estimate_tokens(text: str) -> int:
@@ -54,6 +57,8 @@ class CondenseReport:
     untouched: int = 0
     saved_tokens: int = 0
     notes: list = field(default_factory=list)
+    archive_handle: str | None = None
+    archive_dropped: int = 0
 
 
 # fast-jev-compaction 蒸馏：调用信息行识别（命令/路径/参数比大段输出更需保留）
@@ -89,10 +94,32 @@ class ExtractiveCondenser:
     PROTECT_LAST_N = 6  # 保护窗口：最近6条无条件保留（fast-jev默认值）
     DROP_RESULT_TRUNCATE = 3  # 中间档：输出详情保留前N行
 
-    def __init__(self, tokens_threshold: int = 0, protect_last_n: int = None):
+    def __init__(self, tokens_threshold: int = 0, protect_last_n: int = None,
+                 archive_dir: str | Path | None = None):
         # 0 = 不压缩（缺省关闭，与 LIQUID_EVIDENCE_BUDGET 风格一致）
         self.tokens_threshold = tokens_threshold
         self.protect_last_n = protect_last_n if protect_last_n is not None else self.PROTECT_LAST_N
+        # 冷档案目录：None = 不写 sidecar（保持旧行为）；传入后被裁下行落盘并返回句柄
+        self.archive_dir = Path(archive_dir) if archive_dir else None
+
+    def _write_archive(self, dropped_groups: list[list[str]], rep: CondenseReport) -> None:
+        """把被裁下行写入 sidecar 冷档案；失败仅记 note，不阻断压缩（fail-open）。"""
+        if not self.archive_dir or not dropped_groups:
+            return
+        try:
+            self.archive_dir.mkdir(parents=True, exist_ok=True)
+            handle = "archive-%d.json" % int(time.time() * 1000)
+            payload = {
+                "id": handle,
+                "created": time.time(),
+                "dropped": [line for group in dropped_groups for line in group],
+            }
+            (self.archive_dir / handle).write_text(
+                json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            rep.archive_handle = handle
+            rep.archive_dropped = len(payload["dropped"])
+        except Exception as e:  # 冷档案失败不影响主线压缩结果
+            rep.notes.append("fail-open archive: %s" % e)
 
     def _is_call_info(self, line: str) -> bool:
         """识别调用信息行（命令/路径/参数/代码定义），这类行长期价值更高。"""
@@ -180,6 +207,7 @@ class ExtractiveCondenser:
                 return results, rep
 
             out = list(results)
+            archive_dropped: list[list[str]] = []
             for idx in candidates:
                 r = results[idx]
                 original = r.get("content", "")
@@ -208,6 +236,7 @@ class ExtractiveCondenser:
                     if after >= before:
                         rep.untouched += 1
                         continue
+                    archive_dropped.append(output_lines[self.DROP_RESULT_TRUNCATE:])
                     out[idx] = {"tool": r.get("tool", ""), "content": new_content}
                     rep.condensed += 1
                     rep.saved_tokens += (before - after)
@@ -218,10 +247,12 @@ class ExtractiveCondenser:
                     if after >= before:  # no-gain 保护
                         rep.untouched += 1
                         continue
+                    archive_dropped.append([lines[i] for i in range(len(lines)) if i not in keep_idx])
                     out[idx] = {"tool": r.get("tool", ""), "content": new_content}
                     rep.condensed += 1
                     rep.saved_tokens += (before - after)
 
+            self._write_archive(archive_dropped, rep)
             if rep.condensed:
                 rep.notes.append("📎 CONDENSED by supervisor (fast-jev: protect+dual-score+drop_result)")
             return out, rep
@@ -233,11 +264,13 @@ class ExtractiveCondenser:
 def compress_context(
     texts: list,
     threshold: int | None = None,
+    archive_dir: str | Path | None = None,
 ) -> tuple:
     """液环便捷入口：把多条证据/上下文作为一轮压缩。
 
     texts: 待压缩文本列表（如 recall 返回的多条证据 content）
     threshold: 触发阈值 token；None 时读 LIQUID_CONTEXT_COMPRESS_TOKENS（默认 0=不压）
+    archive_dir: 冷档案目录；None = 不写 sidecar（旧行为）
     返回 (压缩后文本列表, CondenseReport)
     """
     if threshold is None:
@@ -245,7 +278,7 @@ def compress_context(
     if threshold <= 0:
         return list(texts), CondenseReport()  # 未启用
     results = [{"tool": "", "content": t} for t in texts]
-    out, rep = ExtractiveCondenser(threshold).condense_round(results)
+    out, rep = ExtractiveCondenser(threshold, archive_dir=archive_dir).condense_round(results)
     return [r["content"] for r in out], rep
 
 
