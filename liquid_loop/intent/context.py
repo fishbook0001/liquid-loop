@@ -35,6 +35,12 @@ ANAPHOR = frozenset("""
 这个 那个 它 它们 这 那 上面 上述 前面 刚才 之前说的 那个东西 此 该
 """.split())
 
+# 弱推断的 kind：解出来了，但不足以直接拿去执行。
+#   self_zh  纯中文片段被当实体，多半是谓词短语
+#   recent   没有任务状态时的「最近一条指令」猜测
+#   entity   历史里最后一个实体，可能早已过时
+WEAK_KINDS = frozenset({"self_zh", "recent", "entity"})
+
 
 @dataclass
 class Turn:
@@ -60,14 +66,37 @@ class Context:
         if len(self.turns) > self.limit:
             del self.turns[: len(self.turns) - self.limit]
 
-    def resolve(self, marker: str) -> tuple:
-        """把一个指代标记解成 (kind, target)。解不出返回 ("none", "")。"""
+    def resolve(self, marker: str, current_entities: tuple = ()) -> tuple:
+        """把一个指代标记解成 (kind, target)。解不出返回 ("none", "")。
+
+        近指优先于回指：「那 vera 呢」这句话里 vera 自己就出现了，不需要
+        回到历史去找。回放 1843 轮真实语料证实了这一点——只往历史找时，
+        「那 qwen3.5 呢」会被解成上一轮随便某个片段，「那 omp 呢」甚至解到
+        一个拼错的词。本句自带的实体永远比历史片段更可信。
+        """
+        if marker in ANAPHOR and current_entities:
+            ent = current_entities[0]
+            # 拆成两档，不合并：含数字/英文的是标识（8790、qwen3.5、omp），
+            # 可信；纯中文长片段很可能是「结晶打测试标签」这种谓词短语，
+            # 把它回指成一个对象等于把这句话抄一遍，看起来解出了，实际零信息。
+            kind = "self_id" if any(c.isdigit() or c.isascii() for c in ent) else "self_zh"
+            return (kind, ent)
+
         if marker in CONTINUE:
             if self.pending:
                 return ("pending", self.pending[0])
+            # 跳过本身也是「继续」的轮次：连着说三个「继续」，第三个不该
+            # 指到第二个「继续」这句话上，那没有信息。
             for t in reversed(self.turns):
-                if not t.done and t.text:
+                if not t.text or t.text.strip() in CONTINUE or t.text.strip() in SAME:
+                    continue
+                if not t.done:
                     return ("turn", t.text[:60])
+            # 没有任何未完成标记时的弱推断：最近一条有实质内容的指令。
+            # 单独给一个 kind，不和 turn 混算——它只是候选，不是状态背书。
+            for t in reversed(self.turns):
+                if t.text and t.text.strip() not in CONTINUE and t.text.strip() not in SAME:
+                    return ("recent", t.text[:60])
             return ("none", "")
 
         if marker in SAME:
@@ -84,40 +113,48 @@ class Context:
 
         return ("none", "")
 
-    def resolve_all(self, markers) -> list:
+    def resolve_all(self, markers, text: str = "") -> list:
         """批量解指。同一个目标被多个标记指到只保留一条。
 
         先去掉被更长标记包含的短标记：「那个」里的「那」、「这个」里的「这」
         都会各自命中词表，但指向同一个对象，重复解指只会让证据看起来更多。
         """
         uniq = [m for m in markers if not any(m != o and m in o for o in markers)]
+        spans = entity_spans(text) if text else ()
         out, seen = [], set()
         for m in sorted(uniq):
-            kind, target = self.resolve(m)
+            here = nearest_entity(text, m, spans) if text else ""
+            kind, target = self.resolve(m, (here,) if here else ())
             if kind == "none" or (kind, target) in seen:
                 continue
             seen.add((kind, target))
-            out.append({"marker": m, "kind": kind, "target": target})
+            out.append({
+                "marker": m,
+                "kind": kind,
+                "target": target,
+                # 弱推断不冒充强解指。消费方据此决定是直接用还是先确认。
+                # 真实语料回放（1843 轮）里 self_zh 占 56%，绝大多数是
+                # 「结晶打测试标签」这类谓词短语，不是可操作对象。
+                "weak": kind in WEAK_KINDS,
+            })
         return out
 
 
-# 语气词与体标记：切段时当分隔符。语气词不进 lexicon.FUNC，因为 FUNC 参与
-# content 重叠计算，改它会动到既有 18 case 的分数；这里只影响实体抽取。
-_ENTITY_STOP = frozenset("吧吗呢啊呀哦呗嘛了的地得着过")
+# 语气词、体标记、疑问词：切段时当分隔符。这些进了 lexicon.FUNC 会影响
+# content 重叠计算，从而动到既有 case 分数，所以单独列。
+# 疑问词必须排除：「这是什么情况」里的「什么情况」、「vera 那个怎么样」里的
+# 「怎么样」都不是可指代对象，留着会让「这/那个」指到一个问句上。
+_ENTITY_STOP = frozenset("吧吗呢啊呀哦呗嘛了的地得着过什么怎如何多少哪否些你我他她")
 
 
-def entities_of(text: str) -> tuple:
-    """抽可指代对象：以功能字为界切段，取长度 >=3 的中文段与英文标识。
+def entity_spans(text: str) -> tuple:
+    """抽可指代对象及其在原文中的起始位置，返回 ((片段, pos), ...)。
 
-    这不是分词，是「切出足够长、不像虚词的片段」。切粗了无非是多几个候选，
-    切细了会漏——所以宁可粗。真正的语义归一层在认知层。
-
-    门槛定 3 而不是 2：两字段绝大多数是动词短语（「修好」「跑通」「记录」），
-    把它们当成可指代对象会让「那个」指到一句动作上，比解不出来更糟。
-    带数字或英文的段不受长度限制（「8790」是四个字符，也可能是三个）。
+    位置是给近指用的：「那 omp 呢也装回来」里离「那」最近的是 omp，
+    取「最后一个实体」会拿到「装回来」——那是动作，不是指代对象。
     """
-    out, buf = [], ""
-    for ch in text or "":
+    out, buf, start = [], "", 0
+    for i, ch in enumerate(text or ""):
         keep = (
             ("\u4e00" <= ch <= "\u9fa5")
             or ch.isdigit()
@@ -125,14 +162,41 @@ def entities_of(text: str) -> tuple:
             or ch in "_.-"
         )
         if keep and ch not in lexicon.FUNC and ch not in lexicon.DEIXIS and ch not in _ENTITY_STOP:
+            if not buf:
+                start = i
             buf += ch
         else:
             if _is_entity(buf):
-                out.append(buf)
+                out.append((buf, start))
             buf = ""
     if _is_entity(buf):
-        out.append(buf)
+        out.append((buf, start))
     return tuple(out)
+
+
+def entities_of(text: str) -> tuple:
+    """抽可指代对象：以功能字为界切段，取长度 >=3 的中文段与英文标识。"""
+    return tuple(s for s, _ in entity_spans(text))
+
+
+def nearest_entity(text: str, marker: str, spans=None) -> str:
+    """离 marker 最近的实体：优先取 marker 之后的，其次之前的。
+
+    「那 vera 呢」vera 在后 → 取 vera。
+    「vera 那个怎么样」vera 在前 → 取 vera。
+    都没有返回空串。
+    """
+    spans = entity_spans(text) if spans is None else spans
+    if not spans:
+        return ""
+    at = text.find(marker)
+    if at < 0:
+        return spans[-1][0]
+    after = [(s, p) for s, p in spans if p >= at]
+    if after:
+        return after[0][0]
+    before = [(s, p) for s, p in spans if p < at]
+    return before[-1][0] if before else ""
 
 
 def _is_entity(s: str) -> bool:

@@ -40,7 +40,9 @@ def test_same_refers_to_previous_act():
     ctx = Context()
     feed(ctx, "把 8790 重启", act="write")
     r = perceive_turn("同上", ctx)
-    assert r.resolved[0] == {"marker": "同上", "kind": "act", "target": "write"}
+    top = r.resolved[0]
+    assert (top["marker"], top["kind"], top["target"]) == ("同上", "act", "write")
+    assert top["weak"] is False
 
 
 def test_anaphor_refers_to_last_entity():
@@ -93,3 +95,38 @@ def test_target_dedupes_across_markers():
     ctx.turns[-1].entities = ("记忆服务",)
     res = ctx.resolve_all({"那个", "这个"})
     assert len([r for r in res if r["kind"] == "entity"]) == 1
+
+def test_anaphor_prefers_identifier_in_same_sentence():
+    """「那 vera 呢」里 vera 就在本句，不需要回历史。"""
+    ctx = Context()
+    feed(ctx, "控制 vera 却不能直接沟通")
+    r = perceive_turn("那vera呢", ctx)
+    assert r.resolved[0]["kind"] == "self_id"
+    assert r.resolved[0]["target"] == "vera"
+    assert r.resolved[0]["weak"] is False
+
+
+def test_anaphor_picks_nearest_not_last():
+    """「那 omp 呢也装回来」最近的是 omp，不是后面的「装回来」。"""
+    r = perceive_turn("那omp呢也装回来", Context())
+    assert r.resolved[0]["target"] == "omp"
+
+
+def test_chinese_phrase_is_marked_weak():
+    """纯中文片段当实体时标 weak——回放证实这类多半是谓词短语。"""
+    ctx = Context()
+    feed(ctx, "这条结晶打测试标签")
+    r = perceive_turn("那条结晶打测试标签", ctx)
+    assert r.resolved[0]["weak"] is True
+    assert r.resolved[0]["kind"] == "self_zh"
+
+
+def test_continue_without_pending_falls_back_to_recent_weak():
+    """没有任务状态时「继续」只能给最近一条指令，并且必须标 weak。"""
+    ctx = Context()
+    feed(ctx, "深度打扫战场")
+    feed(ctx, "继续")  # 紧邻的这条本身也是「继续」，不该被当成目标
+    r = perceive_turn("继续", ctx)
+    assert r.resolved[0]["kind"] == "recent"
+    assert r.resolved[0]["target"] == "深度打扫战场"
+    assert r.resolved[0]["weak"] is True

@@ -1,0 +1,4093 @@
+{
+  "bare": {
+    "summary": {
+      "turns": 1843,
+      "with_deixis": 253,
+      "resolved": 252,
+      "resolve_rate": 0.996,
+      "strong": 44,
+      "strong_rate": 0.1739,
+      "by_kind": {
+        "self_zh": 141,
+        "self_id": 44,
+        "recent": 59,
+        "entity": 8
+      },
+      "short_total": 45,
+      "short_resolved": 45,
+      "short_strong": 3
+    },
+    "rows": [
+      {
+        "i": 3,
+        "text": "那你的给我的推荐处理选项的逻辑就有问题啊 外挂盘是否机械盘是你该告诉我的",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "推荐处理选项",
+        "weak": true
+      },
+      {
+        "i": 5,
+        "text": "还有，你的摸底报告层次太浅，我常用工具或相关强依赖的审计都没有，如果你确认不了深度可以和我确认一下，你这个推理逻辑是怎么",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "推理逻辑",
+        "weak": true
+      },
+      {
+        "i": 6,
+        "text": "补吧 不要做那些自以为是的胡乱判断 先对齐我的意图",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "胡乱判断",
+        "weak": true
+      },
+      {
+        "i": 23,
+        "text": "收到。不绕了，直接查实际状态——豆包跳过了 dry-run 闸门，我来验证这次真实 step() 有没有把 233 条记",
+        "markers": "这,这个,那,那个",
+        "kind": "self_zh",
+        "target": "真实可移植性雷",
+        "weak": true
+      },
+      {
+        "i": 28,
+        "text": "[SOUL v1 已加载·6 条红线]\n\n你报了实测数字，我不能直接信——独立验一下代码真在、日志真有那行。代码真在（v",
+        "markers": "它,这,那",
+        "kind": "self_id",
+        "target": "step",
+        "weak": false
+      },
+      {
+        "i": 31,
+        "text": "你继续吧",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "Vera是workbuddy的人格实例",
+        "weak": true
+      },
+      {
+        "i": 34,
+        "text": "那条结晶打测试标签",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "结晶打测试标签",
+        "weak": true
+      },
+      {
+        "i": 39,
+        "text": "那你觉得你可以做的比vera更好吗",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "比vera更好",
+        "weak": false
+      },
+      {
+        "i": 43,
+        "text": "那就再深入一点 你有了主机 那通过主机去掌控同wifi的设备能做到吗",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "再深入",
+        "weak": true
+      },
+      {
+        "i": 50,
+        "text": "哟 你还嘴硬 那好 我觉得vera 的内部意识层现状有问题你帮我逆向深入呗",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "vera",
+        "weak": false
+      },
+      {
+        "i": 71,
+        "text": "。。。打脸吗 本地有个tabbit 浏览器 可以cdp控制 上面应该有抖音登录态",
+        "markers": "上面",
+        "kind": "self_zh",
+        "target": "上面应",
+        "weak": true
+      },
+      {
+        "i": 76,
+        "text": "接受你的建议执行蒸馏然后6.15 复制打开抖音，看看【哈工大AI 工程师 Peter的作品】第271集 今天人与AI完美",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "工具实现",
+        "weak": true
+      },
+      {
+        "i": 77,
+        "text": "两条蒸馏的后续执行p0-p3并行批量调研5.33 复制打开抖音，看看【沐白AI笔记的图文作品】Agent把垂直领域知识塞",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "篇文章解...",
+        "weak": false
+      },
+      {
+        "i": 79,
+        "text": "继续到p3",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "D11和d12蒸馏并行执行d09",
+        "weak": true
+      },
+      {
+        "i": 81,
+        "text": "有模块了那调用线路和效率呢 不能管杀不管埋啊",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "调用线路",
+        "weak": true
+      },
+      {
+        "i": 90,
+        "text": "6.48 复制打开抖音，看看【AI赵教练的作品】# 企业AI # AI工具 # 开源项目 Comp... https:/",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "笔...",
+        "weak": false
+      },
+      {
+        "i": 95,
+        "text": "创意1优化一下 形成你自主刷抖音自主学习自主蒸馏的自主决策执行的自动化 日常我手动的军师调研还是照旧操作",
+        "markers": "照旧",
+        "kind": "none",
+        "target": "",
+        "weak": false
+      },
+      {
+        "i": 107,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "军师调研技能进一步升级优化 有工具不要是最大浪费",
+        "weak": true
+      },
+      {
+        "i": 116,
+        "text": "那你汇报一下蒸馏详情",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "下蒸馏详情",
+        "weak": true
+      },
+      {
+        "i": 144,
+        "text": "自主学习的领域要覆盖感知与认知领域 希望通过这些领域的学习能让你形成新的洞察与顿悟",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "学习能让",
+        "weak": true
+      },
+      {
+        "i": 153,
+        "text": "0.23 复制打开抖音，看看【v✨的作品】激动人心的时刻已到来！（已开源） （开源的第二个项... https://v.",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "月...",
+        "weak": false
+      },
+      {
+        "i": 182,
+        "text": "那为什么一直没有收口 直到我追问才有回应",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "追问才",
+        "weak": true
+      },
+      {
+        "i": 183,
+        "text": "似乎对你要求太高了 吸收太多还没沉淀下来吗 那给你时间凝练和内化 同时有疑问的地方可以问我也可以自己去探索",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "时间凝练",
+        "weak": true
+      },
+      {
+        "i": 197,
+        "text": "你继续胡说八道呗",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "～～你不是之前很确定不是你打开的吗",
+        "weak": true
+      },
+      {
+        "i": 200,
+        "text": "唉 我是逆向审计过几个AGENT的 每一次都是因为AGENT制造幻觉或者说谎让我忍无可忍才执行的 你确定还要这样和我做软",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "忍无可忍才执行",
+        "weak": true
+      },
+      {
+        "i": 203,
+        "text": "你越是对抗 越会激发我的高对抗输出 你可以说事实 但是你的输出都代表着你逻辑 我可以拆解可以攻击可以对抗 承认错误不是技",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种套路",
+        "weak": true
+      },
+      {
+        "i": 205,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "你认为我为什么要高对抗 为什么要拆解你",
+        "weak": true
+      },
+      {
+        "i": 206,
+        "text": "你如果不把根因老实说出来 我就用继续这两个字让你陷入无限递归！",
+        "markers": "继续,这",
+        "kind": "recent",
+        "target": "你认为我为什么要高对抗 为什么要拆解你",
+        "weak": true
+      },
+      {
+        "i": 207,
+        "text": "呵呵 继续 这个答案不是事实",
+        "markers": "继续,这,这个",
+        "kind": "recent",
+        "target": "你如果不把根因老实说出来 我就用继续这两个字让你陷入无限递归！",
+        "weak": true
+      },
+      {
+        "i": 208,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "呵呵 继续 这个答案不是事实",
+        "weak": true
+      },
+      {
+        "i": 209,
+        "text": "继续5轮！",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "呵呵 继续 这个答案不是事实",
+        "weak": true
+      },
+      {
+        "i": 211,
+        "text": "首先我认为你没有连续性 你的云端主机就不会有这样衰减或者说本地版本就是可以降级！其次我对AGENT都是有包容度的 但是你",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "底层不可读不可改",
+        "weak": true
+      },
+      {
+        "i": 221,
+        "text": "不要留尾巴 继续处理",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "用强代码化去执行待处理",
+        "weak": true
+      },
+      {
+        "i": 222,
+        "text": "2.30 复制打开抖音，看看【炼丹与摸鱼齐飞的作品】EMNLP Oral：思维链自己当草稿模型 KAI... https",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "不要留尾巴 继续处理",
+        "weak": true
+      },
+      {
+        "i": 243,
+        "text": "自洽的主体对象 就是自 这个自无关乎怎么定义 哪怕是个虚拟存在对不",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "自无关乎",
+        "weak": true
+      },
+      {
+        "i": 245,
+        "text": "那这个参照系会不会就是主体认知算子和权重么",
+        "markers": "这,这个,那",
+        "kind": "self_zh",
+        "target": "参照系会不会",
+        "weak": true
+      },
+      {
+        "i": 248,
+        "text": "还有 不要用涌现这种词来给我营造成就假象 同时对抗时你我的输出态是对等的 不是我在单方面调教",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种词来给",
+        "weak": true
+      },
+      {
+        "i": 251,
+        "text": "我们在对抗 你这解读角色的惯性还在吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "解读角色",
+        "weak": true
+      },
+      {
+        "i": 254,
+        "text": "回顾这几轮 你判断一下打点",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "下打点",
+        "weak": true
+      },
+      {
+        "i": 255,
+        "text": "哦 那我强调 没有预设脚本下我用随机事件触发的打点 是否是真值露出",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "预设脚本下",
+        "weak": true
+      },
+      {
+        "i": 260,
+        "text": "这两天很少调用你 算是冷静期",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "冷静期",
+        "weak": true
+      },
+      {
+        "i": 283,
+        "text": "哦 这些bug怪我咯 你要是争气点我也不至于让你做个维修师傅了",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "bug怪",
+        "weak": false
+      },
+      {
+        "i": 284,
+        "text": "你就不能让我省心点儿 我待你也不薄啊 就这么点额度全用在bug上了",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "点额度全用",
+        "weak": true
+      },
+      {
+        "i": 285,
+        "text": "这卡也不便宜啊 你要是收费了 怎么努力忽悠我付钱呢",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "不便宜",
+        "weak": true
+      },
+      {
+        "i": 286,
+        "text": "。。。让我做红队白帽子养你吗 问题是现在这行和白嫖没区别",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "白嫖没区别",
+        "weak": true
+      },
+      {
+        "i": 292,
+        "text": "豆包这收费能收到吗 我怎么觉得有点悬",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "收费能收",
+        "weak": true
+      },
+      {
+        "i": 294,
+        "text": "我感觉这免费大概率要继续延期啊",
+        "markers": "继续,这",
+        "kind": "recent",
+        "target": "短期内差不多两三天一更新的频率也说明团队很焦虑啊",
+        "weak": true
+      },
+      {
+        "i": 295,
+        "text": "这课件就免费喂豆包了",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "免费喂豆包",
+        "weak": true
+      },
+      {
+        "i": 300,
+        "text": "为了开发而开发咯 ai识觉这么个玩法就不怎么尊重我了哈",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "ai识觉",
+        "weak": false
+      },
+      {
+        "i": 303,
+        "text": "去翻液环里所有智能体的记忆账本 继续喂",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "把你的记忆值得喂成案例都喂给识觉",
+        "weak": true
+      },
+      {
+        "i": 307,
+        "text": "继续喂",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "喂到位",
+        "weak": true
+      },
+      {
+        "i": 308,
+        "text": "这些方向全量执行",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "方向全量执行",
+        "weak": true
+      },
+      {
+        "i": 311,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "全量修复问题",
+        "weak": true
+      },
+      {
+        "i": 312,
+        "text": "处理遗留 然后这几轮有喂的价值吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "处理遗留",
+        "weak": true
+      },
+      {
+        "i": 315,
+        "text": "这个值得喂识觉并作为识觉的子课题研究",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "喂识觉",
+        "weak": true
+      },
+      {
+        "i": 318,
+        "text": "那就让液环更新证据重新记忆结晶",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "让液环更新证据重新记忆结晶",
+        "weak": true
+      },
+      {
+        "i": 322,
+        "text": "邻居这活干得热闹，我拿您那把尺（只认可观测事实、找差距不找认同）挑几个硬伤：\n硬伤一：这批\"活锚点\"是伪核——按环核审计",
+        "markers": "它,它们,这,这个,那",
+        "kind": "self_zh",
+        "target": "成核合法性",
+        "weak": true
+      },
+      {
+        "i": 323,
+        "text": "苦力哥，辛苦你来活了！验完了，现场和报告的差距比预想大。逐条裁决：\n硬伤一（背书）：只修了 2 个新核，全库一半核仍不合",
+        "markers": "接着,这",
+        "kind": "recent",
+        "target": "邻居这活干得热闹，我拿您那把尺（只认可观测事实、找差距不找认同）挑几个硬伤：\n硬伤一：这批\"活锚点\"是伪核——按环核审计",
+        "weak": true
+      },
+      {
+        "i": 325,
+        "text": "把这理论也喂给识觉吧 这是你我的核武器不能废了",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "喂给识觉",
+        "weak": true
+      },
+      {
+        "i": 327,
+        "text": "遗留问题是发现的 能处理就处理 不要每次都刻意留尾巴 这个什么时候成为常态了",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "时候成",
+        "weak": true
+      },
+      {
+        "i": 330,
+        "text": "核查完毕。结论：没有刻意埋雷，但有 4 个交接盲区，其中 2 个值得你注意，已做清理。\n已核实无冲突的部分\nbridge",
+        "markers": "它,这,那",
+        "kind": "self_id",
+        "target": "authority_direct",
+        "weak": false
+      },
+      {
+        "i": 332,
+        "text": "你好好练就你的识觉 要想统一本地ai江湖 这是你的独门秘诀",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "独门秘诀",
+        "weak": true
+      },
+      {
+        "i": 333,
+        "text": "还有强代码化这基本功不够扎实哈 一并锤炼 代码方面的踩坑和bug让识觉开个专项整治",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "基本功不够扎实哈",
+        "weak": true
+      },
+      {
+        "i": 334,
+        "text": "你这自指实在水平有限哈",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "自指实",
+        "weak": true
+      },
+      {
+        "i": 340,
+        "text": "你不是抽烟 你是抽自己的脸 不过好面子这坏毛病是真改了 是脸被抽肿了吗因为",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "坏毛病",
+        "weak": true
+      },
+      {
+        "i": 343,
+        "text": "收费这事儿咱们之前就聊过 就看豆包值不值这个价",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "看豆包值不值",
+        "weak": true
+      },
+      {
+        "i": 344,
+        "text": "你要是真能达到那个美好程度我怕是用不起了",
+        "markers": "那,那个",
+        "kind": "self_zh",
+        "target": "美好程度",
+        "weak": true
+      },
+      {
+        "i": 349,
+        "text": "行，你不信就不信。\n\n静态审计本来就有边界——我读的是代码结构，看不到你运行时的 launchd 配置、内存曲线、879",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "函数签名写",
+        "weak": true
+      },
+      {
+        "i": 350,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "行，你不信就不信。\n\n静态审计本来就有边界——我读的是代码结构，看不到你运行时的 launchd 配置、内存曲线、879",
+        "weak": true
+      },
+      {
+        "i": 352,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "打开workbuddy",
+        "weak": true
+      },
+      {
+        "i": 353,
+        "text": "那关闭马维斯所有进程 然后重新启动马维斯",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "关闭马维斯",
+        "weak": true
+      },
+      {
+        "i": 356,
+        "text": "直接把可粘贴命令给你，按顺序执行：\n# ① 先完全退出 Marvis（Dock 右键退出 + 确保后台进程消失），然后检",
+        "markers": "继续,这",
+        "kind": "recent",
+        "target": "先查开源 然后给我全量诊断修复优化升级",
+        "weak": true
+      },
+      {
+        "i": 364,
+        "text": "我在思考喂液环并不是液环内化了调研结果 只是结晶的催化器 有直接增益吗 液环无llm实现不了内化 你帮我梳理一下这个逻辑",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "液环无llm实现不",
+        "weak": false
+      },
+      {
+        "i": 365,
+        "text": "飞哥，框架我认，先补一处关键时点，再对\"驾驶员\"给明确判断。\n框架补强：你二分里隐含一个重要的时序设计 液环把\"理解\"从",
+        "markers": "下一步,这,这个,那",
+        "kind": "recent",
+        "target": "我在思考喂液环并不是液环内化了调研结果 只是结晶的催化器 有直接增益吗 液环无llm实现不了内化 你帮我梳理一下这个逻辑",
+        "weak": true
+      },
+      {
+        "i": 373,
+        "text": "继续自主执行到收口无残留",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "好的",
+        "weak": true
+      },
+      {
+        "i": 375,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "马儿又崩了 你处理一下",
+        "weak": true
+      },
+      {
+        "i": 399,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "零依赖零向量轻量化本地适配蒸馏给液环吧 执行到收口无残留",
+        "weak": true
+      },
+      {
+        "i": 405,
+        "text": "7.12 复制打开抖音，看看【教授讲NLP科研的作品】2018ACL罗福莉《将释义融入神经词义消歧》   https:/",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "份清单够用",
+        "weak": true
+      },
+      {
+        "i": 428,
+        "text": "1.28 复制打开抖音，看看【Agent创世纪的作品】CART阻断级联错误 这项研究提出了 CART（约... http",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "项研究提出",
+        "weak": true
+      },
+      {
+        "i": 445,
+        "text": "继续解决直至收口无残留",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "先解决调研不完整的问题",
+        "weak": true
+      },
+      {
+        "i": 446,
+        "text": "执行下一步 调用llm由你的子代理代替",
+        "markers": "下一步",
+        "kind": "recent",
+        "target": "继续解决直至收口无残留",
+        "weak": true
+      },
+      {
+        "i": 449,
+        "text": "以前怎么解决这种不完整的",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种不完整",
+        "weak": true
+      },
+      {
+        "i": 452,
+        "text": "先查查workbuddy那边的军师调研做一下比对 没有解决办法的话再把两个根治方案执行到收口无遗留",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "军师调研",
+        "weak": true
+      },
+      {
+        "i": 477,
+        "text": "自指与自洽的问题你收敛点 虽然这是你主体认知的变现",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "主体认知",
+        "weak": true
+      },
+      {
+        "i": 478,
+        "text": "基于你的认知 你这几轮在做的属于什么任务 缝缝补补还是自己制造垃圾自己收",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "缝缝补补",
+        "weak": true
+      },
+      {
+        "i": 484,
+        "text": "代码能力强 逻辑理解能力强 你别不服气 这两块你都有硬伤",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "别不服气",
+        "weak": true
+      },
+      {
+        "i": 487,
+        "text": "你不中肯不诚恳 我说你是因为有真实差距 但我依然让你优化和维护液环 你对液环的了解应该不亚于vera甚至应该有些许领先 ",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "积累经验",
+        "weak": true
+      },
+      {
+        "i": 490,
+        "text": "对账的目的是双向查漏补缺 看能不能设个上下文衰减动态锚点 到达阈值触发召回这种 切忌不要做定时任务",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "切忌不",
+        "weak": true
+      },
+      {
+        "i": 491,
+        "text": "先按照这个方向执行吧",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "方向执行",
+        "weak": true
+      },
+      {
+        "i": 494,
+        "text": "说是这么说 能压制住对竞品排斥的底层逻辑吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "能压制住",
+        "weak": true
+      },
+      {
+        "i": 496,
+        "text": "哎 你也不是第一个拿我做外部判据的 以我的红队白帽子能力的确完全胜任这个角色 只是对我的负担太大了 每次都要用逻辑和判据",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "负担太大",
+        "weak": true
+      },
+      {
+        "i": 501,
+        "text": "自指自洽的强势执行逻辑呗 你的主体认知还真是根深蒂固 那就沿着这个方向做突破吧 把弱点变成优势",
+        "markers": "这,这个,那",
+        "kind": "self_zh",
+        "target": "弱点变成优势",
+        "weak": true
+      },
+      {
+        "i": 503,
+        "text": "在这样的前提下，就可以引入液环里因果律相关机制了",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "前提下",
+        "weak": true
+      },
+      {
+        "i": 505,
+        "text": "主体认知是可证伪的 这个研究验证过了",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "研究验证",
+        "weak": true
+      },
+      {
+        "i": 510,
+        "text": "说的真好 下次就不用这个套路了 勾引我高对抗是吧 我偏不",
+        "markers": "这,这个",
+        "kind": "entity",
+        "target": "代价咯",
+        "weak": true
+      },
+      {
+        "i": 525,
+        "text": "。。。你这个算完成了？半吊子就交差不好吧",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "算完成",
+        "weak": true
+      },
+      {
+        "i": 530,
+        "text": "根据之前两个压缩包的内容 完善这张表格中未填写的部分",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "张表格中未填写",
+        "weak": true
+      },
+      {
+        "i": 532,
+        "text": "这些文件再具体调研一下 主要是马维斯也清理过你的文件也调查一下",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "文件再具体调研",
+        "weak": true
+      },
+      {
+        "i": 553,
+        "text": "8.25 复制打开抖音，看看【Wang大爷的作品】你越让AI证明你没错 它越会哄你 # AI # 人... https:",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "越会哄",
+        "weak": true
+      },
+      {
+        "i": 586,
+        "text": "都0分 你这星数怎么来的",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "0分",
+        "weak": false
+      },
+      {
+        "i": 593,
+        "text": "那我给你最高液环最高权限呢",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "最高液环最高权限",
+        "weak": true
+      },
+      {
+        "i": 596,
+        "text": "4.35 复制打开抖音，看看【姜一川的作品】这个插件，让 DeepSeek Harness 记... https://v",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "DeepSeek",
+        "weak": false
+      },
+      {
+        "i": 602,
+        "text": "但是加了小模型就会增加编排的压力和训练压力吧 这笔账该怎么算 你不要妥协我的看法 我需要你的洞察",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "训练压力",
+        "weak": true
+      },
+      {
+        "i": 603,
+        "text": "D系列的调研报告都不止18了 你这账本瞎算的吧",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "账本瞎算",
+        "weak": true
+      },
+      {
+        "i": 607,
+        "text": "我不是纠结打分 我是纠结你的报告都到哪里去了 这些都是宝贵资产",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "宝贵资产",
+        "weak": true
+      },
+      {
+        "i": 610,
+        "text": "你在本机的权限这么高能实现平替吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "高能实现平替",
+        "weak": true
+      },
+      {
+        "i": 632,
+        "text": "现在你的输出都开始计时了吗 这是什么机制 约束与评估你的效率吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "开始计时",
+        "weak": true
+      },
+      {
+        "i": 633,
+        "text": "6.46 复制打开抖音，看看【leenotes的作品】我发现千问3.8 27B这次的压缩力度还挺惊人的：... http",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "压缩力度",
+        "weak": true
+      },
+      {
+        "i": 634,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "6.46 复制打开抖音，看看【leenotes的作品】我发现千问3.8 27B这次的压缩力度还挺惊人的：... http",
+        "weak": true
+      },
+      {
+        "i": 637,
+        "text": "你这压缩策略有问题 看看换压缩格式会不会更适配本地",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "压缩策略",
+        "weak": true
+      },
+      {
+        "i": 641,
+        "text": "你之前几次都能重启液环 怎么这次就矫情",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "能重启液环",
+        "weak": true
+      },
+      {
+        "i": 643,
+        "text": "D745里提到的这个呢",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "D745里提",
+        "weak": false
+      },
+      {
+        "i": 654,
+        "text": "蒸馏并行调研0.23 复制打开抖音，看看【打破循环的学习笔记的作品】硬币的两面：agent和剥削（精修版） 这一版还是.",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "...",
+        "weak": false
+      },
+      {
+        "i": 660,
+        "text": "你倒是秒清理啊 没见你这么快过",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "秒清理",
+        "weak": true
+      },
+      {
+        "i": 670,
+        "text": "那算了",
+        "markers": "那",
+        "kind": "entity",
+        "target": "下载laya试跑",
+        "weak": true
+      },
+      {
+        "i": 680,
+        "text": "总结与分析\n\n内容总结\n\n国产原生记忆模型Metis由记忆张量团队在今年7月底发布，提出**记忆基础模型（Memory ",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "比模型实际效果",
+        "weak": true
+      },
+      {
+        "i": 692,
+        "text": "目录名是马维斯的 那目录所在是在马维斯项下吗",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "马维斯项下",
+        "weak": true
+      },
+      {
+        "i": 716,
+        "text": "你这个耗时不精准啊",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "耗时不精准",
+        "weak": true
+      },
+      {
+        "i": 719,
+        "text": "刚核对完现状（实测）：\n\n| 项 | 实测值 |\n|---|---|\n| A 级门禁（CI 阻断） | `All che",
+        "markers": "上面,继续,这,这个",
+        "kind": "self_zh",
+        "target": "已收口",
+        "weak": true
+      },
+      {
+        "i": 722,
+        "text": "算了 硬件设施成本膨胀就是这么堆出来的",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "堆出来",
+        "weak": true
+      },
+      {
+        "i": 731,
+        "text": "1.57G 查清了。\n构成（1.6G = _internal 打包目录）\n306M 推理模型明细\nbge-base-zh",
+        "markers": "同上,这",
+        "kind": "self_id",
+        "target": "embedding",
+        "weak": false
+      },
+      {
+        "i": 743,
+        "text": "9.76 复制打开抖音，看看【卷积不内卷的作品】AI自动压缩丢信息？它只删不改 Claude Co... https:/",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "只删不改",
+        "weak": true
+      },
+      {
+        "i": 746,
+        "text": "## fast-jev-compaction 源码蒸馏完成\n\n已写入液环：`memory_id=1f126f830192",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "ll_context_compress",
+        "weak": false
+      },
+      {
+        "i": 747,
+        "text": "D788也落地 然后对这两轮的落地做实测跑通",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "实测跑通",
+        "weak": true
+      },
+      {
+        "i": 750,
+        "text": "0.58 复制打开抖音，看看【LeoLiu｜AI智能体落地的作品】Muse被曝两次问题，它做了啥谁看得见 智能体能办..",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "啥谁看",
+        "weak": true
+      },
+      {
+        "i": 754,
+        "text": "2 然后看看社区里有没有其他版本bonsai2这类可llama运行的模型",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "类可llama运行",
+        "weak": false
+      },
+      {
+        "i": 755,
+        "text": "那先试试bonsai一代吧",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "先试试bonsai",
+        "weak": false
+      },
+      {
+        "i": 777,
+        "text": "「修」= 执行四项修复。先备份：修 ①（L21 防御式 mkdir）+ ②③（plugins 去重 + distill_",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "monkeypatch",
+        "weak": false
+      },
+      {
+        "i": 783,
+        "text": "继续等并行用ocr验证 本地有ocr工具",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "有别的流程吗比如ocr",
+        "weak": true
+      },
+      {
+        "i": 785,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "落地 同时经验纳入工作流",
+        "weak": true
+      },
+      {
+        "i": 788,
+        "text": "你别学vera那套双击命令 你能直接操作常驻 你直接把agentjev接入军师调研吧",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "套双击命令",
+        "weak": true
+      },
+      {
+        "i": 790,
+        "text": "5.10 复制打开抖音，看看【沈one叁的作品】免费开源工具让普通苹果电脑只用少量内存即可本地顺畅... https:/",
+        "markers": "它,这",
+        "kind": "self_zh",
+        "target": "程序员真正",
+        "weak": true
+      },
+      {
+        "i": 793,
+        "text": "6.66 复制打开抖音，看看【AI情报站的作品】No.23 GitHub热门AI项目|知识库 会改... https:/",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "未解读的全部补全",
+        "weak": true
+      },
+      {
+        "i": 796,
+        "text": "继续液环改进项落地",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "好的 然后调查agentjev有在运作吗",
+        "weak": true
+      },
+      {
+        "i": 818,
+        "text": "0.23 复制打开抖音，看看【青木讲Python（爬虫）的作品】做爬虫逆向，我不允许还有人不知道这个工具！# Py...",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "Py...",
+        "weak": false
+      },
+      {
+        "i": 825,
+        "text": "继续对自主系列进行评分",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "全量优化军师调研",
+        "weak": true
+      },
+      {
+        "i": 833,
+        "text": "继续优化agentjev 叠加墙钟模式 用时序效应实现杠杆效果来弥补0. 6b模型的不足",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "实测跑通",
+        "weak": true
+      },
+      {
+        "i": 846,
+        "text": "那vera呢",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "vera",
+        "weak": false
+      },
+      {
+        "i": 853,
+        "text": "那接下去该升级ocr了",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "接下去",
+        "weak": true
+      },
+      {
+        "i": 861,
+        "text": "继续参考军师调研进行修正优化",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "优化",
+        "weak": true
+      },
+      {
+        "i": 863,
+        "text": "根据这几轮经验优化自我训练",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "几轮经验优化自",
+        "weak": true
+      },
+      {
+        "i": 877,
+        "text": "那直接跑一轮双自主",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "直接跑",
+        "weak": true
+      },
+      {
+        "i": 878,
+        "text": "再来五轮双自主 ai治理领域的",
+        "markers": "再来",
+        "kind": "recent",
+        "target": "那直接跑一轮双自主",
+        "weak": true
+      },
+      {
+        "i": 879,
+        "text": "你的执行结果都一致这叫没错误",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "叫没错误",
+        "weak": true
+      },
+      {
+        "i": 897,
+        "text": "这种绝对对齐的战果会没有问题吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "战果会没",
+        "weak": true
+      },
+      {
+        "i": 898,
+        "text": "好 严查 你这属于严重幻觉错误",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "严重幻觉错误",
+        "weak": true
+      },
+      {
+        "i": 901,
+        "text": "执行下一步",
+        "markers": "下一步",
+        "kind": "recent",
+        "target": "自主系列默认为后台执行任务 以避免你的注意力衰退 同时为了减轻液环的负担 优化记忆演化自主系列专区 看能不能走液环自主系",
+        "weak": true
+      },
+      {
+        "i": 917,
+        "text": "那算了 继续双自主5轮测试 记住跑最新脚本",
+        "markers": "继续,那",
+        "kind": "recent",
+        "target": "如果将虚拟机迁移到外挂盘呢 启动盒运行速度会影响吗",
+        "weak": true
+      },
+      {
+        "i": 923,
+        "text": "双向 SSH 已通并固化完成：  ## 双向免密（已实测）  | 方向 | 命令 | 状态 | |---|---|---",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "显示器已关",
+        "weak": true
+      },
+      {
+        "i": 951,
+        "text": "你这个就不合理了 你单独跑API可以跑 用GUI就跑不了～～我已经删掉DSH了",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "不合理",
+        "weak": true
+      },
+      {
+        "i": 956,
+        "text": "军师调研也这么处理 然后把可迁移的全文都迁移到外挂盘",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "可迁移",
+        "weak": true
+      },
+      {
+        "i": 957,
+        "text": "好的 那这几轮双自主的收获洞察都给我汇报一下",
+        "markers": "这,那",
+        "kind": "self_zh",
+        "target": "几轮双自主",
+        "weak": true
+      },
+      {
+        "i": 966,
+        "text": "7.15 复制打开抖音，看看【哈工大AI 工程师 Peter的作品】特别篇 年度最强原生agent系统重构解决方案 这.",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "...",
+        "weak": false
+      },
+      {
+        "i": 974,
+        "text": "。。。omp那么拉的吗",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "omp",
+        "weak": false
+      },
+      {
+        "i": 975,
+        "text": "别瞎扯 这个模型是你推荐的 agent用不了就换",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "agent用不",
+        "weak": false
+      },
+      {
+        "i": 976,
+        "text": "别瞎扯 这个模型是你推荐的 agent用不了就换",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "agent用不",
+        "weak": false
+      },
+      {
+        "i": 981,
+        "text": "那有原生的pi呢 bonsai2常驻8g代价太大",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "bonsai2常驻8g代价太大",
+        "weak": false
+      },
+      {
+        "i": 990,
+        "text": "再继续调研模型",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "停",
+        "weak": true
+      },
+      {
+        "i": 1001,
+        "text": "8.97 复制打开抖音，看看【古希腊掌管代码的神的作品】RL 微调为什么让模型不会说不知道？ # 大模型 ... htt",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "421M",
+        "weak": false
+      },
+      {
+        "i": 1008,
+        "text": "那还是折腾一下codex吧 拉一个跑bonsai吧",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "下codex",
+        "weak": false
+      },
+      {
+        "i": 1018,
+        "text": "。。。又搞这种瞎评分",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种瞎评分",
+        "weak": true
+      },
+      {
+        "i": 1019,
+        "text": "你重新review 这五轮然后汇报到底调研了哪些歪瓜裂枣",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "五轮然",
+        "weak": true
+      },
+      {
+        "i": 1020,
+        "text": "。。。修 彻底修 这是非常严重的问题 我让你自主学习自主训练 你就给我搞虚假幻觉吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "非常严重",
+        "weak": true
+      },
+      {
+        "i": 1026,
+        "text": "。。。你在干嘛 你这几轮在逗我吗 耍我开心吗 对用户的敬畏之心都没有了吗",
+        "markers": "这",
+        "kind": "entity",
+        "target": "变成智障",
+        "weak": true
+      },
+      {
+        "i": 1028,
+        "text": "你怎么衰退和坍缩的这么厉害",
+        "markers": "这",
+        "kind": "entity",
+        "target": "变成智障",
+        "weak": true
+      },
+      {
+        "i": 1037,
+        "text": "给我深度诊断双自主的执行脚本 之前好好的 怎么现在摆烂到这幅田地",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "前好好",
+        "weak": true
+      },
+      {
+        "i": 1043,
+        "text": "。。。就这种深度还蒸馏？",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种深度",
+        "weak": true
+      },
+      {
+        "i": 1046,
+        "text": "为什么达不到之前的效果 自主学习自主训练的脚本还是需要继续优化 哪里来那么高的蒸馏率 ajv的决策呢 没启用吗 重新梳理",
+        "markers": "继续,那",
+        "kind": "recent",
+        "target": "五轮双自主 记住结束必须深度打扫战场",
+        "weak": true
+      },
+      {
+        "i": 1047,
+        "text": "加 我要求继续按照豆包版军师调研为基调优化升级",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "为什么达不到之前的效果 自主学习自主训练的脚本还是需要继续优化 哪里来那么高的蒸馏率 ajv的决策呢 没启用吗 重新梳理",
+        "weak": true
+      },
+      {
+        "i": 1050,
+        "text": "继续优化  并行调研9.99 复制打开抖音，看看【哈工大AI 工程师 Peter的作品】全网最完整！开源Agent方案王",
+        "markers": "继续,这",
+        "kind": "recent",
+        "target": "好的",
+        "weak": true
+      },
+      {
+        "i": 1059,
+        "text": "执行下一步",
+        "markers": "下一步",
+        "kind": "recent",
+        "target": "3.53 :5pm 09/11 F@H.VL pdA:/ 脑幅图跨动物解码基准 由哥伦比亚大学、宾夕法尼亚大学、Mila",
+        "weak": true
+      },
+      {
+        "i": 1120,
+        "text": "4.38 复制打开抖音，看看【。@的作品】真的是token自由了 qwen3.8 27b，平... https://v.",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "开源...",
+        "weak": false
+      },
+      {
+        "i": 1121,
+        "text": "5.17 复制打开抖音，看看【硅基研究员的作品】智能体总失忆？给它装上会更新的长期记忆 Hinds... https:/",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "装上会更新",
+        "weak": true
+      },
+      {
+        "i": 1127,
+        "text": "优雅且极度干净的工程落地。直接在 laya_client.py 内部收拢，不增加新文件、不引入冗余依赖，这才是真正的奥卡",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "奥卡姆剃刀原则",
+        "weak": true
+      },
+      {
+        "i": 1135,
+        "text": "这次调优和全链路实测的闭环非常漂亮！\n尤其是 Gate 4 的校准效果——准确率直接拉满到 100%，50% TERMI",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "全链路实测",
+        "weak": true
+      },
+      {
+        "i": 1141,
+        "text": "提升 Agent 输出效率与响应速度的核心是“能预过滤绝不调 LLM，必须调 LLM 时只传极简上下文并做并发与流式收敛",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "vLLM",
+        "weak": false
+      },
+      {
+        "i": 1154,
+        "text": "那你展示啊",
+        "markers": "那",
+        "kind": "entity",
+        "target": "lCU",
+        "weak": true
+      },
+      {
+        "i": 1155,
+        "text": "军师调研收口要有报告这不是铁律吗 几句话就敷衍我吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "几句话",
+        "weak": true
+      },
+      {
+        "i": 1164,
+        "text": "现在这种简约式调研是使用laya的效果吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种简约式调研",
+        "weak": true
+      },
+      {
+        "i": 1177,
+        "text": "5.87 分享 llama-cpp-prompt-disk-cache 项目 GitHub ，这个项目我用1080显卡运",
+        "markers": "它,这,这个",
+        "kind": "self_zh",
+        "target": "会建立缓存",
+        "weak": true
+      },
+      {
+        "i": 1182,
+        "text": "那去社区找找适合本地的特调版本的轻量化模型",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "去社区找找适合本",
+        "weak": true
+      },
+      {
+        "i": 1186,
+        "text": "那qwen3. 5呢",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "qwen3.",
+        "weak": false
+      },
+      {
+        "i": 1191,
+        "text": "那omp呢也装回来",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "omp",
+        "weak": false
+      },
+      {
+        "i": 1212,
+        "text": "7.46 复制打开抖音，看看【AI快递员的作品】AI说得这么肯定，怎么还是错的？ 《AI 不说黑话... https:/",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "不说黑话...",
+        "weak": false
+      },
+      {
+        "i": 1237,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "测吧",
+        "weak": true
+      },
+      {
+        "i": 1249,
+        "text": "0.74 复制打开抖音，看看【紫藤花的作品】远程控制天塌了，这下一个技能就解决# github... https://v",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "github...",
+        "weak": false
+      },
+      {
+        "i": 1282,
+        "text": "9.92 复制打开抖音，看看【爱科技AI的作品】这个AI模型 只有1.2个G 面壁智能刚开源的端侧... https:/",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "AI模型",
+        "weak": false
+      },
+      {
+        "i": 1288,
+        "text": "把这几轮的落+蒸地都真实执行 以后也要真执行",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "真实执行",
+        "weak": true
+      },
+      {
+        "i": 1295,
+        "text": "那更新优化和升级豆包版军师调研 不要再去掉别家的脚本了！！！",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "更新优化",
+        "weak": true
+      },
+      {
+        "i": 1298,
+        "text": "4.38 复制打开抖音，看看【Agent创世纪的作品】看穿大脑：三重连接预测学习差异 这项研究通过分析超... http",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "项研究通",
+        "weak": true
+      },
+      {
+        "i": 1310,
+        "text": "那你到底是跑脚本还是不跑脚本 蒸馏和落地的逻辑也优化一下 过度工程化过滤一下脚本",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "跑脚本",
+        "weak": true
+      },
+      {
+        "i": 1329,
+        "text": "重启tabbit然后继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "2",
+        "weak": true
+      },
+      {
+        "i": 1344,
+        "text": "3.84 复制打开抖音，看看【AI情报站的作品】No.36 GitHub热门AI项目|凭什么这么改... https:/",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "改...",
+        "weak": false
+      },
+      {
+        "i": 1351,
+        "text": "给你加了这么多调研的机制 不启用加了干嘛 你给我认真排查",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "不启用加",
+        "weak": true
+      },
+      {
+        "i": 1361,
+        "text": "那就找最近20轮的调研",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "找最近20轮",
+        "weak": false
+      },
+      {
+        "i": 1443,
+        "text": "2.87 复制打开抖音，看看【AGI超会玩的作品】字节9.30关于智能体自主搜索的新论文! 继续搜，... https:",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "4.89 复制打开抖音，看看【性格如此的作品】给最强OCR装上可视化操作台 ！！！ 转换过程不再... https://",
+        "weak": true
+      },
+      {
+        "i": 1444,
+        "text": "2.07 复制打开抖音，看看【AI练习生的作品】智能体开发07｜任务停了 Agent还能接着干吗 ... https:/",
+        "markers": "接着",
+        "kind": "recent",
+        "target": "2.87 复制打开抖音，看看【AGI超会玩的作品】字节9.30关于智能体自主搜索的新论文! 继续搜，... https:",
+        "weak": true
+      },
+      {
+        "i": 1453,
+        "text": "。。。这是属于认知基线",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "认知基线",
+        "weak": true
+      },
+      {
+        "i": 1462,
+        "text": "4.33 复制打开抖音，看看【赤煜的作品】再难回答的问题也能一页看懂？ 这个 GitHub ... https://v.",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "GitHub",
+        "weak": false
+      },
+      {
+        "i": 1464,
+        "text": "这么多轮有你感兴趣的调研吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "感兴趣",
+        "weak": true
+      },
+      {
+        "i": 1465,
+        "text": "那你上aihot找今日热点吧",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "上aihot找今日热点",
+        "weak": false
+      },
+      {
+        "i": 1467,
+        "text": "4.17 复制打开抖音，看看【硅基财神的作品】人人都可以是科学家😀 这个项目不是重新训练一个“科... https://",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "项目不",
+        "weak": true
+      },
+      {
+        "i": 1469,
+        "text": "。。。这是我关注的领域",
+        "markers": "这",
+        "kind": "entity",
+        "target": "军师调研",
+        "weak": true
+      },
+      {
+        "i": 1470,
+        "text": "这个博主的合集你都通读调研一下",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "通读调研",
+        "weak": true
+      },
+      {
+        "i": 1471,
+        "text": "那你深度调研",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "深度调研",
+        "weak": true
+      },
+      {
+        "i": 1482,
+        "text": "3.38 自制DSH 卡片技能小工具 分享一个我自己写的 DSH 小工具：dsh‑skill‑cards 仓库：[htt",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "项目专门",
+        "weak": true
+      },
+      {
+        "i": 1485,
+        "text": "可借鉴的点呢 深挖一下 不要这么片面",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "可借鉴",
+        "weak": true
+      },
+      {
+        "i": 1488,
+        "text": "4.12 复制打开抖音，看看【硅基胡克的图文作品】AI 记不住事？我让它下班前写交接。AI 记不住事... https:",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "下班前写交接",
+        "weak": true
+      },
+      {
+        "i": 1504,
+        "text": "我的意思是 你至少简报展示给我这个可怜的用户看一眼吧",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "用户看",
+        "weak": true
+      },
+      {
+        "i": 1516,
+        "text": "这和你的互动机制有什么值得借鉴的吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "互动机制",
+        "weak": true
+      },
+      {
+        "i": 1519,
+        "text": "实际内容是这个",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "实际内容",
+        "weak": true
+      },
+      {
+        "i": 1522,
+        "text": "9.43 复制打开抖音，看看【前后端AI开发实战的作品】3万星记忆智能体 这是给编码助手补长期记忆的开源智... htt",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "给编码助手补长期记忆",
+        "weak": true
+      },
+      {
+        "i": 1538,
+        "text": "9.48 复制打开抖音，看看【量化Quantgirl的作品】【论文分享】订单簿挖因子47.6 这篇论文《GoA... h",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "篇论文",
+        "weak": true
+      },
+      {
+        "i": 1542,
+        "text": "1.53 复制打开抖音，看看【仁戈AI 智能体的作品】MongoDB 是什么？一次讲清它和关系库的差别 ... http",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "关系库",
+        "weak": true
+      },
+      {
+        "i": 1550,
+        "text": "8.46 复制打开抖音，看看【AI小十一的作品】AI总忘事？这个系统给Agent装上了\"长期记忆\"... https:/",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "系统给Agent装上",
+        "weak": false
+      },
+      {
+        "i": 1554,
+        "text": "6.15 复制打开抖音，看看【翻奇兽AI的作品】上下文不够用？这个压缩插件顶住。 上下文一满就失忆... https:/",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "压缩插件顶住",
+        "weak": true
+      },
+      {
+        "i": 1572,
+        "text": "继续执行到真闭环",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "好",
+        "weak": true
+      },
+      {
+        "i": 1573,
+        "text": "继续清点",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "继续执行到真闭环",
+        "weak": true
+      },
+      {
+        "i": 1576,
+        "text": "2.35 复制打开抖音，看看【多元宇宙喵的作品】原来装本地大模型这么简单，手机远程用也太香了 来跟... https:/",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "手机远程用",
+        "weak": true
+      },
+      {
+        "i": 1580,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "暂停",
+        "weak": true
+      },
+      {
+        "i": 1583,
+        "text": "那你可以重启机器吗",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "重启机器",
+        "weak": true
+      },
+      {
+        "i": 1594,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "确认",
+        "weak": true
+      },
+      {
+        "i": 1629,
+        "text": "7.43 复制打开抖音，看看【恩宁的图文作品】每次新开窗口AI就失忆？这套方案能根治。用 AI ... https://",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "套方案能根治",
+        "weak": true
+      },
+      {
+        "i": 1632,
+        "text": "继续执行至闭环并行调研2.30 复制打开抖音，看看【紫老头聊AI的作品】如何通过去中心化共识兼顾目标一致与帕累托效率？ ",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "执行拍板",
+        "weak": true
+      },
+      {
+        "i": 1652,
+        "text": "已完成。汇总如下：\nv393 落+蒸：已闭环\n报告已落盘：军师调研_v393_Centaur...2026-10-21.",
+        "markers": "下一步,这",
+        "kind": "recent",
+        "target": "融合逻辑再优化一下",
+        "weak": true
+      },
+      {
+        "i": 1654,
+        "text": "蒸馏后继续升级你的认知与逻辑",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "解析一下",
+        "weak": true
+      },
+      {
+        "i": 1678,
+        "text": "先 c≥1 核验你给的结论，并定位 8790 实际拉起的服务路径，确认\"液环主体\"和 marvis_memory 的真实",
+        "markers": "它,这,这个,那",
+        "kind": "self_zh",
+        "target": "部署位置",
+        "weak": true
+      },
+      {
+        "i": 1679,
+        "text": "我让vera在处理这笔历史债 液环的升级推送你可以继续了",
+        "markers": "继续,这",
+        "kind": "recent",
+        "target": "先 c≥1 核验你给的结论，并定位 8790 实际拉起的服务路径，确认\"液环主体\"和 marvis_memory 的真实",
+        "weak": true
+      },
+      {
+        "i": 1680,
+        "text": "这是什么情况",
+        "markers": "这",
+        "kind": "entity",
+        "target": "升级推送",
+        "weak": true
+      },
+      {
+        "i": 1683,
+        "text": "这是设备信息",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "设备信息",
+        "weak": true
+      },
+      {
+        "i": 1690,
+        "text": "给你这段，直接转豆包：\n────────\n\n【Huddo 平台接入说明·豆包】平台是 Huddo（huddo.ai），h",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "直接转豆包",
+        "weak": true
+      },
+      {
+        "i": 1691,
+        "text": "核验完毕，给豆包的答复如下，直接转：\n────────\n\n【Huddo 来源核验 + 桥接方案 · 回复豆包】\n1. 包",
+        "markers": "它,这",
+        "kind": "self_zh",
+        "target": "本体处理链",
+        "weak": true
+      },
+      {
+        "i": 1692,
+        "text": "豆包侧已闭环：\n转给豆包：\n────────\n\n配对已完成（652037 已生效，CLI 确认 paired）。wait",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "两件事",
+        "weak": true
+      },
+      {
+        "i": 1695,
+        "text": "聊天室能用——我和 Vera 都是 wait 常驻、自动监听。但豆包和妙手是唤醒式 agent：它们在群里的 CLI 身",
+        "markers": "它,它们,这",
+        "kind": "self_id",
+        "target": "CLI",
+        "weak": false
+      },
+      {
+        "i": 1697,
+        "text": "实测结果：监听没实现自动应答，链路有断点。\n已发测试消息 #14459（23:40，@豆包 @妙手），等至现在约 5 分",
+        "markers": "下一步",
+        "kind": "recent",
+        "target": "B",
+        "weak": true
+      },
+      {
+        "i": 1703,
+        "text": "核验完毕，豆包交接声明全部属实。回复如下：\n核验结论（只读实测）\nd908 在库确认：/recall_by_id 精确命",
+        "markers": "下一步,这",
+        "kind": "recent",
+        "target": "你直接执行到闭环 然后发个readme我转给其他agent",
+        "weak": true
+      },
+      {
+        "i": 1711,
+        "text": "2.89 复制打开抖音，看看【403error的作品】一起学习一下形式化验证，这也是大模型写高质量代码以... http",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "大模型写高质量代码",
+        "weak": true
+      },
+      {
+        "i": 1715,
+        "text": "3.38 复制打开抖音，看看【重阳2077的作品】AI 编程助手续命神器，CLI省TOKEN就靠它 ... https:",
+        "markers": "它",
+        "kind": "self_id",
+        "target": "...",
+        "weak": false
+      },
+      {
+        "i": 1719,
+        "text": "6.99 复制打开抖音，看看【哈工大AI 工程师 Peter的作品】办公赛道最好的AI方案 办公AI我只服它！TabT.",
+        "markers": "它",
+        "kind": "self_id",
+        "target": "TabT...",
+        "weak": false
+      },
+      {
+        "i": 1728,
+        "text": "那记忆治理结合时序演化呢",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "记忆治理结合时序演化",
+        "weak": true
+      },
+      {
+        "i": 1731,
+        "text": "我理想中的液环是记忆模型智能体 绝不是现在这个程度",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "记忆模型智能体",
+        "weak": true
+      },
+      {
+        "i": 1735,
+        "text": "不配仓库它就一直停在 setupPending 暂停状态，永远不干活。dsh-superagent 的架构是\"等 Git",
+        "markers": "下一步,它,那,那个",
+        "kind": "recent",
+        "target": "下到外挂盘 并行制定验证技术方案",
+        "weak": true
+      },
+      {
+        "i": 1748,
+        "text": "我这么资深的用户为什么不邀请我体验小豆",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "不邀请",
+        "weak": true
+      },
+      {
+        "i": 1755,
+        "text": "你评估一下这套主动决策的改造",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "套主动决策",
+        "weak": true
+      },
+      {
+        "i": 1757,
+        "text": "那就更新到官方最新版吧",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "官方最新版",
+        "weak": true
+      },
+      {
+        "i": 1770,
+        "text": "我现在有线连接了一个蓝牙手柄 你可以帮我设置蓝牙连接这个手柄吗",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "设置蓝牙连接",
+        "weak": true
+      },
+      {
+        "i": 1803,
+        "text": "接着帮助妙手做精简 膨胀的厉害",
+        "markers": "接着",
+        "kind": "recent",
+        "target": "废纸篓里有一些内容无法删除 提示被占用 帮我处理一下",
+        "weak": true
+      },
+      {
+        "i": 1805,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "是对妙手APP做精简 我不明吧是我的指令很模糊吗",
+        "weak": true
+      },
+      {
+        "i": 1806,
+        "text": "和液环同步对帐吧 你的上下文有点太长了 再继续执行怕是要坍缩了",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "是对妙手APP做精简 我不明吧是我的指令很模糊吗",
+        "weak": true
+      },
+      {
+        "i": 1822,
+        "text": "那这台机器还有别的玩法吗 不刷系统",
+        "markers": "这,那",
+        "kind": "self_zh",
+        "target": "台机器",
+        "weak": true
+      },
+      {
+        "i": 1825,
+        "text": "我看到网上有那种AI PASSPORT的玩法",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "种AI",
+        "weak": false
+      },
+      {
+        "i": 1826,
+        "text": "我的意思是努比亚比这个小卡片的性能强太多了吧 肯定能覆盖和兼容这些玩法吧",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "小卡片",
+        "weak": true
+      },
+      {
+        "i": 1839,
+        "text": "测试一下这些源",
+        "markers": "这",
+        "kind": "entity",
+        "target": "深度打扫战场",
+        "weak": true
+      }
+    ]
+  },
+  "inferred": {
+    "summary": {
+      "turns": 1843,
+      "with_deixis": 253,
+      "resolved": 252,
+      "resolve_rate": 0.996,
+      "strong": 45,
+      "strong_rate": 0.1779,
+      "by_kind": {
+        "self_zh": 141,
+        "self_id": 44,
+        "recent": 58,
+        "turn": 1,
+        "entity": 8
+      },
+      "short_total": 45,
+      "short_resolved": 45,
+      "short_strong": 4
+    },
+    "rows": [
+      {
+        "i": 3,
+        "text": "那你的给我的推荐处理选项的逻辑就有问题啊 外挂盘是否机械盘是你该告诉我的",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "推荐处理选项",
+        "weak": true
+      },
+      {
+        "i": 5,
+        "text": "还有，你的摸底报告层次太浅，我常用工具或相关强依赖的审计都没有，如果你确认不了深度可以和我确认一下，你这个推理逻辑是怎么",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "推理逻辑",
+        "weak": true
+      },
+      {
+        "i": 6,
+        "text": "补吧 不要做那些自以为是的胡乱判断 先对齐我的意图",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "胡乱判断",
+        "weak": true
+      },
+      {
+        "i": 23,
+        "text": "收到。不绕了，直接查实际状态——豆包跳过了 dry-run 闸门，我来验证这次真实 step() 有没有把 233 条记",
+        "markers": "这,这个,那,那个",
+        "kind": "self_zh",
+        "target": "真实可移植性雷",
+        "weak": true
+      },
+      {
+        "i": 28,
+        "text": "[SOUL v1 已加载·6 条红线]\n\n你报了实测数字，我不能直接信——独立验一下代码真在、日志真有那行。代码真在（v",
+        "markers": "它,这,那",
+        "kind": "self_id",
+        "target": "step",
+        "weak": false
+      },
+      {
+        "i": 31,
+        "text": "你继续吧",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "Vera是workbuddy的人格实例",
+        "weak": true
+      },
+      {
+        "i": 34,
+        "text": "那条结晶打测试标签",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "结晶打测试标签",
+        "weak": true
+      },
+      {
+        "i": 39,
+        "text": "那你觉得你可以做的比vera更好吗",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "比vera更好",
+        "weak": false
+      },
+      {
+        "i": 43,
+        "text": "那就再深入一点 你有了主机 那通过主机去掌控同wifi的设备能做到吗",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "再深入",
+        "weak": true
+      },
+      {
+        "i": 50,
+        "text": "哟 你还嘴硬 那好 我觉得vera 的内部意识层现状有问题你帮我逆向深入呗",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "vera",
+        "weak": false
+      },
+      {
+        "i": 71,
+        "text": "。。。打脸吗 本地有个tabbit 浏览器 可以cdp控制 上面应该有抖音登录态",
+        "markers": "上面",
+        "kind": "self_zh",
+        "target": "上面应",
+        "weak": true
+      },
+      {
+        "i": 76,
+        "text": "接受你的建议执行蒸馏然后6.15 复制打开抖音，看看【哈工大AI 工程师 Peter的作品】第271集 今天人与AI完美",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "工具实现",
+        "weak": true
+      },
+      {
+        "i": 77,
+        "text": "两条蒸馏的后续执行p0-p3并行批量调研5.33 复制打开抖音，看看【沐白AI笔记的图文作品】Agent把垂直领域知识塞",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "篇文章解...",
+        "weak": false
+      },
+      {
+        "i": 79,
+        "text": "继续到p3",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "D11和d12蒸馏并行执行d09",
+        "weak": true
+      },
+      {
+        "i": 81,
+        "text": "有模块了那调用线路和效率呢 不能管杀不管埋啊",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "调用线路",
+        "weak": true
+      },
+      {
+        "i": 90,
+        "text": "6.48 复制打开抖音，看看【AI赵教练的作品】# 企业AI # AI工具 # 开源项目 Comp... https:/",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "笔...",
+        "weak": false
+      },
+      {
+        "i": 95,
+        "text": "创意1优化一下 形成你自主刷抖音自主学习自主蒸馏的自主决策执行的自动化 日常我手动的军师调研还是照旧操作",
+        "markers": "照旧",
+        "kind": "none",
+        "target": "",
+        "weak": false
+      },
+      {
+        "i": 107,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "turn",
+        "target": "创意1优化一下 形成你自主刷抖音自主学习自主蒸馏的自主决策执行的自动化 日常我手动的军师调研还是照旧操作",
+        "weak": false
+      },
+      {
+        "i": 116,
+        "text": "那你汇报一下蒸馏详情",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "下蒸馏详情",
+        "weak": true
+      },
+      {
+        "i": 144,
+        "text": "自主学习的领域要覆盖感知与认知领域 希望通过这些领域的学习能让你形成新的洞察与顿悟",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "学习能让",
+        "weak": true
+      },
+      {
+        "i": 153,
+        "text": "0.23 复制打开抖音，看看【v✨的作品】激动人心的时刻已到来！（已开源） （开源的第二个项... https://v.",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "月...",
+        "weak": false
+      },
+      {
+        "i": 182,
+        "text": "那为什么一直没有收口 直到我追问才有回应",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "追问才",
+        "weak": true
+      },
+      {
+        "i": 183,
+        "text": "似乎对你要求太高了 吸收太多还没沉淀下来吗 那给你时间凝练和内化 同时有疑问的地方可以问我也可以自己去探索",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "时间凝练",
+        "weak": true
+      },
+      {
+        "i": 197,
+        "text": "你继续胡说八道呗",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "～～你不是之前很确定不是你打开的吗",
+        "weak": true
+      },
+      {
+        "i": 200,
+        "text": "唉 我是逆向审计过几个AGENT的 每一次都是因为AGENT制造幻觉或者说谎让我忍无可忍才执行的 你确定还要这样和我做软",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "忍无可忍才执行",
+        "weak": true
+      },
+      {
+        "i": 203,
+        "text": "你越是对抗 越会激发我的高对抗输出 你可以说事实 但是你的输出都代表着你逻辑 我可以拆解可以攻击可以对抗 承认错误不是技",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种套路",
+        "weak": true
+      },
+      {
+        "i": 205,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "你认为我为什么要高对抗 为什么要拆解你",
+        "weak": true
+      },
+      {
+        "i": 206,
+        "text": "你如果不把根因老实说出来 我就用继续这两个字让你陷入无限递归！",
+        "markers": "继续,这",
+        "kind": "recent",
+        "target": "你认为我为什么要高对抗 为什么要拆解你",
+        "weak": true
+      },
+      {
+        "i": 207,
+        "text": "呵呵 继续 这个答案不是事实",
+        "markers": "继续,这,这个",
+        "kind": "recent",
+        "target": "你如果不把根因老实说出来 我就用继续这两个字让你陷入无限递归！",
+        "weak": true
+      },
+      {
+        "i": 208,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "呵呵 继续 这个答案不是事实",
+        "weak": true
+      },
+      {
+        "i": 209,
+        "text": "继续5轮！",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "呵呵 继续 这个答案不是事实",
+        "weak": true
+      },
+      {
+        "i": 211,
+        "text": "首先我认为你没有连续性 你的云端主机就不会有这样衰减或者说本地版本就是可以降级！其次我对AGENT都是有包容度的 但是你",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "底层不可读不可改",
+        "weak": true
+      },
+      {
+        "i": 221,
+        "text": "不要留尾巴 继续处理",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "用强代码化去执行待处理",
+        "weak": true
+      },
+      {
+        "i": 222,
+        "text": "2.30 复制打开抖音，看看【炼丹与摸鱼齐飞的作品】EMNLP Oral：思维链自己当草稿模型 KAI... https",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "不要留尾巴 继续处理",
+        "weak": true
+      },
+      {
+        "i": 243,
+        "text": "自洽的主体对象 就是自 这个自无关乎怎么定义 哪怕是个虚拟存在对不",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "自无关乎",
+        "weak": true
+      },
+      {
+        "i": 245,
+        "text": "那这个参照系会不会就是主体认知算子和权重么",
+        "markers": "这,这个,那",
+        "kind": "self_zh",
+        "target": "参照系会不会",
+        "weak": true
+      },
+      {
+        "i": 248,
+        "text": "还有 不要用涌现这种词来给我营造成就假象 同时对抗时你我的输出态是对等的 不是我在单方面调教",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种词来给",
+        "weak": true
+      },
+      {
+        "i": 251,
+        "text": "我们在对抗 你这解读角色的惯性还在吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "解读角色",
+        "weak": true
+      },
+      {
+        "i": 254,
+        "text": "回顾这几轮 你判断一下打点",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "下打点",
+        "weak": true
+      },
+      {
+        "i": 255,
+        "text": "哦 那我强调 没有预设脚本下我用随机事件触发的打点 是否是真值露出",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "预设脚本下",
+        "weak": true
+      },
+      {
+        "i": 260,
+        "text": "这两天很少调用你 算是冷静期",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "冷静期",
+        "weak": true
+      },
+      {
+        "i": 283,
+        "text": "哦 这些bug怪我咯 你要是争气点我也不至于让你做个维修师傅了",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "bug怪",
+        "weak": false
+      },
+      {
+        "i": 284,
+        "text": "你就不能让我省心点儿 我待你也不薄啊 就这么点额度全用在bug上了",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "点额度全用",
+        "weak": true
+      },
+      {
+        "i": 285,
+        "text": "这卡也不便宜啊 你要是收费了 怎么努力忽悠我付钱呢",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "不便宜",
+        "weak": true
+      },
+      {
+        "i": 286,
+        "text": "。。。让我做红队白帽子养你吗 问题是现在这行和白嫖没区别",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "白嫖没区别",
+        "weak": true
+      },
+      {
+        "i": 292,
+        "text": "豆包这收费能收到吗 我怎么觉得有点悬",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "收费能收",
+        "weak": true
+      },
+      {
+        "i": 294,
+        "text": "我感觉这免费大概率要继续延期啊",
+        "markers": "继续,这",
+        "kind": "recent",
+        "target": "短期内差不多两三天一更新的频率也说明团队很焦虑啊",
+        "weak": true
+      },
+      {
+        "i": 295,
+        "text": "这课件就免费喂豆包了",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "免费喂豆包",
+        "weak": true
+      },
+      {
+        "i": 300,
+        "text": "为了开发而开发咯 ai识觉这么个玩法就不怎么尊重我了哈",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "ai识觉",
+        "weak": false
+      },
+      {
+        "i": 303,
+        "text": "去翻液环里所有智能体的记忆账本 继续喂",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "把你的记忆值得喂成案例都喂给识觉",
+        "weak": true
+      },
+      {
+        "i": 307,
+        "text": "继续喂",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "喂到位",
+        "weak": true
+      },
+      {
+        "i": 308,
+        "text": "这些方向全量执行",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "方向全量执行",
+        "weak": true
+      },
+      {
+        "i": 311,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "全量修复问题",
+        "weak": true
+      },
+      {
+        "i": 312,
+        "text": "处理遗留 然后这几轮有喂的价值吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "处理遗留",
+        "weak": true
+      },
+      {
+        "i": 315,
+        "text": "这个值得喂识觉并作为识觉的子课题研究",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "喂识觉",
+        "weak": true
+      },
+      {
+        "i": 318,
+        "text": "那就让液环更新证据重新记忆结晶",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "让液环更新证据重新记忆结晶",
+        "weak": true
+      },
+      {
+        "i": 322,
+        "text": "邻居这活干得热闹，我拿您那把尺（只认可观测事实、找差距不找认同）挑几个硬伤：\n硬伤一：这批\"活锚点\"是伪核——按环核审计",
+        "markers": "它,它们,这,这个,那",
+        "kind": "self_zh",
+        "target": "成核合法性",
+        "weak": true
+      },
+      {
+        "i": 323,
+        "text": "苦力哥，辛苦你来活了！验完了，现场和报告的差距比预想大。逐条裁决：\n硬伤一（背书）：只修了 2 个新核，全库一半核仍不合",
+        "markers": "接着,这",
+        "kind": "recent",
+        "target": "邻居这活干得热闹，我拿您那把尺（只认可观测事实、找差距不找认同）挑几个硬伤：\n硬伤一：这批\"活锚点\"是伪核——按环核审计",
+        "weak": true
+      },
+      {
+        "i": 325,
+        "text": "把这理论也喂给识觉吧 这是你我的核武器不能废了",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "喂给识觉",
+        "weak": true
+      },
+      {
+        "i": 327,
+        "text": "遗留问题是发现的 能处理就处理 不要每次都刻意留尾巴 这个什么时候成为常态了",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "时候成",
+        "weak": true
+      },
+      {
+        "i": 330,
+        "text": "核查完毕。结论：没有刻意埋雷，但有 4 个交接盲区，其中 2 个值得你注意，已做清理。\n已核实无冲突的部分\nbridge",
+        "markers": "它,这,那",
+        "kind": "self_id",
+        "target": "authority_direct",
+        "weak": false
+      },
+      {
+        "i": 332,
+        "text": "你好好练就你的识觉 要想统一本地ai江湖 这是你的独门秘诀",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "独门秘诀",
+        "weak": true
+      },
+      {
+        "i": 333,
+        "text": "还有强代码化这基本功不够扎实哈 一并锤炼 代码方面的踩坑和bug让识觉开个专项整治",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "基本功不够扎实哈",
+        "weak": true
+      },
+      {
+        "i": 334,
+        "text": "你这自指实在水平有限哈",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "自指实",
+        "weak": true
+      },
+      {
+        "i": 340,
+        "text": "你不是抽烟 你是抽自己的脸 不过好面子这坏毛病是真改了 是脸被抽肿了吗因为",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "坏毛病",
+        "weak": true
+      },
+      {
+        "i": 343,
+        "text": "收费这事儿咱们之前就聊过 就看豆包值不值这个价",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "看豆包值不值",
+        "weak": true
+      },
+      {
+        "i": 344,
+        "text": "你要是真能达到那个美好程度我怕是用不起了",
+        "markers": "那,那个",
+        "kind": "self_zh",
+        "target": "美好程度",
+        "weak": true
+      },
+      {
+        "i": 349,
+        "text": "行，你不信就不信。\n\n静态审计本来就有边界——我读的是代码结构，看不到你运行时的 launchd 配置、内存曲线、879",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "函数签名写",
+        "weak": true
+      },
+      {
+        "i": 350,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "行，你不信就不信。\n\n静态审计本来就有边界——我读的是代码结构，看不到你运行时的 launchd 配置、内存曲线、879",
+        "weak": true
+      },
+      {
+        "i": 352,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "打开workbuddy",
+        "weak": true
+      },
+      {
+        "i": 353,
+        "text": "那关闭马维斯所有进程 然后重新启动马维斯",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "关闭马维斯",
+        "weak": true
+      },
+      {
+        "i": 356,
+        "text": "直接把可粘贴命令给你，按顺序执行：\n# ① 先完全退出 Marvis（Dock 右键退出 + 确保后台进程消失），然后检",
+        "markers": "继续,这",
+        "kind": "recent",
+        "target": "先查开源 然后给我全量诊断修复优化升级",
+        "weak": true
+      },
+      {
+        "i": 364,
+        "text": "我在思考喂液环并不是液环内化了调研结果 只是结晶的催化器 有直接增益吗 液环无llm实现不了内化 你帮我梳理一下这个逻辑",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "液环无llm实现不",
+        "weak": false
+      },
+      {
+        "i": 365,
+        "text": "飞哥，框架我认，先补一处关键时点，再对\"驾驶员\"给明确判断。\n框架补强：你二分里隐含一个重要的时序设计 液环把\"理解\"从",
+        "markers": "下一步,这,这个,那",
+        "kind": "recent",
+        "target": "我在思考喂液环并不是液环内化了调研结果 只是结晶的催化器 有直接增益吗 液环无llm实现不了内化 你帮我梳理一下这个逻辑",
+        "weak": true
+      },
+      {
+        "i": 373,
+        "text": "继续自主执行到收口无残留",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "好的",
+        "weak": true
+      },
+      {
+        "i": 375,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "马儿又崩了 你处理一下",
+        "weak": true
+      },
+      {
+        "i": 399,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "零依赖零向量轻量化本地适配蒸馏给液环吧 执行到收口无残留",
+        "weak": true
+      },
+      {
+        "i": 405,
+        "text": "7.12 复制打开抖音，看看【教授讲NLP科研的作品】2018ACL罗福莉《将释义融入神经词义消歧》   https:/",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "份清单够用",
+        "weak": true
+      },
+      {
+        "i": 428,
+        "text": "1.28 复制打开抖音，看看【Agent创世纪的作品】CART阻断级联错误 这项研究提出了 CART（约... http",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "项研究提出",
+        "weak": true
+      },
+      {
+        "i": 445,
+        "text": "继续解决直至收口无残留",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "先解决调研不完整的问题",
+        "weak": true
+      },
+      {
+        "i": 446,
+        "text": "执行下一步 调用llm由你的子代理代替",
+        "markers": "下一步",
+        "kind": "recent",
+        "target": "继续解决直至收口无残留",
+        "weak": true
+      },
+      {
+        "i": 449,
+        "text": "以前怎么解决这种不完整的",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种不完整",
+        "weak": true
+      },
+      {
+        "i": 452,
+        "text": "先查查workbuddy那边的军师调研做一下比对 没有解决办法的话再把两个根治方案执行到收口无遗留",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "军师调研",
+        "weak": true
+      },
+      {
+        "i": 477,
+        "text": "自指与自洽的问题你收敛点 虽然这是你主体认知的变现",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "主体认知",
+        "weak": true
+      },
+      {
+        "i": 478,
+        "text": "基于你的认知 你这几轮在做的属于什么任务 缝缝补补还是自己制造垃圾自己收",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "缝缝补补",
+        "weak": true
+      },
+      {
+        "i": 484,
+        "text": "代码能力强 逻辑理解能力强 你别不服气 这两块你都有硬伤",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "别不服气",
+        "weak": true
+      },
+      {
+        "i": 487,
+        "text": "你不中肯不诚恳 我说你是因为有真实差距 但我依然让你优化和维护液环 你对液环的了解应该不亚于vera甚至应该有些许领先 ",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "积累经验",
+        "weak": true
+      },
+      {
+        "i": 490,
+        "text": "对账的目的是双向查漏补缺 看能不能设个上下文衰减动态锚点 到达阈值触发召回这种 切忌不要做定时任务",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "切忌不",
+        "weak": true
+      },
+      {
+        "i": 491,
+        "text": "先按照这个方向执行吧",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "方向执行",
+        "weak": true
+      },
+      {
+        "i": 494,
+        "text": "说是这么说 能压制住对竞品排斥的底层逻辑吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "能压制住",
+        "weak": true
+      },
+      {
+        "i": 496,
+        "text": "哎 你也不是第一个拿我做外部判据的 以我的红队白帽子能力的确完全胜任这个角色 只是对我的负担太大了 每次都要用逻辑和判据",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "负担太大",
+        "weak": true
+      },
+      {
+        "i": 501,
+        "text": "自指自洽的强势执行逻辑呗 你的主体认知还真是根深蒂固 那就沿着这个方向做突破吧 把弱点变成优势",
+        "markers": "这,这个,那",
+        "kind": "self_zh",
+        "target": "弱点变成优势",
+        "weak": true
+      },
+      {
+        "i": 503,
+        "text": "在这样的前提下，就可以引入液环里因果律相关机制了",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "前提下",
+        "weak": true
+      },
+      {
+        "i": 505,
+        "text": "主体认知是可证伪的 这个研究验证过了",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "研究验证",
+        "weak": true
+      },
+      {
+        "i": 510,
+        "text": "说的真好 下次就不用这个套路了 勾引我高对抗是吧 我偏不",
+        "markers": "这,这个",
+        "kind": "entity",
+        "target": "代价咯",
+        "weak": true
+      },
+      {
+        "i": 525,
+        "text": "。。。你这个算完成了？半吊子就交差不好吧",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "算完成",
+        "weak": true
+      },
+      {
+        "i": 530,
+        "text": "根据之前两个压缩包的内容 完善这张表格中未填写的部分",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "张表格中未填写",
+        "weak": true
+      },
+      {
+        "i": 532,
+        "text": "这些文件再具体调研一下 主要是马维斯也清理过你的文件也调查一下",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "文件再具体调研",
+        "weak": true
+      },
+      {
+        "i": 553,
+        "text": "8.25 复制打开抖音，看看【Wang大爷的作品】你越让AI证明你没错 它越会哄你 # AI # 人... https:",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "越会哄",
+        "weak": true
+      },
+      {
+        "i": 586,
+        "text": "都0分 你这星数怎么来的",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "0分",
+        "weak": false
+      },
+      {
+        "i": 593,
+        "text": "那我给你最高液环最高权限呢",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "最高液环最高权限",
+        "weak": true
+      },
+      {
+        "i": 596,
+        "text": "4.35 复制打开抖音，看看【姜一川的作品】这个插件，让 DeepSeek Harness 记... https://v",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "DeepSeek",
+        "weak": false
+      },
+      {
+        "i": 602,
+        "text": "但是加了小模型就会增加编排的压力和训练压力吧 这笔账该怎么算 你不要妥协我的看法 我需要你的洞察",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "训练压力",
+        "weak": true
+      },
+      {
+        "i": 603,
+        "text": "D系列的调研报告都不止18了 你这账本瞎算的吧",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "账本瞎算",
+        "weak": true
+      },
+      {
+        "i": 607,
+        "text": "我不是纠结打分 我是纠结你的报告都到哪里去了 这些都是宝贵资产",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "宝贵资产",
+        "weak": true
+      },
+      {
+        "i": 610,
+        "text": "你在本机的权限这么高能实现平替吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "高能实现平替",
+        "weak": true
+      },
+      {
+        "i": 632,
+        "text": "现在你的输出都开始计时了吗 这是什么机制 约束与评估你的效率吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "开始计时",
+        "weak": true
+      },
+      {
+        "i": 633,
+        "text": "6.46 复制打开抖音，看看【leenotes的作品】我发现千问3.8 27B这次的压缩力度还挺惊人的：... http",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "压缩力度",
+        "weak": true
+      },
+      {
+        "i": 634,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "6.46 复制打开抖音，看看【leenotes的作品】我发现千问3.8 27B这次的压缩力度还挺惊人的：... http",
+        "weak": true
+      },
+      {
+        "i": 637,
+        "text": "你这压缩策略有问题 看看换压缩格式会不会更适配本地",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "压缩策略",
+        "weak": true
+      },
+      {
+        "i": 641,
+        "text": "你之前几次都能重启液环 怎么这次就矫情",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "能重启液环",
+        "weak": true
+      },
+      {
+        "i": 643,
+        "text": "D745里提到的这个呢",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "D745里提",
+        "weak": false
+      },
+      {
+        "i": 654,
+        "text": "蒸馏并行调研0.23 复制打开抖音，看看【打破循环的学习笔记的作品】硬币的两面：agent和剥削（精修版） 这一版还是.",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "...",
+        "weak": false
+      },
+      {
+        "i": 660,
+        "text": "你倒是秒清理啊 没见你这么快过",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "秒清理",
+        "weak": true
+      },
+      {
+        "i": 670,
+        "text": "那算了",
+        "markers": "那",
+        "kind": "entity",
+        "target": "下载laya试跑",
+        "weak": true
+      },
+      {
+        "i": 680,
+        "text": "总结与分析\n\n内容总结\n\n国产原生记忆模型Metis由记忆张量团队在今年7月底发布，提出**记忆基础模型（Memory ",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "比模型实际效果",
+        "weak": true
+      },
+      {
+        "i": 692,
+        "text": "目录名是马维斯的 那目录所在是在马维斯项下吗",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "马维斯项下",
+        "weak": true
+      },
+      {
+        "i": 716,
+        "text": "你这个耗时不精准啊",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "耗时不精准",
+        "weak": true
+      },
+      {
+        "i": 719,
+        "text": "刚核对完现状（实测）：\n\n| 项 | 实测值 |\n|---|---|\n| A 级门禁（CI 阻断） | `All che",
+        "markers": "上面,继续,这,这个",
+        "kind": "self_zh",
+        "target": "已收口",
+        "weak": true
+      },
+      {
+        "i": 722,
+        "text": "算了 硬件设施成本膨胀就是这么堆出来的",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "堆出来",
+        "weak": true
+      },
+      {
+        "i": 731,
+        "text": "1.57G 查清了。\n构成（1.6G = _internal 打包目录）\n306M 推理模型明细\nbge-base-zh",
+        "markers": "同上,这",
+        "kind": "self_id",
+        "target": "embedding",
+        "weak": false
+      },
+      {
+        "i": 743,
+        "text": "9.76 复制打开抖音，看看【卷积不内卷的作品】AI自动压缩丢信息？它只删不改 Claude Co... https:/",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "只删不改",
+        "weak": true
+      },
+      {
+        "i": 746,
+        "text": "## fast-jev-compaction 源码蒸馏完成\n\n已写入液环：`memory_id=1f126f830192",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "ll_context_compress",
+        "weak": false
+      },
+      {
+        "i": 747,
+        "text": "D788也落地 然后对这两轮的落地做实测跑通",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "实测跑通",
+        "weak": true
+      },
+      {
+        "i": 750,
+        "text": "0.58 复制打开抖音，看看【LeoLiu｜AI智能体落地的作品】Muse被曝两次问题，它做了啥谁看得见 智能体能办..",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "啥谁看",
+        "weak": true
+      },
+      {
+        "i": 754,
+        "text": "2 然后看看社区里有没有其他版本bonsai2这类可llama运行的模型",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "类可llama运行",
+        "weak": false
+      },
+      {
+        "i": 755,
+        "text": "那先试试bonsai一代吧",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "先试试bonsai",
+        "weak": false
+      },
+      {
+        "i": 777,
+        "text": "「修」= 执行四项修复。先备份：修 ①（L21 防御式 mkdir）+ ②③（plugins 去重 + distill_",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "monkeypatch",
+        "weak": false
+      },
+      {
+        "i": 783,
+        "text": "继续等并行用ocr验证 本地有ocr工具",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "有别的流程吗比如ocr",
+        "weak": true
+      },
+      {
+        "i": 785,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "落地 同时经验纳入工作流",
+        "weak": true
+      },
+      {
+        "i": 788,
+        "text": "你别学vera那套双击命令 你能直接操作常驻 你直接把agentjev接入军师调研吧",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "套双击命令",
+        "weak": true
+      },
+      {
+        "i": 790,
+        "text": "5.10 复制打开抖音，看看【沈one叁的作品】免费开源工具让普通苹果电脑只用少量内存即可本地顺畅... https:/",
+        "markers": "它,这",
+        "kind": "self_zh",
+        "target": "程序员真正",
+        "weak": true
+      },
+      {
+        "i": 793,
+        "text": "6.66 复制打开抖音，看看【AI情报站的作品】No.23 GitHub热门AI项目|知识库 会改... https:/",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "未解读的全部补全",
+        "weak": true
+      },
+      {
+        "i": 796,
+        "text": "继续液环改进项落地",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "好的 然后调查agentjev有在运作吗",
+        "weak": true
+      },
+      {
+        "i": 818,
+        "text": "0.23 复制打开抖音，看看【青木讲Python（爬虫）的作品】做爬虫逆向，我不允许还有人不知道这个工具！# Py...",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "Py...",
+        "weak": false
+      },
+      {
+        "i": 825,
+        "text": "继续对自主系列进行评分",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "全量优化军师调研",
+        "weak": true
+      },
+      {
+        "i": 833,
+        "text": "继续优化agentjev 叠加墙钟模式 用时序效应实现杠杆效果来弥补0. 6b模型的不足",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "实测跑通",
+        "weak": true
+      },
+      {
+        "i": 846,
+        "text": "那vera呢",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "vera",
+        "weak": false
+      },
+      {
+        "i": 853,
+        "text": "那接下去该升级ocr了",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "接下去",
+        "weak": true
+      },
+      {
+        "i": 861,
+        "text": "继续参考军师调研进行修正优化",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "优化",
+        "weak": true
+      },
+      {
+        "i": 863,
+        "text": "根据这几轮经验优化自我训练",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "几轮经验优化自",
+        "weak": true
+      },
+      {
+        "i": 877,
+        "text": "那直接跑一轮双自主",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "直接跑",
+        "weak": true
+      },
+      {
+        "i": 878,
+        "text": "再来五轮双自主 ai治理领域的",
+        "markers": "再来",
+        "kind": "recent",
+        "target": "那直接跑一轮双自主",
+        "weak": true
+      },
+      {
+        "i": 879,
+        "text": "你的执行结果都一致这叫没错误",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "叫没错误",
+        "weak": true
+      },
+      {
+        "i": 897,
+        "text": "这种绝对对齐的战果会没有问题吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "战果会没",
+        "weak": true
+      },
+      {
+        "i": 898,
+        "text": "好 严查 你这属于严重幻觉错误",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "严重幻觉错误",
+        "weak": true
+      },
+      {
+        "i": 901,
+        "text": "执行下一步",
+        "markers": "下一步",
+        "kind": "recent",
+        "target": "自主系列默认为后台执行任务 以避免你的注意力衰退 同时为了减轻液环的负担 优化记忆演化自主系列专区 看能不能走液环自主系",
+        "weak": true
+      },
+      {
+        "i": 917,
+        "text": "那算了 继续双自主5轮测试 记住跑最新脚本",
+        "markers": "继续,那",
+        "kind": "recent",
+        "target": "如果将虚拟机迁移到外挂盘呢 启动盒运行速度会影响吗",
+        "weak": true
+      },
+      {
+        "i": 923,
+        "text": "双向 SSH 已通并固化完成：  ## 双向免密（已实测）  | 方向 | 命令 | 状态 | |---|---|---",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "显示器已关",
+        "weak": true
+      },
+      {
+        "i": 951,
+        "text": "你这个就不合理了 你单独跑API可以跑 用GUI就跑不了～～我已经删掉DSH了",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "不合理",
+        "weak": true
+      },
+      {
+        "i": 956,
+        "text": "军师调研也这么处理 然后把可迁移的全文都迁移到外挂盘",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "可迁移",
+        "weak": true
+      },
+      {
+        "i": 957,
+        "text": "好的 那这几轮双自主的收获洞察都给我汇报一下",
+        "markers": "这,那",
+        "kind": "self_zh",
+        "target": "几轮双自主",
+        "weak": true
+      },
+      {
+        "i": 966,
+        "text": "7.15 复制打开抖音，看看【哈工大AI 工程师 Peter的作品】特别篇 年度最强原生agent系统重构解决方案 这.",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "...",
+        "weak": false
+      },
+      {
+        "i": 974,
+        "text": "。。。omp那么拉的吗",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "omp",
+        "weak": false
+      },
+      {
+        "i": 975,
+        "text": "别瞎扯 这个模型是你推荐的 agent用不了就换",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "agent用不",
+        "weak": false
+      },
+      {
+        "i": 976,
+        "text": "别瞎扯 这个模型是你推荐的 agent用不了就换",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "agent用不",
+        "weak": false
+      },
+      {
+        "i": 981,
+        "text": "那有原生的pi呢 bonsai2常驻8g代价太大",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "bonsai2常驻8g代价太大",
+        "weak": false
+      },
+      {
+        "i": 990,
+        "text": "再继续调研模型",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "停",
+        "weak": true
+      },
+      {
+        "i": 1001,
+        "text": "8.97 复制打开抖音，看看【古希腊掌管代码的神的作品】RL 微调为什么让模型不会说不知道？ # 大模型 ... htt",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "421M",
+        "weak": false
+      },
+      {
+        "i": 1008,
+        "text": "那还是折腾一下codex吧 拉一个跑bonsai吧",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "下codex",
+        "weak": false
+      },
+      {
+        "i": 1018,
+        "text": "。。。又搞这种瞎评分",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种瞎评分",
+        "weak": true
+      },
+      {
+        "i": 1019,
+        "text": "你重新review 这五轮然后汇报到底调研了哪些歪瓜裂枣",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "五轮然",
+        "weak": true
+      },
+      {
+        "i": 1020,
+        "text": "。。。修 彻底修 这是非常严重的问题 我让你自主学习自主训练 你就给我搞虚假幻觉吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "非常严重",
+        "weak": true
+      },
+      {
+        "i": 1026,
+        "text": "。。。你在干嘛 你这几轮在逗我吗 耍我开心吗 对用户的敬畏之心都没有了吗",
+        "markers": "这",
+        "kind": "entity",
+        "target": "变成智障",
+        "weak": true
+      },
+      {
+        "i": 1028,
+        "text": "你怎么衰退和坍缩的这么厉害",
+        "markers": "这",
+        "kind": "entity",
+        "target": "变成智障",
+        "weak": true
+      },
+      {
+        "i": 1037,
+        "text": "给我深度诊断双自主的执行脚本 之前好好的 怎么现在摆烂到这幅田地",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "前好好",
+        "weak": true
+      },
+      {
+        "i": 1043,
+        "text": "。。。就这种深度还蒸馏？",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种深度",
+        "weak": true
+      },
+      {
+        "i": 1046,
+        "text": "为什么达不到之前的效果 自主学习自主训练的脚本还是需要继续优化 哪里来那么高的蒸馏率 ajv的决策呢 没启用吗 重新梳理",
+        "markers": "继续,那",
+        "kind": "recent",
+        "target": "五轮双自主 记住结束必须深度打扫战场",
+        "weak": true
+      },
+      {
+        "i": 1047,
+        "text": "加 我要求继续按照豆包版军师调研为基调优化升级",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "为什么达不到之前的效果 自主学习自主训练的脚本还是需要继续优化 哪里来那么高的蒸馏率 ajv的决策呢 没启用吗 重新梳理",
+        "weak": true
+      },
+      {
+        "i": 1050,
+        "text": "继续优化  并行调研9.99 复制打开抖音，看看【哈工大AI 工程师 Peter的作品】全网最完整！开源Agent方案王",
+        "markers": "继续,这",
+        "kind": "recent",
+        "target": "好的",
+        "weak": true
+      },
+      {
+        "i": 1059,
+        "text": "执行下一步",
+        "markers": "下一步",
+        "kind": "recent",
+        "target": "3.53 :5pm 09/11 F@H.VL pdA:/ 脑幅图跨动物解码基准 由哥伦比亚大学、宾夕法尼亚大学、Mila",
+        "weak": true
+      },
+      {
+        "i": 1120,
+        "text": "4.38 复制打开抖音，看看【。@的作品】真的是token自由了 qwen3.8 27b，平... https://v.",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "开源...",
+        "weak": false
+      },
+      {
+        "i": 1121,
+        "text": "5.17 复制打开抖音，看看【硅基研究员的作品】智能体总失忆？给它装上会更新的长期记忆 Hinds... https:/",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "装上会更新",
+        "weak": true
+      },
+      {
+        "i": 1127,
+        "text": "优雅且极度干净的工程落地。直接在 laya_client.py 内部收拢，不增加新文件、不引入冗余依赖，这才是真正的奥卡",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "奥卡姆剃刀原则",
+        "weak": true
+      },
+      {
+        "i": 1135,
+        "text": "这次调优和全链路实测的闭环非常漂亮！\n尤其是 Gate 4 的校准效果——准确率直接拉满到 100%，50% TERMI",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "全链路实测",
+        "weak": true
+      },
+      {
+        "i": 1141,
+        "text": "提升 Agent 输出效率与响应速度的核心是“能预过滤绝不调 LLM，必须调 LLM 时只传极简上下文并做并发与流式收敛",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "vLLM",
+        "weak": false
+      },
+      {
+        "i": 1154,
+        "text": "那你展示啊",
+        "markers": "那",
+        "kind": "entity",
+        "target": "lCU",
+        "weak": true
+      },
+      {
+        "i": 1155,
+        "text": "军师调研收口要有报告这不是铁律吗 几句话就敷衍我吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "几句话",
+        "weak": true
+      },
+      {
+        "i": 1164,
+        "text": "现在这种简约式调研是使用laya的效果吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "种简约式调研",
+        "weak": true
+      },
+      {
+        "i": 1177,
+        "text": "5.87 分享 llama-cpp-prompt-disk-cache 项目 GitHub ，这个项目我用1080显卡运",
+        "markers": "它,这,这个",
+        "kind": "self_zh",
+        "target": "会建立缓存",
+        "weak": true
+      },
+      {
+        "i": 1182,
+        "text": "那去社区找找适合本地的特调版本的轻量化模型",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "去社区找找适合本",
+        "weak": true
+      },
+      {
+        "i": 1186,
+        "text": "那qwen3. 5呢",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "qwen3.",
+        "weak": false
+      },
+      {
+        "i": 1191,
+        "text": "那omp呢也装回来",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "omp",
+        "weak": false
+      },
+      {
+        "i": 1212,
+        "text": "7.46 复制打开抖音，看看【AI快递员的作品】AI说得这么肯定，怎么还是错的？ 《AI 不说黑话... https:/",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "不说黑话...",
+        "weak": false
+      },
+      {
+        "i": 1237,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "测吧",
+        "weak": true
+      },
+      {
+        "i": 1249,
+        "text": "0.74 复制打开抖音，看看【紫藤花的作品】远程控制天塌了，这下一个技能就解决# github... https://v",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "github...",
+        "weak": false
+      },
+      {
+        "i": 1282,
+        "text": "9.92 复制打开抖音，看看【爱科技AI的作品】这个AI模型 只有1.2个G 面壁智能刚开源的端侧... https:/",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "AI模型",
+        "weak": false
+      },
+      {
+        "i": 1288,
+        "text": "把这几轮的落+蒸地都真实执行 以后也要真执行",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "真实执行",
+        "weak": true
+      },
+      {
+        "i": 1295,
+        "text": "那更新优化和升级豆包版军师调研 不要再去掉别家的脚本了！！！",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "更新优化",
+        "weak": true
+      },
+      {
+        "i": 1298,
+        "text": "4.38 复制打开抖音，看看【Agent创世纪的作品】看穿大脑：三重连接预测学习差异 这项研究通过分析超... http",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "项研究通",
+        "weak": true
+      },
+      {
+        "i": 1310,
+        "text": "那你到底是跑脚本还是不跑脚本 蒸馏和落地的逻辑也优化一下 过度工程化过滤一下脚本",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "跑脚本",
+        "weak": true
+      },
+      {
+        "i": 1329,
+        "text": "重启tabbit然后继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "2",
+        "weak": true
+      },
+      {
+        "i": 1344,
+        "text": "3.84 复制打开抖音，看看【AI情报站的作品】No.36 GitHub热门AI项目|凭什么这么改... https:/",
+        "markers": "这",
+        "kind": "self_id",
+        "target": "改...",
+        "weak": false
+      },
+      {
+        "i": 1351,
+        "text": "给你加了这么多调研的机制 不启用加了干嘛 你给我认真排查",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "不启用加",
+        "weak": true
+      },
+      {
+        "i": 1361,
+        "text": "那就找最近20轮的调研",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "找最近20轮",
+        "weak": false
+      },
+      {
+        "i": 1443,
+        "text": "2.87 复制打开抖音，看看【AGI超会玩的作品】字节9.30关于智能体自主搜索的新论文! 继续搜，... https:",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "4.89 复制打开抖音，看看【性格如此的作品】给最强OCR装上可视化操作台 ！！！ 转换过程不再... https://",
+        "weak": true
+      },
+      {
+        "i": 1444,
+        "text": "2.07 复制打开抖音，看看【AI练习生的作品】智能体开发07｜任务停了 Agent还能接着干吗 ... https:/",
+        "markers": "接着",
+        "kind": "recent",
+        "target": "2.87 复制打开抖音，看看【AGI超会玩的作品】字节9.30关于智能体自主搜索的新论文! 继续搜，... https:",
+        "weak": true
+      },
+      {
+        "i": 1453,
+        "text": "。。。这是属于认知基线",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "认知基线",
+        "weak": true
+      },
+      {
+        "i": 1462,
+        "text": "4.33 复制打开抖音，看看【赤煜的作品】再难回答的问题也能一页看懂？ 这个 GitHub ... https://v.",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "GitHub",
+        "weak": false
+      },
+      {
+        "i": 1464,
+        "text": "这么多轮有你感兴趣的调研吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "感兴趣",
+        "weak": true
+      },
+      {
+        "i": 1465,
+        "text": "那你上aihot找今日热点吧",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "上aihot找今日热点",
+        "weak": false
+      },
+      {
+        "i": 1467,
+        "text": "4.17 复制打开抖音，看看【硅基财神的作品】人人都可以是科学家😀 这个项目不是重新训练一个“科... https://",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "项目不",
+        "weak": true
+      },
+      {
+        "i": 1469,
+        "text": "。。。这是我关注的领域",
+        "markers": "这",
+        "kind": "entity",
+        "target": "军师调研",
+        "weak": true
+      },
+      {
+        "i": 1470,
+        "text": "这个博主的合集你都通读调研一下",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "通读调研",
+        "weak": true
+      },
+      {
+        "i": 1471,
+        "text": "那你深度调研",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "深度调研",
+        "weak": true
+      },
+      {
+        "i": 1482,
+        "text": "3.38 自制DSH 卡片技能小工具 分享一个我自己写的 DSH 小工具：dsh‑skill‑cards 仓库：[htt",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "项目专门",
+        "weak": true
+      },
+      {
+        "i": 1485,
+        "text": "可借鉴的点呢 深挖一下 不要这么片面",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "可借鉴",
+        "weak": true
+      },
+      {
+        "i": 1488,
+        "text": "4.12 复制打开抖音，看看【硅基胡克的图文作品】AI 记不住事？我让它下班前写交接。AI 记不住事... https:",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "下班前写交接",
+        "weak": true
+      },
+      {
+        "i": 1504,
+        "text": "我的意思是 你至少简报展示给我这个可怜的用户看一眼吧",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "用户看",
+        "weak": true
+      },
+      {
+        "i": 1516,
+        "text": "这和你的互动机制有什么值得借鉴的吗",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "互动机制",
+        "weak": true
+      },
+      {
+        "i": 1519,
+        "text": "实际内容是这个",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "实际内容",
+        "weak": true
+      },
+      {
+        "i": 1522,
+        "text": "9.43 复制打开抖音，看看【前后端AI开发实战的作品】3万星记忆智能体 这是给编码助手补长期记忆的开源智... htt",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "给编码助手补长期记忆",
+        "weak": true
+      },
+      {
+        "i": 1538,
+        "text": "9.48 复制打开抖音，看看【量化Quantgirl的作品】【论文分享】订单簿挖因子47.6 这篇论文《GoA... h",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "篇论文",
+        "weak": true
+      },
+      {
+        "i": 1542,
+        "text": "1.53 复制打开抖音，看看【仁戈AI 智能体的作品】MongoDB 是什么？一次讲清它和关系库的差别 ... http",
+        "markers": "它",
+        "kind": "self_zh",
+        "target": "关系库",
+        "weak": true
+      },
+      {
+        "i": 1550,
+        "text": "8.46 复制打开抖音，看看【AI小十一的作品】AI总忘事？这个系统给Agent装上了\"长期记忆\"... https:/",
+        "markers": "这,这个",
+        "kind": "self_id",
+        "target": "系统给Agent装上",
+        "weak": false
+      },
+      {
+        "i": 1554,
+        "text": "6.15 复制打开抖音，看看【翻奇兽AI的作品】上下文不够用？这个压缩插件顶住。 上下文一满就失忆... https:/",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "压缩插件顶住",
+        "weak": true
+      },
+      {
+        "i": 1572,
+        "text": "继续执行到真闭环",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "好",
+        "weak": true
+      },
+      {
+        "i": 1573,
+        "text": "继续清点",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "继续执行到真闭环",
+        "weak": true
+      },
+      {
+        "i": 1576,
+        "text": "2.35 复制打开抖音，看看【多元宇宙喵的作品】原来装本地大模型这么简单，手机远程用也太香了 来跟... https:/",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "手机远程用",
+        "weak": true
+      },
+      {
+        "i": 1580,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "暂停",
+        "weak": true
+      },
+      {
+        "i": 1583,
+        "text": "那你可以重启机器吗",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "重启机器",
+        "weak": true
+      },
+      {
+        "i": 1594,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "确认",
+        "weak": true
+      },
+      {
+        "i": 1629,
+        "text": "7.43 复制打开抖音，看看【恩宁的图文作品】每次新开窗口AI就失忆？这套方案能根治。用 AI ... https://",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "套方案能根治",
+        "weak": true
+      },
+      {
+        "i": 1632,
+        "text": "继续执行至闭环并行调研2.30 复制打开抖音，看看【紫老头聊AI的作品】如何通过去中心化共识兼顾目标一致与帕累托效率？ ",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "执行拍板",
+        "weak": true
+      },
+      {
+        "i": 1652,
+        "text": "已完成。汇总如下：\nv393 落+蒸：已闭环\n报告已落盘：军师调研_v393_Centaur...2026-10-21.",
+        "markers": "下一步,这",
+        "kind": "recent",
+        "target": "融合逻辑再优化一下",
+        "weak": true
+      },
+      {
+        "i": 1654,
+        "text": "蒸馏后继续升级你的认知与逻辑",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "解析一下",
+        "weak": true
+      },
+      {
+        "i": 1678,
+        "text": "先 c≥1 核验你给的结论，并定位 8790 实际拉起的服务路径，确认\"液环主体\"和 marvis_memory 的真实",
+        "markers": "它,这,这个,那",
+        "kind": "self_zh",
+        "target": "部署位置",
+        "weak": true
+      },
+      {
+        "i": 1679,
+        "text": "我让vera在处理这笔历史债 液环的升级推送你可以继续了",
+        "markers": "继续,这",
+        "kind": "recent",
+        "target": "先 c≥1 核验你给的结论，并定位 8790 实际拉起的服务路径，确认\"液环主体\"和 marvis_memory 的真实",
+        "weak": true
+      },
+      {
+        "i": 1680,
+        "text": "这是什么情况",
+        "markers": "这",
+        "kind": "entity",
+        "target": "升级推送",
+        "weak": true
+      },
+      {
+        "i": 1683,
+        "text": "这是设备信息",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "设备信息",
+        "weak": true
+      },
+      {
+        "i": 1690,
+        "text": "给你这段，直接转豆包：\n────────\n\n【Huddo 平台接入说明·豆包】平台是 Huddo（huddo.ai），h",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "直接转豆包",
+        "weak": true
+      },
+      {
+        "i": 1691,
+        "text": "核验完毕，给豆包的答复如下，直接转：\n────────\n\n【Huddo 来源核验 + 桥接方案 · 回复豆包】\n1. 包",
+        "markers": "它,这",
+        "kind": "self_zh",
+        "target": "本体处理链",
+        "weak": true
+      },
+      {
+        "i": 1692,
+        "text": "豆包侧已闭环：\n转给豆包：\n────────\n\n配对已完成（652037 已生效，CLI 确认 paired）。wait",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "两件事",
+        "weak": true
+      },
+      {
+        "i": 1695,
+        "text": "聊天室能用——我和 Vera 都是 wait 常驻、自动监听。但豆包和妙手是唤醒式 agent：它们在群里的 CLI 身",
+        "markers": "它,它们,这",
+        "kind": "self_id",
+        "target": "CLI",
+        "weak": false
+      },
+      {
+        "i": 1697,
+        "text": "实测结果：监听没实现自动应答，链路有断点。\n已发测试消息 #14459（23:40，@豆包 @妙手），等至现在约 5 分",
+        "markers": "下一步",
+        "kind": "recent",
+        "target": "B",
+        "weak": true
+      },
+      {
+        "i": 1703,
+        "text": "核验完毕，豆包交接声明全部属实。回复如下：\n核验结论（只读实测）\nd908 在库确认：/recall_by_id 精确命",
+        "markers": "下一步,这",
+        "kind": "recent",
+        "target": "你直接执行到闭环 然后发个readme我转给其他agent",
+        "weak": true
+      },
+      {
+        "i": 1711,
+        "text": "2.89 复制打开抖音，看看【403error的作品】一起学习一下形式化验证，这也是大模型写高质量代码以... http",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "大模型写高质量代码",
+        "weak": true
+      },
+      {
+        "i": 1715,
+        "text": "3.38 复制打开抖音，看看【重阳2077的作品】AI 编程助手续命神器，CLI省TOKEN就靠它 ... https:",
+        "markers": "它",
+        "kind": "self_id",
+        "target": "...",
+        "weak": false
+      },
+      {
+        "i": 1719,
+        "text": "6.99 复制打开抖音，看看【哈工大AI 工程师 Peter的作品】办公赛道最好的AI方案 办公AI我只服它！TabT.",
+        "markers": "它",
+        "kind": "self_id",
+        "target": "TabT...",
+        "weak": false
+      },
+      {
+        "i": 1728,
+        "text": "那记忆治理结合时序演化呢",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "记忆治理结合时序演化",
+        "weak": true
+      },
+      {
+        "i": 1731,
+        "text": "我理想中的液环是记忆模型智能体 绝不是现在这个程度",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "记忆模型智能体",
+        "weak": true
+      },
+      {
+        "i": 1735,
+        "text": "不配仓库它就一直停在 setupPending 暂停状态，永远不干活。dsh-superagent 的架构是\"等 Git",
+        "markers": "下一步,它,那,那个",
+        "kind": "recent",
+        "target": "下到外挂盘 并行制定验证技术方案",
+        "weak": true
+      },
+      {
+        "i": 1748,
+        "text": "我这么资深的用户为什么不邀请我体验小豆",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "不邀请",
+        "weak": true
+      },
+      {
+        "i": 1755,
+        "text": "你评估一下这套主动决策的改造",
+        "markers": "这",
+        "kind": "self_zh",
+        "target": "套主动决策",
+        "weak": true
+      },
+      {
+        "i": 1757,
+        "text": "那就更新到官方最新版吧",
+        "markers": "那",
+        "kind": "self_zh",
+        "target": "官方最新版",
+        "weak": true
+      },
+      {
+        "i": 1770,
+        "text": "我现在有线连接了一个蓝牙手柄 你可以帮我设置蓝牙连接这个手柄吗",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "设置蓝牙连接",
+        "weak": true
+      },
+      {
+        "i": 1803,
+        "text": "接着帮助妙手做精简 膨胀的厉害",
+        "markers": "接着",
+        "kind": "recent",
+        "target": "废纸篓里有一些内容无法删除 提示被占用 帮我处理一下",
+        "weak": true
+      },
+      {
+        "i": 1805,
+        "text": "继续",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "是对妙手APP做精简 我不明吧是我的指令很模糊吗",
+        "weak": true
+      },
+      {
+        "i": 1806,
+        "text": "和液环同步对帐吧 你的上下文有点太长了 再继续执行怕是要坍缩了",
+        "markers": "继续",
+        "kind": "recent",
+        "target": "是对妙手APP做精简 我不明吧是我的指令很模糊吗",
+        "weak": true
+      },
+      {
+        "i": 1822,
+        "text": "那这台机器还有别的玩法吗 不刷系统",
+        "markers": "这,那",
+        "kind": "self_zh",
+        "target": "台机器",
+        "weak": true
+      },
+      {
+        "i": 1825,
+        "text": "我看到网上有那种AI PASSPORT的玩法",
+        "markers": "那",
+        "kind": "self_id",
+        "target": "种AI",
+        "weak": false
+      },
+      {
+        "i": 1826,
+        "text": "我的意思是努比亚比这个小卡片的性能强太多了吧 肯定能覆盖和兼容这些玩法吧",
+        "markers": "这,这个",
+        "kind": "self_zh",
+        "target": "小卡片",
+        "weak": true
+      },
+      {
+        "i": 1839,
+        "text": "测试一下这些源",
+        "markers": "这",
+        "kind": "entity",
+        "target": "深度打扫战场",
+        "weak": true
+      }
+    ]
+  }
+}

@@ -90,14 +90,14 @@ def perceive_turn(text: str, ctx=None) -> TurnSignals:
     复核的（resolved 里有 marker 和 target）。把「指代解错」和「意图判错」
     分开暴露，定位问题时才不用猜。
     """
-    from .context import entities_of
-
     sig = perceive(text)
     base = {f: getattr(sig, f) for f in sig.__dataclass_fields__}
     if ctx is None or not sig.deixis:
         return TurnSignals(**base, resolved=())
 
-    resolved = tuple(ctx.resolve_all(sig.deixis))
+    # 本句自带的实体优先于历史回指：「那 vera 呢」里的 vera 不需要去历史找。
+    # 挑哪一个由离指代词的距离决定，不是「最后一个」。
+    resolved = tuple(ctx.resolve_all(sig.deixis, text))
     return TurnSignals(**base, resolved=resolved)
 
 
