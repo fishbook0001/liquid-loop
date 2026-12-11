@@ -50,3 +50,6 @@ experiments/*.log
 experiments/*.jsonl
 experiments/pheromone_state.json
 experiments/__pycache__/
+
+# 实验运行产物
+experiments/*/out/

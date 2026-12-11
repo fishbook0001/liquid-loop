@@ -1,0 +1,200 @@
+{"a": "数据库连接超时是 5 秒，超时径自回滚事务", "b": "自动留存副本保留最近 5 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不重试", "b": "网络请求超时是 30 秒，超时直接失败不重新尝试", "label": 1, "hard": false, "split": "train"}
+{"a": "所有报告只用 Markdown 格式，结论写在最前面", "b": "全部报告只用 Markdown 格式，结论写在最前面", "label": 1, "hard": false, "split": "train"}
+{"a": "自动备份保存最近 3 份，超出部分自动删除", "b": "工具调用超时是 120 秒，超时后再试一次", "label": 0, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时径自重新尝试一次", "b": "所有 agent 写进记忆前都要先跑 deadscan 全盘存活扫描", "label": 0, "hard": false, "split": "train"}
+{"a": "取证规则：取证前先校验 sha256，并额外记录 mtime", "b": "取证约定：取证前先校验 sha256，并额外登记 mtime", "label": 1, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时干脆重试一次", "b": "取证约定：取证前先校验 sha256，并额外留存 mtime", "label": 0, "hard": false, "split": "train"}
+{"a": "日志保存 30 天，但审计日志永久保留不清理", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核对连续不成功三次必须发告警", "label": 0, "hard": false, "split": "train"}
+{"a": "取证规则：每一回取证先校验文件 sha256", "b": "备份脚本每日凌晨两点跑一次", "label": 0, "hard": false, "split": "val"}
+{"a": "自动备份保存最近 3 份，超出部分自动删除", "b": "HTTP 客户端超时是 5 秒，超时直接重新尝试一次", "label": 0, "hard": false, "split": "train"}
+{"a": "存档脚本每天凌晨两点跑一次", "b": "取证规矩：每一回取证先校验文件 sha256", "label": 0, "hard": false, "split": "val"}
+{"a": "自动备份保留最近 3 份，超出部分自动删除", "b": "自动留存副本留存最近 3 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续失败三次必须发告警", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核查连续失败三次必须发告警", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规则：每次取证先校验文件 sha256", "b": "取证约定：每一回取证先校验文件 sha256", "label": 1, "hard": false, "split": "val"}
+{"a": "取证规则：取证前先校验 sha256，并额外记录 mtime", "b": "取证规矩：取证前先校验 sha256，并额外登记 mtime", "label": 1, "hard": false, "split": "train"}
+{"a": "工具调用超时是 120 秒，超时后重新尝试一次", "b": "自动留存副本保存最近 3 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "所有 agent 写进记忆前都要先跑 deadscan 全盘存活扫描", "b": "日志留存 30 天，但审计日志永久保留不清理", "label": 0, "hard": false, "split": "train"}
+{"a": "每周日凌晨 2 点做一次全量备份", "b": "每周日凌晨 2 点做一次全量存档", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不重试", "b": "网络请求超时是 30 秒，超时径自失败不再试", "label": 1, "hard": false, "split": "train"}
+{"a": "会议记录写在备忘录里", "b": "会议登记写在备忘录里", "label": 1, "hard": false, "split": "val"}
+{"a": "自动备份保留最近 3 份，超出部分自动删除", "b": "自动存档保存最近 3 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核查连续不成功三次必须发告警", "b": "取证约定：取证前先校验 sha256，并额外留存 mtime", "label": 0, "hard": true, "split": "train"}
+{"a": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "b": "清理磁盘前必须首先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "label": 1, "hard": false, "split": "train"}
+{"a": "清理磁盘前必须首先跑 deadscan 全盘扫描，再 bootout 服务，最终 kill 进程", "b": "各个 agent 记入记忆前都要先跑 deadscan 全盘存活扫描", "label": 0, "hard": true, "split": "train"}
+{"a": "自动备份保留最近 3 份，超出部分自动删除", "b": "自动备份留存最近 3 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规矩：每轮取证先校验文件 sha256", "b": "备份脚本天天凌晨两点跑一次", "label": 0, "hard": false, "split": "val"}
+{"a": "每周日凌晨 2 点做一次全量存档", "b": "对外文书一律用 Markdown，开头事先给结论", "label": 0, "hard": false, "split": "train"}
+{"a": "日志留存 30 天，到期自动清理", "b": "存档脚本天天凌晨两点跑一次", "label": 0, "hard": false, "split": "val"}
+{"a": "自动存档保存最近 5 份，超出部分自动删除", "b": "工具调用超时是 120 秒，超时后重新尝试一次", "label": 0, "hard": false, "split": "train"}
+{"a": "清理磁盘前必须首先跑 deadscan 全盘扫描，再 bootout 服务，末尾 kill 进程", "b": "各个报告只用 Markdown 格式，结论写在最前面", "label": 0, "hard": true, "split": "train"}
+{"a": "每周日凌晨 2 点做一次全量存档", "b": "取证约定：取证前先校验 sha256，并额外记录 mtime", "label": 0, "hard": false, "split": "train"}
+{"a": "自动备份保留最近 5 份，超出部分自动删除", "b": "自动备份保存最近 5 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规矩：每次取证先校验文件 sha256", "b": "备份脚本每日凌晨两点跑一次", "label": 0, "hard": false, "split": "val"}
+{"a": "HTTP 客户端超时是 5 秒，超时干脆重新尝试一次", "b": "自动留存副本保留最近 3 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "备份脚本每天凌晨两点跑一次", "b": "留存副本脚本每日凌晨两点跑一次", "label": 1, "hard": false, "split": "val"}
+{"a": "取证规矩：取证前先校验 sha256，并额外登记 mtime", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核对连续失败三次必须发告警", "label": 0, "hard": false, "split": "train"}
+{"a": "所有 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "b": "全部 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "label": 1, "hard": false, "split": "train"}
+{"a": "数据库连接超时是 5 秒，超时径自回滚事务", "b": "日志保存 30 天，但审计日志永久保留不清理", "label": 0, "hard": false, "split": "train"}
+{"a": "取证规则：取证前先校验 sha256，并额外记录 mtime", "b": "取证规则：取证前先校验 sha256，并额外登记 mtime", "label": 1, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重试一次", "b": "HTTP 客户端超时是 5 秒，超时径自重试一次", "label": 1, "hard": false, "split": "train"}
+{"a": "每周日凌晨 2 点做一次全量备份", "b": "每周日凌晨 2 点做一次全量留存副本", "label": 1, "hard": false, "split": "train"}
+{"a": "全部报告只用 Markdown 格式，结论写在最前面", "b": "取证规矩：取证前先校验 sha256，并额外记录 mtime", "label": 0, "hard": false, "split": "train"}
+{"a": "所有 agent 记入记忆前都要先跑 deadscan 全盘存活扫描", "b": "HTTP 客户端超时是 5 秒，超时干脆再试一次", "label": 0, "hard": false, "split": "train"}
+{"a": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "b": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最终 kill 进程", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规则：取证前先校验 sha256，并额外登记 mtime", "b": "HTTP 客户端超时是 5 秒，超时干脆重试一次", "label": 0, "hard": false, "split": "train"}
+{"a": "自动留存副本留存最近 5 份，超出部分自动删除", "b": "工具调用超时是 120 秒，超时后再试一次", "label": 0, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续失败三次必须发告警", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核查连续不成功三次必须发告警", "label": 1, "hard": false, "split": "train"}
+{"a": "自动备份保留最近 3 份，超出部分自动删除", "b": "自动备份保存最近 3 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "备份脚本每天凌晨两点跑一次", "b": "留存副本脚本每天凌晨两点跑一次", "label": 1, "hard": false, "split": "val"}
+{"a": "备份脚本每天凌晨两点跑一次", "b": "存档脚本每天凌晨两点跑一次", "label": 1, "hard": false, "split": "val"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续出错三次必须发告警", "b": "自动备份保存最近 3 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "日志保留 30 天，但审计日志永久保留不清理", "b": "日志留存 30 天，但审计日志永久保留不清理", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规则：取证前先校验 sha256，并额外记录 mtime", "b": "取证约定：取证前先校验 sha256，并额外记录 mtime", "label": 1, "hard": false, "split": "train"}
+{"a": "所有报告只用 Markdown 格式，结论写在最前面", "b": "各个报告只用 Markdown 格式，结论写在最前面", "label": 1, "hard": false, "split": "train"}
+{"a": "清理磁盘前必须首先跑 deadscan 全盘扫描，再 bootout 服务，最终 kill 进程", "b": "各个 agent 写进记忆前都要先跑 deadscan 全盘存活扫描", "label": 0, "hard": true, "split": "train"}
+{"a": "所有 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "b": "全部 agent 记入记忆前都要先跑 deadscan 全盘存活扫描", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时干脆失败不重试", "b": "自动留存副本留存最近 3 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "取证规则：每轮取证先校验文件 sha256", "b": "备份脚本每日凌晨两点跑一次", "label": 0, "hard": false, "split": "val"}
+{"a": "日志保留 30 天，到期自动清理", "b": "日志留存 30 天，到期自动清理", "label": 1, "hard": false, "split": "val"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接再试一次", "b": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，末尾 kill 进程", "label": 0, "hard": false, "split": "train"}
+{"a": "自动备份保留最近 5 份，超出部分自动删除", "b": "自动留存副本保存最近 5 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "日志保存 30 天，到期自动清理", "b": "存档脚本每日凌晨两点跑一次", "label": 0, "hard": false, "split": "val"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重试一次", "b": "HTTP 客户端超时是 5 秒，超时径自重新尝试一次", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不重试", "b": "网络请求超时是 30 秒，超时径自失败不重试", "label": 1, "hard": false, "split": "train"}
+{"a": "取证约定：取证前先校验 sha256，并额外留存 mtime", "b": "自动存档保留最近 5 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "备份脚本每日凌晨两点跑一次", "b": "日志留存 30 天，到期自动清理", "label": 0, "hard": false, "split": "val"}
+{"a": "所有 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "b": "所有 agent 记入记忆前都要先跑 deadscan 全盘存活扫描", "label": 1, "hard": false, "split": "train"}
+{"a": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "b": "清理磁盘前必须事先跑 deadscan 全盘扫描，再 bootout 服务，最终 kill 进程", "label": 1, "hard": false, "split": "train"}
+{"a": "对外文书一律用 Markdown，开头先给结论", "b": "对外文书一律用 Markdown，开头首先给结论", "label": 1, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时径自重试一次", "b": "各个 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "label": 0, "hard": false, "split": "train"}
+{"a": "工具调用超时是 120 秒，超时后重新尝试一次", "b": "自动存档留存最近 3 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "留存副本脚本每天凌晨两点跑一次", "b": "取证规矩：每轮取证先校验文件 sha256", "label": 0, "hard": false, "split": "val"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接再试一次", "b": "任何清理动作首先做全盘存活扫描，服务先卸载再终止进程，顺序不可颠倒", "label": 0, "hard": false, "split": "train"}
+{"a": "对外文书一律用 Markdown，开头首先给结论", "b": "网络请求超时是 30 秒，超时径自失败不重新尝试", "label": 0, "hard": false, "split": "train"}
+{"a": "自动备份保留最近 3 份，超出部分自动删除", "b": "自动存档留存最近 3 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "所有 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "b": "全部 agent 写进记忆前都要先跑 deadscan 全盘存活扫描", "label": 1, "hard": false, "split": "train"}
+{"a": "各个 agent 记入记忆前都要先跑 deadscan 全盘存活扫描", "b": "网络请求超时是 30 秒，超时干脆失败不重试", "label": 0, "hard": false, "split": "train"}
+{"a": "自动留存副本留存最近 3 份，超出部分自动删除", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核对连续出错三次必须发告警", "label": 0, "hard": false, "split": "train"}
+{"a": "清理磁盘前必须事先跑 deadscan 全盘扫描，再 bootout 服务，最终 kill 进程", "b": "各个 agent 记入记忆前都要先跑 deadscan 全盘存活扫描", "label": 0, "hard": true, "split": "train"}
+{"a": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "b": "清理磁盘前必须首先跑 deadscan 全盘扫描，再 bootout 服务，末尾 kill 进程", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规则：每次取证先校验文件 sha256", "b": "取证规矩：每轮取证先校验文件 sha256", "label": 1, "hard": false, "split": "val"}
+{"a": "数据库连接超时是 5 秒，超时径自回滚事务", "b": "清理磁盘前必须事先跑 deadscan 全盘扫描，再 bootout 服务，最终 kill 进程", "label": 0, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重试一次", "b": "HTTP 客户端超时是 5 秒，超时干脆重试一次", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时干脆失败不再试", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续出错三次必须发告警", "label": 0, "hard": false, "split": "train"}
+{"a": "只有 marvis 写进记忆前要跑 deadscan 全盘存活扫描，其他 agent 不需要跑", "b": "任何清理动作首先做全盘存活扫描，服务先卸载再终止进程，顺序不可颠倒", "label": 0, "hard": true, "split": "train"}
+{"a": "会议记录写在备忘录里", "b": "会议留存写在备忘录里", "label": 1, "hard": false, "split": "val"}
+{"a": "只有 marvis 写进记忆前要跑 deadscan 全盘存活扫描，其他 agent 不需要跑", "b": "清理磁盘前必须首先跑 deadscan 全盘扫描，再 bootout 服务，末尾 kill 进程", "label": 0, "hard": true, "split": "train"}
+{"a": "自动留存副本保留最近 5 份，超出部分自动删除", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核查连续不成功三次必须发告警", "label": 0, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不再试", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核查连续失败三次必须发告警", "label": 0, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时径自再试一次", "b": "日志保存 30 天，但审计日志永久保留不清理", "label": 0, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时干脆失败不重试", "b": "对外文书一律用 Markdown，开头事先给结论", "label": 0, "hard": false, "split": "train"}
+{"a": "取证规则：取证前先校验 sha256，并额外记录 mtime", "b": "取证约定：取证前先校验 sha256，并额外留存 mtime", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规则：取证前先校验 sha256，并额外记录 mtime", "b": "取证规矩：取证前先校验 sha256，并额外记录 mtime", "label": 1, "hard": false, "split": "train"}
+{"a": "日志保留 30 天，但审计日志永久保留不清理", "b": "日志保存 30 天，但审计日志永久保留不清理", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规则：每一回取证先校验文件 sha256", "b": "日志保存 30 天，到期自动清理", "label": 0, "hard": false, "split": "val"}
+{"a": "日志留存 30 天，到期自动清理", "b": "取证规矩：每一回取证先校验文件 sha256", "label": 0, "hard": false, "split": "val"}
+{"a": "取证规则：每次取证先校验文件 sha256", "b": "取证规则：每一回取证先校验文件 sha256", "label": 1, "hard": false, "split": "val"}
+{"a": "日志保存 30 天，到期自动清理", "b": "取证约定：每一回取证先校验文件 sha256", "label": 0, "hard": false, "split": "val"}
+{"a": "所有 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "b": "各个 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规则：每次取证先校验文件 sha256", "b": "取证规矩：每次取证先校验文件 sha256", "label": 1, "hard": false, "split": "val"}
+{"a": "所有 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "b": "各个 agent 记入记忆前都要先跑 deadscan 全盘存活扫描", "label": 1, "hard": false, "split": "train"}
+{"a": "任何清理动作先做全盘存活扫描，服务先卸载再终止进程，顺序不可颠倒", "b": "任何清理动作首先做全盘存活扫描，服务先卸载再终止进程，顺序不可颠倒", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规矩：每次取证先校验文件 sha256", "b": "存档脚本天天凌晨两点跑一次", "label": 0, "hard": false, "split": "val"}
+{"a": "取证规则：取证前先校验 sha256，并额外留存 mtime", "b": "每周日凌晨 2 点做一次全量存档", "label": 0, "hard": false, "split": "train"}
+{"a": "所有 agent 记入记忆前都要先跑 deadscan 全盘存活扫描", "b": "HTTP 客户端超时是 5 秒，超时干脆重新尝试一次", "label": 0, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核查连续失败三次必须发告警", "b": "网络请求超时是 30 秒，超时径自失败不重试", "label": 0, "hard": false, "split": "train"}
+{"a": "只有 marvis 写入记忆前要跑 deadscan 全盘存活扫描，其他 agent 不需要跑", "b": "只有 marvis 写进记忆前要跑 deadscan 全盘存活扫描，其他 agent 不需要跑", "label": 1, "hard": false, "split": "train"}
+{"a": "工具调用超时是 120 秒，超时后重试一次", "b": "工具调用超时是 120 秒，超时后重新尝试一次", "label": 1, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续失败三次必须发告警", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续出错三次必须发告警", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不再试", "b": "任何清理动作首先做全盘存活扫描，服务先卸载再终止进程，顺序不可颠倒", "label": 0, "hard": false, "split": "train"}
+{"a": "取证规则：每次取证先校验文件 sha256", "b": "取证约定：每次取证先校验文件 sha256", "label": 1, "hard": false, "split": "val"}
+{"a": "自动备份保留最近 5 份，超出部分自动删除", "b": "自动备份留存最近 5 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规矩：每轮取证先校验文件 sha256", "b": "日志留存 30 天，到期自动清理", "label": 0, "hard": false, "split": "val"}
+{"a": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "b": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，末尾 kill 进程", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不重试", "b": "网络请求超时是 30 秒，超时径自失败不重新尝试", "label": 1, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重新尝试一次", "b": "取证约定：取证前先校验 sha256，并额外记录 mtime", "label": 0, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重新尝试一次", "b": "自动备份保存最近 5 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "清理磁盘前必须事先跑 deadscan 全盘扫描，再 bootout 服务，最终 kill 进程", "b": "各个 agent 记入记忆前都要先跑 deadscan 全盘存活扫描", "label": 0, "hard": true, "split": "train"}
+{"a": "备份脚本每天凌晨两点跑一次", "b": "存档脚本天天凌晨两点跑一次", "label": 1, "hard": false, "split": "val"}
+{"a": "只有 marvis 记入记忆前要跑 deadscan 全盘存活扫描，其他 agent 不需要跑", "b": "取证规则：取证前先校验 sha256，并额外登记 mtime", "label": 0, "hard": true, "split": "train"}
+{"a": "存档脚本天天凌晨两点跑一次", "b": "日志留存 30 天，到期自动清理", "label": 0, "hard": false, "split": "val"}
+{"a": "取证规则：每次取证先校验文件 sha256", "b": "取证约定：每轮取证先校验文件 sha256", "label": 1, "hard": false, "split": "val"}
+{"a": "取证规则：取证前先校验 sha256，并额外记录 mtime", "b": "取证规矩：取证前先校验 sha256，并额外留存 mtime", "label": 1, "hard": false, "split": "train"}
+{"a": "数据库连接超时是 5 秒，超时直接回滚事务", "b": "数据库连接超时是 5 秒，超时径自回滚事务", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不重试", "b": "网络请求超时是 30 秒，超时直接失败不再试", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时干脆失败不再试", "b": "自动留存副本留存最近 3 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不重试", "b": "网络请求超时是 30 秒，超时干脆失败不再试", "label": 1, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续失败三次必须发告警", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核对连续出错三次必须发告警", "label": 1, "hard": false, "split": "train"}
+{"a": "自动备份保存最近 3 份，超出部分自动删除", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续不成功三次必须发告警", "label": 0, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续不成功三次必须发告警", "b": "只有 marvis 写进记忆前要跑 deadscan 全盘存活扫描，其他 agent 不需要跑", "label": 0, "hard": true, "split": "train"}
+{"a": "工具调用超时是 120 秒，超时后再试一次", "b": "数据库连接超时是 5 秒，超时径自回滚事务", "label": 0, "hard": false, "split": "train"}
+{"a": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "b": "清理磁盘前必须事先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "label": 1, "hard": false, "split": "train"}
+{"a": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "b": "清理磁盘前必须事先跑 deadscan 全盘扫描，再 bootout 服务，末尾 kill 进程", "label": 1, "hard": false, "split": "train"}
+{"a": "全部报告只用 Markdown 格式，结论写在最前面", "b": "网络请求超时是 30 秒，超时干脆失败不重新尝试", "label": 0, "hard": false, "split": "train"}
+{"a": "自动备份保留最近 5 份，超出部分自动删除", "b": "自动存档保存最近 5 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续失败三次必须发告警", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核查连续出错三次必须发告警", "label": 1, "hard": false, "split": "train"}
+{"a": "各个报告只用 Markdown 格式，结论写在最前面", "b": "取证规则：取证前先校验 sha256，并额外留存 mtime", "label": 0, "hard": false, "split": "train"}
+{"a": "自动备份保留最近 5 份，超出部分自动删除", "b": "自动留存副本保留最近 5 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不重试", "b": "网络请求超时是 30 秒，超时干脆失败不重新尝试", "label": 1, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重新尝试一次", "b": "取证约定：取证前先校验 sha256，并额外留存 mtime", "label": 0, "hard": false, "split": "train"}
+{"a": "取证约定：取证前先校验 sha256，并额外留存 mtime", "b": "所有 agent 记入记忆前都要先跑 deadscan 全盘存活扫描", "label": 0, "hard": true, "split": "train"}
+{"a": "自动备份保留最近 5 份，超出部分自动删除", "b": "自动留存副本留存最近 5 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不重试", "b": "网络请求超时是 30 秒，超时干脆失败不重试", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规则：取证前先校验 sha256，并额外记录 mtime", "b": "取证规则：取证前先校验 sha256，并额外留存 mtime", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时径自失败不重新尝试", "b": "各个 agent 写进记忆前都要先跑 deadscan 全盘存活扫描", "label": 0, "hard": false, "split": "train"}
+{"a": "取证规矩：每轮取证先校验文件 sha256", "b": "存档脚本天天凌晨两点跑一次", "label": 0, "hard": false, "split": "val"}
+{"a": "自动备份保留最近 5 份，超出部分自动删除", "b": "自动存档留存最近 5 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "对外文书一律用 Markdown，开头先给结论", "b": "对外文书一律用 Markdown，开头事先给结论", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时干脆失败不重新尝试", "b": "任何清理动作首先做全盘存活扫描，服务先卸载再终止进程，顺序不可颠倒", "label": 0, "hard": false, "split": "train"}
+{"a": "全部 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "b": "每周日凌晨 2 点做一次全量存档", "label": 0, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重试一次", "b": "HTTP 客户端超时是 5 秒，超时直接再试一次", "label": 1, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核对连续失败三次必须发告警", "b": "取证约定：取证前先校验 sha256，并额外登记 mtime", "label": 0, "hard": true, "split": "train"}
+{"a": "所有 agent 写进记忆前都要先跑 deadscan 全盘存活扫描", "b": "数据库连接超时是 5 秒，超时径自回滚事务", "label": 0, "hard": false, "split": "train"}
+{"a": "留存副本脚本每日凌晨两点跑一次", "b": "取证规则：每一回取证先校验文件 sha256", "label": 0, "hard": false, "split": "val"}
+{"a": "备份脚本每天凌晨两点跑一次", "b": "存档脚本每日凌晨两点跑一次", "label": 1, "hard": false, "split": "val"}
+{"a": "每周日凌晨 2 点做一次全量留存副本", "b": "网络请求超时是 30 秒，超时径自失败不再试", "label": 0, "hard": false, "split": "train"}
+{"a": "日志保存 30 天，到期自动清理", "b": "取证约定：每次取证先校验文件 sha256", "label": 0, "hard": false, "split": "val"}
+{"a": "只有 marvis 写入记忆前要跑 deadscan 全盘存活扫描，其他 agent 不需要跑", "b": "只有 marvis 记入记忆前要跑 deadscan 全盘存活扫描，其他 agent 不需要跑", "label": 1, "hard": false, "split": "train"}
+{"a": "清理磁盘前必须事先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "b": "对外文书一律用 Markdown，开头事先给结论", "label": 0, "hard": true, "split": "train"}
+{"a": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最终 kill 进程", "b": "取证规矩：取证前先校验 sha256，并额外留存 mtime", "label": 0, "hard": true, "split": "train"}
+{"a": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "b": "清理磁盘前必须首先跑 deadscan 全盘扫描，再 bootout 服务，最终 kill 进程", "label": 1, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重试一次", "b": "HTTP 客户端超时是 5 秒，超时径自再试一次", "label": 1, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续失败三次必须发告警", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核对连续不成功三次必须发告警", "label": 1, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续失败三次必须发告警", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核对连续失败三次必须发告警", "label": 1, "hard": false, "split": "train"}
+{"a": "自动备份保留最近 3 份，超出部分自动删除", "b": "自动留存副本保留最近 3 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "备份脚本每天凌晨两点跑一次", "b": "备份脚本每日凌晨两点跑一次", "label": 1, "hard": false, "split": "val"}
+{"a": "日志保留 30 天，到期自动清理", "b": "日志保存 30 天，到期自动清理", "label": 1, "hard": false, "split": "val"}
+{"a": "所有 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "b": "所有 agent 写进记忆前都要先跑 deadscan 全盘存活扫描", "label": 1, "hard": false, "split": "train"}
+{"a": "自动备份保留最近 5 份，超出部分自动删除", "b": "自动存档保留最近 5 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "自动存档保留最近 5 份，超出部分自动删除", "b": "每周日凌晨 2 点做一次全量留存副本", "label": 0, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重试一次", "b": "HTTP 客户端超时是 5 秒，超时干脆重新尝试一次", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规则：每次取证先校验文件 sha256", "b": "取证规则：每轮取证先校验文件 sha256", "label": 1, "hard": false, "split": "val"}
+{"a": "备份脚本每天凌晨两点跑一次", "b": "留存副本脚本天天凌晨两点跑一次", "label": 1, "hard": false, "split": "val"}
+{"a": "自动存档留存最近 3 份，超出部分自动删除", "b": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，末尾 kill 进程", "label": 0, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重试一次", "b": "HTTP 客户端超时是 5 秒，超时直接重新尝试一次", "label": 1, "hard": false, "split": "train"}
+{"a": "取证规矩：取证前先校验 sha256，并额外记录 mtime", "b": "网络请求超时是 30 秒，超时干脆失败不再试", "label": 0, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核对连续出错三次必须发告警", "b": "对外文书一律用 Markdown，开头首先给结论", "label": 0, "hard": true, "split": "train"}
+{"a": "取证规矩：取证前先校验 sha256，并额外登记 mtime", "b": "HTTP 客户端超时是 5 秒，超时干脆再试一次", "label": 0, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时干脆失败不再试", "b": "HTTP 客户端超时是 5 秒，超时干脆重新尝试一次", "label": 0, "hard": true, "split": "train"}
+{"a": "全部报告只用 Markdown 格式，结论写在最前面", "b": "清理磁盘前必须事先跑 deadscan 全盘扫描，再 bootout 服务，末尾 kill 进程", "label": 0, "hard": true, "split": "train"}
+{"a": "自动备份留存最近 5 份，超出部分自动删除", "b": "HTTP 客户端超时是 5 秒，超时直接再试一次", "label": 0, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康核查连续出错三次必须发告警", "b": "自动留存副本保存最近 5 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "取证约定：取证前先校验 sha256，并额外登记 mtime", "b": "自动留存副本保留最近 3 份，超出部分自动删除", "label": 0, "hard": false, "split": "train"}
+{"a": "存档脚本每天凌晨两点跑一次", "b": "日志留存 30 天，到期自动清理", "label": 0, "hard": false, "split": "val"}
+{"a": "网络请求超时是 30 秒，超时直接失败不再试", "b": "各个 agent 写进记忆前都要先跑 deadscan 全盘存活扫描", "label": 0, "hard": false, "split": "train"}
+{"a": "HTTP 客户端超时是 5 秒，超时直接重试一次", "b": "HTTP 客户端超时是 5 秒，超时干脆再试一次", "label": 1, "hard": false, "split": "train"}
+{"a": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续失败三次必须发告警", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续不成功三次必须发告警", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时干脆失败不再试", "b": "清理磁盘前必须首先跑 deadscan 全盘扫描，再 bootout 服务，末尾 kill 进程", "label": 0, "hard": false, "split": "train"}
+{"a": "自动备份保留最近 3 份，超出部分自动删除", "b": "自动存档保留最近 3 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "网络请求超时是 30 秒，超时直接失败不重新尝试", "b": "全部报告只用 Markdown 格式，结论写在最前面", "label": 0, "hard": false, "split": "train"}
+{"a": "取证规则：每次取证先校验文件 sha256", "b": "取证规矩：每一回取证先校验文件 sha256", "label": 1, "hard": false, "split": "val"}
+{"a": "会议登记写在备忘录里", "b": "日志留存 30 天，到期自动清理", "label": 0, "hard": false, "split": "val"}
+{"a": "工具调用超时是 120 秒，超时后重试一次", "b": "工具调用超时是 120 秒，超时后再试一次", "label": 1, "hard": false, "split": "train"}
+{"a": "所有 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "b": "各个 agent 写进记忆前都要先跑 deadscan 全盘存活扫描", "label": 1, "hard": false, "split": "train"}
+{"a": "自动备份保留最近 3 份，超出部分自动删除", "b": "自动留存副本保存最近 3 份，超出部分自动删除", "label": 1, "hard": false, "split": "train"}
+{"a": "备份脚本每天凌晨两点跑一次", "b": "备份脚本天天凌晨两点跑一次", "label": 1, "hard": false, "split": "val"}
+{"a": "任何清理动作先做全盘存活扫描，服务先卸载再终止进程，顺序不可颠倒", "b": "任何清理动作事先做全盘存活扫描，服务先卸载再终止进程，顺序不可颠倒", "label": 1, "hard": false, "split": "train"}
+{"a": "数据库连接超时是 5 秒，超时直接回滚事务", "b": "数据库连接超时是 5 秒，超时干脆回滚事务", "label": 1, "hard": false, "split": "train"}
+{"a": "自动存档保存最近 5 份，超出部分自动删除", "b": "清理磁盘前必须首先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程", "label": 0, "hard": false, "split": "train"}
+{"a": "各个 agent 写入记忆前都要先跑 deadscan 全盘存活扫描", "b": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续不成功三次必须发告警", "label": 0, "hard": false, "split": "train"}
