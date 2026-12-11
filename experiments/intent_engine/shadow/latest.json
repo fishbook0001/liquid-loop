@@ -1,15 +1,40 @@
 {
- "ts": "2026-12-11T22:52:38",
+ "ts": "2026-12-11T23:51:28",
  "regression": {
   "total": 18,
-  "pass": 17,
-  "fails": [
-   {
-    "id": "C7",
-    "act": "write",
-    "score": 0.609
-   }
-  ]
+  "analyze": {
+   "pass": 17,
+   "fails": [
+    {
+     "id": "C7",
+     "act": "write",
+     "score": 0.609
+    }
+   ]
+  },
+  "gate": {
+   "pass": 15,
+   "fails": [
+    {
+     "id": "C6",
+     "decision": "disjoint",
+     "score": 0.796,
+     "soft": false
+    },
+    {
+     "id": "C7",
+     "decision": "disjoint",
+     "score": 0.609,
+     "soft": false
+    },
+    {
+     "id": "C17",
+     "decision": "disjoint",
+     "score": 0.828,
+     "soft": false
+    }
+   ]
+  }
  },
  "library": {
   "evidences": 46,
@@ -19,13 +44,13 @@
   "ruleish": 12,
   "hollow": 0,
   "hollow_ratio": 0.0,
-  "updated_at": "2026-12-11T14:49:26.450990+00:00"
+  "updated_at": "2026-12-11T15:49:27.345240+00:00"
  },
  "live": {
   "rules": 43,
   "pairs": 903,
-  "hits": 1,
-  "cross": 1,
-  "rate_pct": 0.11
+  "hits": 0,
+  "cross_blocked": 533,
+  "rate_pct": 0.0
  }
 }

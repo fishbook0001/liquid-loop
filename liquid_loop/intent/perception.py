@@ -83,17 +83,45 @@ class TurnSignals(Signals):
     resolved: tuple = ()
 
 
-def perceive_turn(text: str, ctx=None) -> TurnSignals:
+def perceive_turn(text: str, ctx=None, semantic: bool = False, matcher=None) -> TurnSignals:
     """带上下文的感知。不传 ctx 时与 perceive() 等价，只是多一个空 resolved。
 
     这里刻意不判意图：解指错了只会让后面绑错对象，而解指对不对是能逐条
     复核的（resolved 里有 marker 和 target）。把「指代解错」和「意图判错」
     分开暴露，定位问题时才不用猜。
+
+    semantic=True 时走整轮语义匹配，用 bge 找「这句话在回应哪一轮」。
+    字面路径只能解 identifier 型指代，语义路径处理中文名词短语。两条路
+    并存是因为语义要加载模型，纯规则场景不该为它付这个代价。
     """
     sig = perceive(text)
     base = {f: getattr(sig, f) for f in sig.__dataclass_fields__}
     if ctx is None or not sig.deixis:
         return TurnSignals(**base, resolved=())
+
+    if semantic:
+        from .context import ANAPHOR, resolve_semantic
+
+        lex = tuple(ctx.resolve_all(sig.deixis, text))
+        ana = tuple(m for m in sig.deixis if m in ANAPHOR)
+
+        # 字面已经强解出来的指代不动它。实测语义覆盖会把它弄坏：
+        # 「那 vera 呢」字面解对 vera，语义解成「行完成mcp配置接入客户端」——
+        # 短句之间语义都像，bge 分不出哪一轮才是真正在说的那件事。
+        # 语义只补字面解不出的那部分。
+        weak_ana = tuple(
+            m for m in ana
+            if not any(r["marker"] == m and not r.get("weak") for r in lex)
+        )
+        if weak_ana:
+            sem, _, _ = resolve_semantic(ctx, weak_ana, text, matcher)
+            if sem:
+                kept = tuple(r for r in lex if r["marker"] not in weak_ana)
+                return TurnSignals(**base, resolved=kept + sem)
+
+        # 「继续」不在 ANAPHOR 里，天然落回字面路径——它要的是未完成事项，
+        # 不是语义最像的那一轮。
+        return TurnSignals(**base, resolved=lex)
 
     # 本句自带的实体优先于历史回指：「那 vera 呢」里的 vera 不需要去历史找。
     # 挑哪一个由离指代词的距离决定，不是「最后一个」。

@@ -98,11 +98,11 @@ class Row:
         }
 
 
-def replay(texts: list, inferred: bool) -> list:
+def replay(texts: list, inferred: bool, semantic: bool = False) -> list:
     ctx = Context()
     rows = []
     for i, text in enumerate(texts):
-        r = perceive_turn(text, ctx)
+        r = perceive_turn(text, ctx, semantic=semantic)
         if r.deixis:
             if r.resolved:
                 top = r.resolved[0]
@@ -156,8 +156,10 @@ def main():
     print(f"≤8 字短指令：{sum(1 for t in texts if len(t) <= 8)}")
 
     out = {}
-    for tag, inferred in (("bare", False), ("inferred", True)):
-        rows = replay(texts, inferred)
+    for tag, inferred, semantic in (("bare", False, False),
+                                    ("inferred", True, False),
+                                    ("semantic", False, True)):
+        rows = replay(texts, inferred, semantic)
         s = summarize(rows, len(texts))
         out[tag] = {"summary": s, "rows": [r.as_dict() for r in rows]}
         print(
@@ -166,6 +168,18 @@ def main():
             f"｜短句 {s['short_total']} 解出 {s['short_resolved']} 强 {s['short_strong']}"
             f"｜分布 {s['by_kind']}"
         )
+
+    print("\n--- bare / semantic 短句解指差异 ---")
+    bare = {r["i"]: r for r in out["bare"]["rows"]}
+    for r in out["semantic"]["rows"]:
+        if len(r["text"]) > 10:
+            continue
+        b = bare.get(r["i"])
+        if not b:
+            continue
+        if b["target"] != r["target"] or b["kind"] != r["kind"]:
+            print(f"  {r['text']:<14} 字面[{b['kind']}] {b['target']}")
+            print(f"  {'':<14} 语义[{r['kind']}] {r['target']}")
 
     print("\n--- bare 档：短句解指样本（前 30）---")
     for r in out["bare"]["rows"]:

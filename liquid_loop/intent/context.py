@@ -179,6 +179,86 @@ def entities_of(text: str) -> tuple:
     return tuple(s for s, _ in entity_spans(text))
 
 
+def best_turn(ctx, text: str, matcher=None, limit: int = 6):
+    """用语义找最像的那一轮历史，返回 (turn, score, margin)。
+
+    字面抽实体只能解 identifier 型指代（vera / qwen3.5 / omp），中文名词
+    短语抽不干净——「结晶打测试标签」这种谓词短语会被当成对象。这里换一条
+    路：不判断片段是不是名词，直接找「这句话在回应哪一轮」，再从那一轮取
+    实体。整轮语义比片段可靠，因为 bge 见过完整句子。
+
+    limit 是实测加的：全窗口匹配时，一句「那算了」能找到语义上更像但完全
+    无关的旧轮。短句之间的语义相似度全是噪声，窗口越大噪声越多。
+    """
+    cands = [t for t in ctx.turns if t.text and t.entities][-limit:]
+    if not cands:
+        return None, 0.0, 0.0
+
+    matcher = matcher if matcher is not None else _MATCHER_POOL.get()
+    v = matcher.embed(text)
+    scored = sorted(
+        ((float(v @ matcher.embed(t.text)), t) for t in cands),
+        key=lambda x: -x[0],
+    )
+    top = scored[0]
+    second = scored[1][0] if len(scored) > 1 else 0.0
+    return top[1], top[0], top[0] - second
+
+
+class _MatcherPool:
+    """进程内共享一个 matcher：模型加载一次，后续都命中同一份权重。"""
+
+    _m = None
+
+    def get(self):
+        if self._m is None:
+            from .semantic import SemanticMatcher
+
+            self._m = SemanticMatcher()
+        return self._m
+
+
+_MATCHER_POOL = _MatcherPool()
+
+
+def _strong_target(s: str) -> bool:
+    """标识型目标才算强解指：数字或英文。纯中文片段一律弱。"""
+    return any(c.isdigit() for c in s) or any("a" <= c.lower() <= "z" for c in s)
+
+
+def resolve_semantic(ctx, markers, text: str, matcher=None):
+    """整轮语义解指。返回 (resolved 列表, 最高分, margin)。
+
+    和字面解指的关键区别：目标来自「最像的那一轮」的实体池，而不是本句
+    片段。本句片段只在整轮匹配失败时才回退去用。
+
+    强/弱仍按目标本身的形态判，不按相似度判。相似度高只说明「找对了那一
+    轮」，不说明「从那一轮取出来的片段就是名词」——bge 不理解语法，这一
+    点不能用分数糊过去。
+
+    margin 一起返回，因为相似度接近时不该硬选一个——两个候选都像，说明
+    这句话本身有歧义，硬选等于编。
+    """
+    turn, score, margin = best_turn(ctx, text, matcher)
+    if turn is None or not turn.entities:
+        return (), score, margin
+
+    uniq = [m for m in markers if not any(m != o and m in o for o in markers)]
+    target = turn.entities[0]
+    out = []
+    for m in sorted(uniq):
+        out.append({
+            "marker": m,
+            "kind": "semantic",
+            "target": target,
+            "weak": not _strong_target(target),
+            "score": round(score, 3),
+            "margin": round(margin, 3),
+            "turn": turn.text[:40],
+        })
+    return tuple(out), score, margin
+
+
 def nearest_entity(text: str, marker: str, spans=None) -> str:
     """离 marker 最近的实体：优先取 marker 之后的，其次之前的。
 
