@@ -33,9 +33,10 @@ def test_gate_against_labelled_cases(case):
     entries = {e["key"]: e["content"] for e in case["entries"]}
     want_supersede = case["mode"] == "supersede"
 
-    # bge-small 的能力边界：这三条语义上都是同一条规则的新版本，但字面差异大到
-    # 相似度跌破 0.85。C6/C7 是整套换措辞，C17 是 info→warn 这类枚举值变更——
-    # 都抓不到。放行而不是调低阈值，调低会先把 C4（0.8207）带成误报。
+    # 三条已知边界，都不打算靠调阈值解决：
+    #   C6/C7 是整套换措辞（0.7961 / 0.6086），要让它们过线得把阈降到 0.75 以下，
+    #         那时 C4（同名不同域，0.8207）会先被误判覆写 —— 误删比漏判代价大。
+    #   C17 是 info→warn 这类枚举值变更（0.8275），结构特征里没有这一位。
     KNOWN_MISS = {"C6", "C7", "C17"}
 
     if case["new_key"]:
@@ -104,7 +105,8 @@ def test_string_olds_raises():
 
 
 def test_floor_is_documented_value():
-    # 阈值改动必须同时改注释里的分布依据，这里只是防止静默漂移
+    # 阈值改动必须同时改注释里的分布依据，这里只是防止静默漂移。
+    # 0.85 是按「宁可漏判不可误删」定的；真实库同锚 ≥0.85 为 0 对，不产生误报。
     assert SIM_FLOOR == 0.85
 
 def test_shadow_gate_channel(tmp_path, monkeypatch):
@@ -139,7 +141,7 @@ def test_shadow_default_path_untouched(tmp_path, monkeypatch):
 
     log = tmp_path / "a.jsonl"
     monkeypatch.setenv("LIQUID_INTENT_SHADOW", "1")
-    monkeypatch.delenv("LIQUID_INTENT_GATE", raising=False)
+    monkeypatch.setenv("LIQUID_INTENT_ENGINE", "analyze")
     monkeypatch.setenv("LIQUID_INTENT_SHADOW_LOG", str(log))
 
     r = shadow.observe("p", "召回置信度下限是 0.3", [("e1", "召回置信度下限是 0.3")])

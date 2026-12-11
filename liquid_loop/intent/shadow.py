@@ -34,7 +34,15 @@ def _new_log_id() -> str:
 
 
 def enabled() -> bool:
-    return os.environ.get("LIQUID_INTENT_SHADOW") == "1"
+    """默认开启。
+
+    observe 只追加一行日志，不读改写结果、异常全部吞掉，所以常开的风险面只有一个：
+    每次写入多一次向量编码（单条约 20–50ms）。记忆写入本来就不频繁，这个代价可以接受。
+
+    需要停时显式设 LIQUID_INTENT_SHADOW=0——默认值写成「不等于 0」而不是「等于 1」，
+    是因为后者会让任何一个没继承到环境变量的子进程静默关掉观察，日志就断片了。
+    """
+    return os.environ.get("LIQUID_INTENT_SHADOW", "1") != "0"
 
 
 def observe(anchor_id: str, content: str, olds: list[tuple[str, str]],
@@ -43,15 +51,15 @@ def observe(anchor_id: str, content: str, olds: list[tuple[str, str]],
 
     返回落盘记录；关闭或出错时返回 None。
 
-    判定引擎两套并存，由 LIQUID_INTENT_GATE 选择：
+    判定引擎两套并存，默认走 gate，设 LIQUID_INTENT_ENGINE=analyze 回退：
 
-    - 默认（未设）：走 analyze，decision 三态 supersede / disjoint / insufficient。
-    - 设 1：走 gate，decision 五态，多出 append（增量合并）与 duplicate（重复写入），
-      并把结构差异明细写进 gate_detail。act 仍是二值——只有 supersede 触发覆盖，
-      append/duplicate 都只要求合并或跳过，不覆盖旧版。
+    - gate（默认）：decision 五态 supersede / append / duplicate / disjoint /
+      cross_scope，并把结构差异明细写进 gate_detail。act 仍是二值——只有 supersede
+      触发覆盖，append 与 duplicate 都只要求合并或跳过，不覆盖旧版。
+    - analyze：老的二态 act + 三态 decision，保留用于对照。
 
-    为什么要留开关而不是直接换：老日志已经按三态回填过 outcome，直接换口径会把
-    历史 precision 和新 precision 混在一起算。开关让两套口径各自成段。
+    为什么保留 analyze 而不是删掉：老日志已按三态回填过 outcome，两套口径混着算
+    precision 会把结论搅乱。每条记录都带 engine 字段，统计时按它分组。
     """
     if not enabled() or not olds:
         return None
@@ -65,7 +73,7 @@ def observe(anchor_id: str, content: str, olds: list[tuple[str, str]],
             "outcome": "",
         }
 
-        if os.environ.get("LIQUID_INTENT_GATE") == "1":
+        if os.environ.get("LIQUID_INTENT_ENGINE", "gate") != "analyze":
             from .gate import gate as _gate
 
             g = _gate(content, [c for _, c in olds], anchor=anchor_id)

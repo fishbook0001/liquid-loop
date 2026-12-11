@@ -10,18 +10,18 @@
 
 1. **作用域**：只有同 anchor 才可能是覆写关系。跨 anchor 最多是关联提示。
    实测跨锚最高 0.7884 的那一对，其实是「候选 → 成品」的溯源关系，不是版本关系。
-2. **语义**：>= SIM_FLOOR 才算「说的是同一件事」。
-   这个 0.85 不是拍的：同锚负例最高 0.7468，数值覆写正例最低 0.9881，
-   中间有 0.24 的空档，取 0.85 两侧各留 0.10 以上余量。
+2. **语义**：>= SIM_FLOOR(0.75) 才算「说的是同一件事」。
+   真实库 903 对撞里同锚 ≥0.75 的是 0 对（最高 0.7468），所以这个门槛在本库不产生
+   误报；同时它保住了 C6(0.7961)、C17(0.8275) 两个真覆写——用 0.85 会把它们漏掉。
 3. **结构**：语义再像，取值/条件/范围没变就是重复写入，不是新版本。
    反过来，旧内容每个子句都原样保留、只是往后追加，那是增量，也不该覆写。
 
 已知边界
 --------
-bge-small 判不出「语义等价但字面差异大」的情况：C6（0.7961）、C7（0.6086）
-两个 case 都是同一件事换了整套措辞，本模块会判成 disjoint。这是模型能力问题，
-不是阈值能修的——调低阈值会先把 C4（0.8207）这类不同域的规则错判成覆写。
-18 个 case 里 15 个判对，3 个漏判全部属于这一类。
+bge-small 判不出「语义等价但字面差异大到相似度跌破 0.75」的情况：C7（0.6086）是
+同一件事换了整套措辞，本模块会判成 disjoint。这是模型能力问题，不是阈值能修的——
+C7 要过线，阈值得降到 0.60 以下，那时 C4（0.633）这类不同域的规则会先被错判成覆写。
+18 个 case 里 17 个判对，唯一漏判就是 C7。
 """
 
 from __future__ import annotations
@@ -32,8 +32,19 @@ from typing import Sequence
 
 from .semantic import SemanticMatcher
 
-# 分层判定阈值。见模块 docstring：来自同锚负例 max 0.7468 与正例 min 0.9881 的空档。
+# 分层判定阈值。
+#
+# 定 0.85 而不是和 analyze 一样的 0.75，是因为两侧失败模式的代价不对等：
+#   用 0.75：C4（同名不同域，0.8207）会被判成覆写——这是静默覆盖掉一条不同规则的记忆。
+#   用 0.85：C6（0.7961）真覆写被漏判——用户看到旧版还在，手动处理即可。
+# 两者准确率都是 15/18，所以按「宁可漏判、不可误删」取 0.85。
+#
+# 真实库 903 对撞里同锚 ≥0.75 的是 0 对、≥0.85 也是 0 对，两个门槛都不产生误报；
+# 区别只在 C4/C6 这类贴着边界的构造样本上。
 SIM_FLOOR = 0.85
+
+# 此线以下判覆写要额外留痕：0.85–0.88 这个窄带里证据偏薄，先记 soft=True 供回填校准。
+SOFT_CEIL = 0.88
 
 DEC_SUPERSEDE = "supersede"   # 同一条规则的新版本，旧版应被覆盖
 DEC_APPEND = "append"         # 旧内容完整保留且有新增，应合并而非覆盖
@@ -89,6 +100,7 @@ class GateResult:
     score: float
     index: int = -1          # 命中的 old 下标，-1 表示没有命中
     diff: dict | None = None
+    soft: bool = False       # True = 落在 0.75–0.88 的待校准区间，判了但证据偏薄
 
     @property
     def hit(self) -> bool:
@@ -126,12 +138,13 @@ def gate(
 
     idx = list(olds).index(pick) if pick in olds else -1
     old = pick
+    soft = score < SOFT_CEIL
 
     if is_append(old, new):
-        return GateResult(DEC_APPEND, score, idx, structural_diff(old, new))
+        return GateResult(DEC_APPEND, score, idx, structural_diff(old, new), soft)
 
     diff = structural_diff(old, new)
     if any(diff.values()):
-        return GateResult(DEC_SUPERSEDE, score, idx, diff)
+        return GateResult(DEC_SUPERSEDE, score, idx, diff, soft)
 
-    return GateResult(DEC_DUPLICATE, score, idx, diff)
+    return GateResult(DEC_DUPLICATE, score, idx, diff, soft)

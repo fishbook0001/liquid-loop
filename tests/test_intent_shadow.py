@@ -21,7 +21,8 @@ def log(tmp_path, monkeypatch):
 
 def test_disabled_writes_nothing(tmp_path, monkeypatch):
     p = tmp_path / "off.jsonl"
-    monkeypatch.delenv("LIQUID_INTENT_SHADOW", raising=False)
+    # 默认是开启的（见 shadow.enabled），要关必须显式设 0
+    monkeypatch.setenv("LIQUID_INTENT_SHADOW", "0")
     monkeypatch.setenv("LIQUID_INTENT_SHADOW_LOG", str(p))
     assert shadow.observe("a", NEW, [("e1", OLD)]) is None
     assert not p.exists()
@@ -40,12 +41,13 @@ def test_observe_no_olds(log):
 
 def test_observe_swallows_error(log, monkeypatch):
     """模型不可用时也不能抛，真实写入必须照常进行。"""
-    import liquid_loop.intent.analysis as an
+    import liquid_loop.intent.gate as gt
 
     def boom(*a, **k):
         raise RuntimeError("model down")
 
-    monkeypatch.setattr(an, "analyze", boom)
+    # 默认走 gate，所以要打穿 gate 这条路径
+    monkeypatch.setattr(gt, "gate", boom)
     assert shadow.observe("a", NEW, [("e1", OLD)]) is None
 
 
