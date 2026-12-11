@@ -1,0 +1,187 @@
+{
+  "schema": "liquidloop.recall_latency.v1",
+  "ts": "2026-12-11T13:34:44+08:00",
+  "script": "examples/benchmarks/run_recall_latency.py",
+  "python": "3.14.5",
+  "host": "feixubukedeMac-mini-3.local",
+  "mem_dir": "/Volumes/Fishbook/液环/liquidloop-memory",
+  "state_source": "/Users/feixubuke/.liquidloop/memory/.liquid/state.json",
+  "state_sha256": "bb25183fa4a221ac759698709a3e1284ca07296cccdb88600ace9f4a2d39bf8a",
+  "state_stats": {
+    "evidences": 45,
+    "memories": 4,
+    "agents": [
+      "doubao",
+      "marvis",
+      "xiaobai"
+    ]
+  },
+  "params": {
+    "n": 20,
+    "top_k": 5,
+    "queries": 12,
+    "query_chars": 60,
+    "plist_env": true
+  },
+  "env": {
+    "LIQUID_SEMANTIC_GATE": null,
+    "LIQUID_COLLAPSE_GATE": null,
+    "LIQUID_PHEROMONE_RERANK": "1",
+    "LIQUID_LEXICAL_RERANK": "1",
+    "LIQUID_CONSENSUS_ENFORCE": "1"
+  },
+  "code": {
+    "ll_recall.py": {
+      "sha256": "75396f7982e1eb7a06b878e4348bed74a787323d8810ffb83066c12ca5a67a2e",
+      "bytes": 37802
+    },
+    "ll_pheromone_ext.py": {
+      "sha256": "296a80b149b94cb59a002092ed5651b6dd90ffa7b91eca082dc77925727c1022",
+      "bytes": 6259
+    },
+    "ll_governance.py": {
+      "sha256": "2bbc3fe548667c58cfab69e400e0d6b6316ef2decd82f94efcb3e53596dbf9b0",
+      "bytes": 25535
+    },
+    "ll_remember_core.py": {
+      "sha256": "c8e634182fb3245399b0e70767831d3be6866ffc1681e32e9d1862d0929273e5",
+      "bytes": 33489
+    }
+  },
+  "repo_memory": {
+    "path": "/Volumes/Fishbook/液环/liquidloop-memory",
+    "head": "103db5b",
+    "dirty": true,
+    "committed": false,
+    "dirty_files": [
+      "Marvis\\345\\206\\205\\345\\214\\226\\350\\247\\204\\345\\210\\231_v5_\\350\\207\\252\\345\\212\\250\\350\\222\\270\\351\\246\\217\\345\\200\\231\\351\\200\\211.md\"",
+      "README.md",
+      "dream_runner.py",
+      "ll_governance.py",
+      "ll_pheromone_ext.py",
+      "ll_recall.py",
+      "ll_remember_core.py",
+      "ll_server_tools.py",
+      "ll_working_memory.py",
+      "memevo_anchors/archive/.capacity_watch.jsonl",
+      "memevo_anchors/archive/.governance_history.jsonl",
+      "memevo_anchors/memory_index.md"
+    ]
+  },
+  "repo_liquid_loop": {
+    "path": "/Volumes/Fishbook/液环/liquidloop-core",
+    "head": "ab837b4",
+    "dirty": true,
+    "committed": false,
+    "dirty_files": [
+      "iquid_loop/context_compress.py",
+      "liquid_loop/structured_memory.py",
+      "tests/test_context_compress.py",
+      "tests/test_junshi_1205_landing.py",
+      "\"\\346\\266\\262\\347\\216\\257\\346\\212\\200\\346\\234\\257\\345\\255\\227\\345\\205\\270\\344\\270\\216\\347\\273\\264\\346\\212\\244\\350\\247\\204\\350\\214\\203.md\"",
+      "examples/benchmarks/run_recall_latency.py",
+      "reports/"
+    ]
+  },
+  "queries": [
+    {
+      "evidence_id": "17e25a726911",
+      "owner": "doubao",
+      "query": "[蒸馏 q_20261211_d930_hermes_agent_v1_olympus · 源军师调研 d930 · G",
+      "probe": "[蒸馏 q_20261211_d930_herm"
+    },
+    {
+      "evidence_id": "1abdaf872914",
+      "owner": "marvis",
+      "query": "[MemEvo规则·Marvis自主决策协议_R18] Marvis 自主决策协议（R18） | > 为什么：训练自主性",
+      "probe": "[MemEvo规则·Marvis自主决策协议_R"
+    },
+    {
+      "evidence_id": "2ae34c4b4615",
+      "owner": "marvis",
+      "query": "[MemEvo规则·Marvis评测基准纪律_R23] 生效说明 | - 每次进行记忆/技能/蒸馏效果评估时启用；引用外",
+      "probe": "[MemEvo规则·Marvis评测基准纪律_R"
+    },
+    {
+      "evidence_id": "48193b141887",
+      "owner": "doubao",
+      "query": "[蒸馏 q_20261210_1414_Ekko_Studio_Skill_留存复用 · 源军师速记(quick) ht",
+      "probe": "[蒸馏 q_20261210_1414_Ekko"
+    },
+    {
+      "evidence_id": "5d70c3a1be4a",
+      "owner": "marvis",
+      "query": "[MemEvo规则·MemEvo指标-体感对照台账] MemEvo 指标-体感对照台账 | > 来源：v15 §3 观测",
+      "probe": "[MemEvo规则·MemEvo指标-体感对照台"
+    },
+    {
+      "evidence_id": "7893b7ba7077",
+      "owner": "marvis",
+      "query": "[MemEvo规则·Marvis复杂任务执行协议_R21] 生效说明 | - 每次复杂任务执行时启用本协议；简单任务（≤",
+      "probe": "[MemEvo规则·Marvis复杂任务执行协议"
+    },
+    {
+      "evidence_id": "9782410893fc",
+      "owner": "xiaobai",
+      "query": "[蒸馏 junshi_xiaobai_20261209_01_candidate02 · 源军师调研 junshi_xi",
+      "probe": "[蒸馏 junshi_xiaobai_20261"
+    },
+    {
+      "evidence_id": "b7bafc87f136",
+      "owner": "doubao",
+      "query": "[蒸馏 junshi_doubao_20261208_01 · 源军师调研 junshi_doubao_20261208",
+      "probe": "[蒸馏 junshi_doubao_202612"
+    },
+    {
+      "evidence_id": "cd4942d5edf5",
+      "owner": "doubao",
+      "query": "[蒸馏 delusional_extreme_target_prompt · 源军师调研 d913 · X @potet",
+      "probe": "[蒸馏 delusional_extreme_t"
+    },
+    {
+      "evidence_id": "d5126df6b426",
+      "owner": "doubao",
+      "query": "[蒸馏 q_20261211_d933_memeevolve_meta_evolution_memory · 源军师调研",
+      "probe": "[蒸馏 q_20261211_d933_meme"
+    },
+    {
+      "evidence_id": "e1d18f6934f6",
+      "owner": "doubao",
+      "query": "[蒸馏 q_20261211_0008_in_your_own_words_Skill · 源军师速记(quick) h",
+      "probe": "[蒸馏 q_20261211_0008_in_y"
+    },
+    {
+      "evidence_id": "eeb5eae27ebb",
+      "owner": "marvis",
+      "query": "[MemEvo规则·MarvisNotice分级工作流_R17] Marvis Notice 分级工作流（R17） | ",
+      "probe": "[MemEvo规则·MarvisNotice分级"
+    }
+  ],
+  "paths": {
+    "anon": {
+      "agent_id": "",
+      "runs": 240,
+      "errors": 0,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "max_ms": 0.01,
+      "mean_ms": 0.0,
+      "results_avg": 0.0,
+      "results_zero_rate": 1.0,
+      "top1_self": 0.0,
+      "note": "agent_id='' 只可见 consensus 结晶（ll_recall.py:238 隔离私有证据）；当前 4 条结晶全为 private → 返回恒 0 条属结构性，不是回归"
+    },
+    "marvis": {
+      "agent_id": "marvis",
+      "runs": 240,
+      "errors": 0,
+      "p50_ms": 226.69,
+      "p95_ms": 251.87,
+      "max_ms": 328.79,
+      "mean_ms": 231.75,
+      "results_avg": 6.0,
+      "results_zero_rate": 0.0,
+      "top1_self": 0.75
+    }
+  }
+}
