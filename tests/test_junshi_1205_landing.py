@@ -8,8 +8,8 @@ from liquid_loop.structured_memory import StructuredMemory
 BASE = 1_760_000_000
 
 
-def _ev(id_, ts, facts, inter=None, anchors=None):
-    return {"id": id_, "ts": BASE + ts, "source": "s",
+def _ev(id_, ts, facts, inter=None, anchors=None, conflict=False):
+    return {"id": id_, "ts": BASE + ts, "source": "s", "conflict": conflict,
             "facts": [{"kind": "event", "text": t, "entities": e} for t, e in facts],
             "interactions": inter or [], "anchors": anchors or []}
 
@@ -49,6 +49,18 @@ def test_consolidate_builds_cross_event_summary(tmp_path):
     assert set(s["members"]) == {"e1", "e2"}
     assert "预算 30 万" in s["narrative"] and "预算砍到 20 万" in s["narrative"]
     assert s["span"]["start"].endswith("Z")
+
+
+def test_summary_retains_both_sources_and_conflict_flag(tmp_path):
+    m = StructuredMemory(tmp_path / "m.json", window_seconds=3600, min_shared=1)
+    m.add_event(_ev("e1", 0, [("预算 30 万", ["预算"])]))
+    m.add_event(_ev("e2", 600, [("预算砍到 20 万", ["预算"])], conflict=True))
+    out = m.consolidate(now=BASE + 7200)
+    s = out["summaries"][0]
+    records = {r["event"]: r["text"] for r in s["fact_records"]}
+    assert records["e1"] == "预算 30 万"
+    assert records["e2"] == "预算砍到 20 万"
+    assert s["unresolved"] is True
 
 
 def test_false_relation_suppressed_when_anchors_thin(tmp_path):

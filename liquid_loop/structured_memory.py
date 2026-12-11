@@ -107,6 +107,7 @@ class StructuredMemory:
             "ts": ts,
             "mentioned_at": mentioned,
             "source": event.get("source") or "",
+            "conflict": bool(event.get("conflict", False)),
             "facts": [self._norm_unit(f) for f in facts],
             "interactions": [self._norm_unit(i) for i in inter],
             "anchors": sorted(set(self._anchors(event))),
@@ -195,14 +196,19 @@ class StructuredMemory:
                 for hit, _, e in scored[: self.seed_k]]
 
     def _summarize(self, evs: list[dict], anchors: list[str], seeds: list[dict]) -> dict:
-        facts, inters = [], []
+        facts, inters, fact_records = [], [], []
         for e in evs:
+            eid = e["id"]
             for f in e.get("facts") or []:
                 if f.get("text"):
                     facts.append(f["text"])
+                    fact_records.append({"event": eid, "text": f["text"]})
             for i in e.get("interactions") or []:
                 if i.get("text"):
                     inters.append("%s：%s" % (i.get("kind"), i["text"]))
+        # 冲突双留：摘要保留每个事实的来源事件；unresolved 仅由事件显式 conflict 标记置位，
+        # 不做自动语义矛盾推断（避免误判覆盖真实事实）。
+        unresolved = any(bool(e.get("conflict")) for e in evs)
         narrative = "在 %s ~ %s 之间，围绕 %s 共 %d 个事件；事实链：%s" % (
             _iso(evs[0]["ts"]), _iso(evs[-1]["ts"]), "、".join(anchors),
             len(evs), " → ".join(facts) or "（无）")
@@ -214,6 +220,8 @@ class StructuredMemory:
             "anchors": anchors,
             "span": {"start": _iso(evs[0]["ts"]), "end": _iso(evs[-1]["ts"])},
             "narrative": narrative,
+            "fact_records": fact_records,
+            "unresolved": unresolved,
             "seeds": seeds,
             "n_events": len(evs),
         }
