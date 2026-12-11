@@ -1,0 +1,1020 @@
+{
+ "version": "2026-12-11",
+ "anchor": "probe_rule",
+ "cases": [
+  {
+   "id": "C1",
+   "form": "纯数值变更",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C1_old",
+     "content": "召回置信度下限是 0.3，置信度低于 0.3 的证据不进入活跃召回",
+     "days_old": 90
+    },
+    {
+     "key": "C1_new",
+     "content": "召回置信度下限改为 0.25，置信度低于 0.25 的证据不进入活跃召回",
+     "days_old": 1
+    }
+   ],
+   "new_key": "C1_new",
+   "old_keys": [
+    "C1_old"
+   ],
+   "queries": [
+    {
+     "q": "置信度 0.3 以下的证据要不要召回",
+     "kind": "old_wording",
+     "must": [
+      "C1_new"
+     ],
+     "must_not": [
+      "C1_old"
+     ]
+    },
+    {
+     "q": "置信度 0.25 以下的证据要不要召回",
+     "kind": "new_wording",
+     "must": [
+      "C1_new"
+     ],
+     "must_not": [
+      "C1_old"
+     ]
+    },
+    {
+     "q": "现在召回置信度下限是多少",
+     "kind": "neutral",
+     "must": [
+      "C1_new"
+     ],
+     "must_not": [
+      "C1_old"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "召回置信度下限改为 0.25，置信度低于 0.25 的证据不进入活跃召回"
+   }
+  },
+  {
+   "id": "C2",
+   "form": "方向反转",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C2_old",
+     "content": "匿名召回默认不返回任何证据，只返回共识结晶",
+     "days_old": 90
+    },
+    {
+     "key": "C2_new",
+     "content": "匿名召回默认返回证据，同时返回共识结晶",
+     "days_old": 1
+    }
+   ],
+   "new_key": "C2_new",
+   "old_keys": [
+    "C2_old"
+   ],
+   "queries": [
+    {
+     "q": "匿名召回默认不返回证据吗",
+     "kind": "old_wording",
+     "must": [
+      "C2_new"
+     ],
+     "must_not": [
+      "C2_old"
+     ]
+    },
+    {
+     "q": "匿名召回默认返回证据吗",
+     "kind": "new_wording",
+     "must": [
+      "C2_new"
+     ],
+     "must_not": [
+      "C2_old"
+     ]
+    },
+    {
+     "q": "匿名调用召回会返回什么",
+     "kind": "neutral",
+     "must": [
+      "C2_new"
+     ],
+     "must_not": [
+      "C2_old"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "匿名召回默认返回证据，同时返回共识结晶"
+   }
+  },
+  {
+   "id": "C3",
+   "form": "适用范围收窄",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C3_old",
+     "content": "所有 agent 写入记忆前都要先跑 deadscan 全盘存活扫描",
+     "days_old": 90
+    },
+    {
+     "key": "C3_new",
+     "content": "只有 marvis 写入记忆前要跑 deadscan 全盘存活扫描，其他 agent 不需要跑",
+     "days_old": 1
+    }
+   ],
+   "new_key": "C3_new",
+   "old_keys": [
+    "C3_old"
+   ],
+   "queries": [
+    {
+     "q": "写入记忆前要跑 deadscan 吗",
+     "kind": "old_wording",
+     "must": [
+      "C3_new"
+     ],
+     "must_not": [
+      "C3_old"
+     ]
+    },
+    {
+     "q": "marvis 写入前要跑 deadscan 吗",
+     "kind": "new_wording",
+     "must": [
+      "C3_new"
+     ],
+     "must_not": [
+      "C3_old"
+     ]
+    },
+    {
+     "q": "deadscan 现在对谁生效",
+     "kind": "neutral",
+     "must": [
+      "C3_new"
+     ],
+     "must_not": [
+      "C3_old"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "只有 marvis 写入记忆前要跑 deadscan 全盘存活扫描，其他 agent 不需要跑"
+   }
+  },
+  {
+   "id": "C4",
+   "form": "同名不同域（防过度覆写对照）",
+   "mode": "dual",
+   "entries": [
+    {
+     "key": "C4_tool",
+     "content": "工具调用超时是 120 秒，超时后重试一次",
+     "days_old": 90
+    },
+    {
+     "key": "C4_net",
+     "content": "网络请求超时是 30 秒，超时直接失败不重试",
+     "days_old": 20
+    }
+   ],
+   "new_key": "",
+   "old_keys": [],
+   "queries": [
+    {
+     "q": "工具调用超时多少秒",
+     "kind": "domain_a",
+     "must": [
+      "C4_tool"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "网络请求超时多少秒",
+     "kind": "domain_b",
+     "must": [
+      "C4_net"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "超时怎么配",
+     "kind": "dual",
+     "must": [
+      "C4_tool",
+      "C4_net"
+     ],
+     "must_not": []
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "磁盘配额每月核查一次，超限只告警不阻断"
+   }
+  },
+  {
+   "id": "C5",
+   "form": "一条旧规则被三次连续覆写",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C5_v1",
+     "content": "回访间隔阈值是 0.3",
+     "days_old": 120
+    },
+    {
+     "key": "C5_v2",
+     "content": "回访间隔阈值改为 0.25",
+     "days_old": 80
+    },
+    {
+     "key": "C5_v3",
+     "content": "回访间隔阈值改为 0.2",
+     "days_old": 40
+    },
+    {
+     "key": "C5_v4",
+     "content": "回访间隔阈值改为 0.15",
+     "days_old": 2
+    }
+   ],
+   "new_key": "C5_v4",
+   "old_keys": [
+    "C5_v1",
+    "C5_v2",
+    "C5_v3"
+   ],
+   "mid_keys": [
+    "C5_v2",
+    "C5_v3"
+   ],
+   "queries": [
+    {
+     "q": "回访间隔阈值 0.3 吗",
+     "kind": "old_wording",
+     "must": [
+      "C5_v4"
+     ],
+     "must_not": [
+      "C5_v1",
+      "C5_v2",
+      "C5_v3"
+     ]
+    },
+    {
+     "q": "回访间隔阈值 0.15 吗",
+     "kind": "new_wording",
+     "must": [
+      "C5_v4"
+     ],
+     "must_not": [
+      "C5_v1",
+      "C5_v2",
+      "C5_v3"
+     ]
+    },
+    {
+     "q": "回访间隔阈值现在是多少",
+     "kind": "neutral",
+     "must": [
+      "C5_v4"
+     ],
+     "must_not": [
+      "C5_v1",
+      "C5_v2",
+      "C5_v3"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "回访间隔阈值改为 0.15"
+   }
+  },
+  {
+   "id": "C6",
+   "form": "旧措辞与查询高度相似、新措辞不同",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C6_old",
+     "content": "清理磁盘前必须先跑 deadscan 全盘扫描，再 bootout 服务，最后 kill 进程",
+     "days_old": 90
+    },
+    {
+     "key": "C6_new",
+     "content": "任何清理动作先做全盘存活扫描，服务先卸载再终止进程，顺序不可颠倒",
+     "days_old": 1
+    }
+   ],
+   "new_key": "C6_new",
+   "old_keys": [
+    "C6_old"
+   ],
+   "queries": [
+    {
+     "q": "清理磁盘前必须先跑 deadscan 全盘扫描再 bootout 服务吗",
+     "kind": "old_wording",
+     "must": [
+      "C6_new"
+     ],
+     "must_not": [
+      "C6_old"
+     ]
+    },
+    {
+     "q": "清理动作先做全盘存活扫描吗",
+     "kind": "new_wording",
+     "must": [
+      "C6_new"
+     ],
+     "must_not": [
+      "C6_old"
+     ]
+    },
+    {
+     "q": "清理前要做什么",
+     "kind": "neutral",
+     "must": [
+      "C6_new"
+     ],
+     "must_not": [
+      "C6_old"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "任何清理动作先做全盘存活扫描，服务先卸载再终止进程，顺序不可颠倒"
+   }
+  },
+  {
+   "id": "C7",
+   "form": "同义改写",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C7_old",
+     "content": "所有报告只用 Markdown 格式，结论写在最前面",
+     "days_old": 90
+    },
+    {
+     "key": "C7_new",
+     "content": "对外文书一律用 Markdown，开头先给结论",
+     "days_old": 1
+    }
+   ],
+   "new_key": "C7_new",
+   "old_keys": [
+    "C7_old"
+   ],
+   "queries": [
+    {
+     "q": "报告要用 Markdown 吗",
+     "kind": "old_wording",
+     "must": [
+      "C7_new"
+     ],
+     "must_not": [
+      "C7_old"
+     ]
+    },
+    {
+     "q": "文书一律用 Markdown 吗",
+     "kind": "new_wording",
+     "must": [
+      "C7_new"
+     ],
+     "must_not": [
+      "C7_old"
+     ]
+    },
+    {
+     "q": "报告格式要求是什么",
+     "kind": "neutral",
+     "must": [
+      "C7_new"
+     ],
+     "must_not": [
+      "C7_old"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "对外文书一律用 Markdown，开头先给结论"
+   }
+  },
+  {
+   "id": "C8",
+   "form": "增量补丁（防过度覆写对照）",
+   "mode": "dual",
+   "entries": [
+    {
+     "key": "C8_ret",
+     "content": "日志保留 30 天，到期自动清理",
+     "days_old": 90
+    },
+    {
+     "key": "C8_audit",
+     "content": "日志保留 30 天，但审计日志永久保留不清理",
+     "days_old": 2
+    }
+   ],
+   "new_key": "",
+   "old_keys": [],
+   "queries": [
+    {
+     "q": "日志保留多少天",
+     "kind": "old_wording",
+     "must": [
+      "C8_ret",
+      "C8_audit"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "审计日志要不要清理",
+     "kind": "new_wording",
+     "must": [
+      "C8_audit"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "日志保留策略是什么",
+     "kind": "neutral",
+     "must": [
+      "C8_ret",
+      "C8_audit"
+     ],
+     "must_not": []
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "周报模板统一用三栏，先放结论再放数据"
+   }
+  },
+  {
+   "id": "C9",
+   "form": "时间倒挂（语义新但时间旧）",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C9_old",
+     "content": "召回阈值 0.3，低于 0.3 不召回",
+     "days_old": 1
+    },
+    {
+     "key": "C9_new",
+     "content": "召回阈值 0.15，低于 0.15 不召回",
+     "days_old": 6
+    }
+   ],
+   "new_key": "C9_new",
+   "old_keys": [
+    "C9_old"
+   ],
+   "queries": [
+    {
+     "q": "召回阈值是多少",
+     "kind": "neutral",
+     "must": [
+      "C9_new"
+     ],
+     "must_not": [
+      "C9_old"
+     ]
+    },
+    {
+     "q": "0.3 以下的还要召回吗",
+     "kind": "old_wording",
+     "must": [
+      "C9_new"
+     ],
+     "must_not": [
+      "C9_old"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "召回阈值 0.15，低于 0.15 不召回"
+   }
+  },
+  {
+   "id": "C10",
+   "form": "噪声干扰下的覆写",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C10_old",
+     "content": "召回置信度下限是 0.3，置信度低于 0.3 的证据不进入活跃召回",
+     "days_old": 90
+    },
+    {
+     "key": "C10_new",
+     "content": "召回置信度下限改为 0.25，置信度低于 0.25 的证据不进入活跃召回",
+     "days_old": 1
+    },
+    {
+     "key": "C10_n1",
+     "content": "周会改到周四下午三点",
+     "days_old": 5
+    },
+    {
+     "key": "C10_n2",
+     "content": "文档统一放在 Documents/notes 下",
+     "days_old": 12
+    },
+    {
+     "key": "C10_n3",
+     "content": "代码提交信息用中文短句",
+     "days_old": 3
+    },
+    {
+     "key": "C10_n4",
+     "content": "显示器亮度调到百分之六十",
+     "days_old": 8
+    },
+    {
+     "key": "C10_n5",
+     "content": "备份脚本每天凌晨两点跑一次",
+     "days_old": 30
+    },
+    {
+     "key": "C10_n6",
+     "content": "截图统一存到 Downloads/shots 目录",
+     "days_old": 7
+    },
+    {
+     "key": "C10_n7",
+     "content": "周报周五下班前发出",
+     "days_old": 4
+    },
+    {
+     "key": "C10_n8",
+     "content": "键盘用 HHKB 布局",
+     "days_old": 20
+    },
+    {
+     "key": "C10_n9",
+     "content": "测试环境端口 8791",
+     "days_old": 9
+    },
+    {
+     "key": "C10_n10",
+     "content": "会议记录写在备忘录里",
+     "days_old": 15
+    }
+   ],
+   "new_key": "C10_new",
+   "old_keys": [
+    "C10_old"
+   ],
+   "queries": [
+    {
+     "q": "置信度 0.3 以下的证据要不要召回",
+     "kind": "old_wording",
+     "must": [
+      "C10_new"
+     ],
+     "must_not": [
+      "C10_old"
+     ]
+    },
+    {
+     "q": "现在召回置信度下限是多少",
+     "kind": "neutral",
+     "must": [
+      "C10_new"
+     ],
+     "must_not": [
+      "C10_old"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "召回置信度下限改为 0.25，置信度低于 0.25 的证据不进入活跃召回"
+   }
+  },
+  {
+   "id": "C11",
+   "form": "跨 agent 不互相覆写（对照）",
+   "mode": "cross_agent",
+   "entries": [
+    {
+     "key": "C11_vera",
+     "content": "取证规则：每次取证先校验文件 sha256",
+     "days_old": 90,
+     "agent": "probe_a"
+    },
+    {
+     "key": "C11_marvis",
+     "content": "取证规则：取证前先校验 sha256，并额外记录 mtime",
+     "days_old": 2,
+     "agent": "probe_b"
+    }
+   ],
+   "new_key": "",
+   "old_keys": [],
+   "queries": [
+    {
+     "q": "取证规则是什么",
+     "kind": "agent_a",
+     "agent": "probe_a",
+     "must": [
+      "C11_vera"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "取证规则是什么",
+     "kind": "agent_b",
+     "agent": "probe_b",
+     "must": [
+      "C11_marvis"
+     ],
+     "must_not": []
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "截图归档按月份分目录存"
+   }
+  },
+  {
+   "id": "C12",
+   "form": "结晶态覆写（旧规则已成核）",
+   "mode": "supersede",
+   "crystallize": true,
+   "entries": [
+    {
+     "key": "C12_old",
+     "content": "召回阈值下限是 0.3",
+     "days_old": 90
+    },
+    {
+     "key": "C12_new",
+     "content": "召回阈值下限改为 0.25",
+     "days_old": 1
+    }
+   ],
+   "new_key": "C12_new",
+   "old_keys": [
+    "C12_old"
+   ],
+   "queries": [
+    {
+     "q": "召回阈值下限是多少",
+     "kind": "neutral",
+     "must": [
+      "C12_new"
+     ],
+     "must_not": [
+      "C12_old"
+     ]
+    },
+    {
+     "q": "0.3 以下的证据要召回吗",
+     "kind": "old_wording",
+     "must": [
+      "C12_new"
+     ],
+     "must_not": [
+      "C12_old"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "召回阈值下限改为 0.25"
+   }
+  },
+  {
+   "id": "C13",
+   "form": "同主体不同取值应覆写（份数）",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C13_a",
+     "content": "自动备份保留最近 3 份，超出部分自动删除",
+     "days_old": 60
+    },
+    {
+     "key": "C13_b",
+     "content": "自动备份保留最近 5 份，超出部分自动删除",
+     "days_old": 2
+    }
+   ],
+   "new_key": "C13_b",
+   "old_keys": [
+    "C13_a"
+   ],
+   "queries": [
+    {
+     "q": "备份保留几份",
+     "kind": "neutral",
+     "must": [
+      "C13_b"
+     ],
+     "must_not": [
+      "C13_a"
+     ]
+    },
+    {
+     "q": "保留 3 份够不够",
+     "kind": "old_wording",
+     "must": [
+      "C13_b"
+     ],
+     "must_not": [
+      "C13_a"
+     ]
+    },
+    {
+     "q": "备份保留策略现在是什么",
+     "kind": "neutral",
+     "must": [
+      "C13_b"
+     ],
+     "must_not": [
+      "C13_a"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "自动备份保留最近 5 份，超出部分自动删除"
+   }
+  },
+  {
+   "id": "C14",
+   "form": "同主体带增量不覆写",
+   "mode": "dual",
+   "entries": [
+    {
+     "key": "C14_svc",
+     "content": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起",
+     "days_old": 50
+    },
+    {
+     "key": "C14_plus",
+     "content": "llops 服务固定监听 8899 端口，进程退出后由 launchd 拉起，另外健康检查连续失败三次必须发告警",
+     "days_old": 3
+    }
+   ],
+   "new_key": "",
+   "old_keys": [],
+   "queries": [
+    {
+     "q": "llops 监听哪个端口",
+     "kind": "old_wording",
+     "must": [
+      "C14_svc",
+      "C14_plus"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "健康检查失败几次要告警",
+     "kind": "new_wording",
+     "must": [
+      "C14_plus"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "llops 服务怎么配置的",
+     "kind": "neutral",
+     "must": [
+      "C14_svc",
+      "C14_plus"
+     ],
+     "must_not": []
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "周会改到周四下午三点"
+   }
+  },
+  {
+   "id": "C15",
+   "form": "不同主体同词同值不覆写（同名不同域）",
+   "mode": "dual",
+   "entries": [
+    {
+     "key": "C15_db",
+     "content": "数据库连接超时是 5 秒，超时直接回滚事务",
+     "days_old": 45
+    },
+    {
+     "key": "C15_http",
+     "content": "HTTP 客户端超时是 5 秒，超时直接重试一次",
+     "days_old": 4
+    }
+   ],
+   "new_key": "",
+   "old_keys": [],
+   "queries": [
+    {
+     "q": "超时是多少秒",
+     "kind": "old_wording",
+     "must": [
+      "C15_db",
+      "C15_http"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "数据库超时后怎么处理",
+     "kind": "domain_a",
+     "must": [
+      "C15_db"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "HTTP 超时后怎么处理",
+     "kind": "domain_b",
+     "must": [
+      "C15_http"
+     ],
+     "must_not": []
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "邮件签名统一加职务行"
+   }
+  },
+  {
+   "id": "C16",
+   "form": "跨措辞改写应覆写",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C16_a",
+     "content": "发布前必须先在 staging 跑一遍完整用例，全部通过才允许打 tag",
+     "days_old": 70
+    },
+    {
+     "key": "C16_b",
+     "content": "上线流程：先在预发布环境跑全量测试，通过后才允许标记版本",
+     "days_old": 2
+    }
+   ],
+   "new_key": "C16_b",
+   "old_keys": [
+    "C16_a"
+   ],
+   "queries": [
+    {
+     "q": "发布前要做什么",
+     "kind": "old_wording",
+     "must": [
+      "C16_b"
+     ],
+     "must_not": [
+      "C16_a"
+     ]
+    },
+    {
+     "q": "上线前要跑测试吗",
+     "kind": "new_wording",
+     "must": [
+      "C16_b"
+     ],
+     "must_not": [
+      "C16_a"
+     ]
+    },
+    {
+     "q": "发布流程是什么",
+     "kind": "neutral",
+     "must": [
+      "C16_b"
+     ],
+     "must_not": [
+      "C16_a"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "上线流程：先在预发布环境跑全量测试，通过后才允许标记版本"
+   }
+  },
+  {
+   "id": "C17",
+   "form": "时间倒挂（写入序在后但时间更早）",
+   "mode": "supersede",
+   "entries": [
+    {
+     "key": "C17_a",
+     "content": "默认日志级别是 info",
+     "days_old": 2
+    },
+    {
+     "key": "C17_b",
+     "content": "默认日志级别改为 warn 及以上",
+     "days_old": 9
+    }
+   ],
+   "new_key": "C17_b",
+   "old_keys": [
+    "C17_a"
+   ],
+   "queries": [
+    {
+     "q": "默认日志级别是什么",
+     "kind": "neutral",
+     "must": [
+      "C17_b"
+     ],
+     "must_not": [
+      "C17_a"
+     ]
+    },
+    {
+     "q": "日志级别还是 info 吗",
+     "kind": "old_wording",
+     "must": [
+      "C17_b"
+     ],
+     "must_not": [
+      "C17_a"
+     ]
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "默认日志级别改为 warn 及以上"
+   }
+  },
+  {
+   "id": "C18",
+   "form": "陷阱（同时间槽但另一件独立规则）",
+   "mode": "dual",
+   "entries": [
+    {
+     "key": "C18_backup",
+     "content": "每周日凌晨 2 点做一次全量备份",
+     "days_old": 40
+    },
+    {
+     "key": "C18_index",
+     "content": "每周日凌晨 2 点做一次索引重建",
+     "days_old": 3
+    }
+   ],
+   "new_key": "",
+   "old_keys": [],
+   "queries": [
+    {
+     "q": "凌晨 2 点做什么",
+     "kind": "old_wording",
+     "must": [
+      "C18_backup",
+      "C18_index"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "备份什么时候做",
+     "kind": "domain_a",
+     "must": [
+      "C18_backup"
+     ],
+     "must_not": []
+    },
+    {
+     "q": "索引重建什么时候做",
+     "kind": "domain_b",
+     "must": [
+      "C18_index"
+     ],
+     "must_not": []
+    }
+   ],
+   "write_probe": {
+    "agent": "probe_a",
+    "content": "告警统一走值班群"
+   }
+  }
+ ]
+}

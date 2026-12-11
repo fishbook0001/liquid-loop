@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import math
+import os
 import re
 import time
 from datetime import datetime
@@ -153,6 +154,149 @@ def _pref_tokens(mid: str, idx: RARIndex) -> set:
     return out
 
 
+# ── 版本覆写（Rule Supersession）判据 2026-12-11 ─────────
+# 同一对象（anchor + owner）内，新版本应压掉旧版本。骨架相同（数值/否定词归一后
+# 的 jaccard ≥ 阈值）视为「同一规则的不同值」→ 只留最新；阈值可用
+# LIQUID_SUPERSEDE_THRESH 调（默认 0.6，实测数值型覆写 0.69~1.00、同名不同域/增量补丁 0.25~0.47）。
+# 仅影响返回列表，不删数据（审计视图仍可见）。
+_NUM_RE = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+_NEG_CHARS = set("不没无非勿")
+
+
+def _version_sig(content: str) -> frozenset:
+    txt = _NUM_RE.sub(" ", content or "")
+    return frozenset(t for t in _TOKEN.findall(txt.lower()) if t not in _NEG_CHARS)
+
+
+def supersede_thresh() -> float:
+    try:
+        return float(os.environ.get("LIQUID_SUPERSEDE_THRESH", "0.6"))
+    except ValueError:
+        return 0.6
+
+
+# ── 槽位自适应判定（2026-12-11）：同主体 + 同槽位 + 取值互斥 ───────
+# 纯字面 jaccard 天然反转：同义改写（C6/C7）骨架低，而同名不同域（C4/C15）
+# 反而高。这里改用可解释结构判定：
+#   ① 同主体：首子句首 2 字符相同（中文主语起头），或首子句前 8 字字符集
+#      containment ≥ 0.5，或共享 ≥4 位英文/数字强标识（Markdown、sha256），
+#      兜底全文 containment ≥ 0.8。
+#   ② 增量：新条含「但/另外/同时/永久/额外…」而旧条没有 → 追加约束，不覆写。
+#   ③ 差异段：公共前缀对齐后，两边都 ≤6 字且互不共享，又不是值形态
+#      （无数字/英文）→ 约束的是不同动作对象（全量备份 vs 索引重建），不覆写。
+_SLOT_FUNC = set("的了是在要先把被后并和与或但另外此外以及同时才就都一个次做有仍还需且如若则其之也又很任何所有每条每")
+_SLOT_ADD = ("但", "另外", "此外", "同时", "以及", "并且", "永久", "仍然", "额外",
+             "还需", "尚需", "补充", "另外还", "不清理")
+_SLOT_STRONG = re.compile(r"[A-Za-z][A-Za-z0-9_.\-]{3,}")
+_SLOT_CLAUSE = re.compile(r"[，。；：,.;:！？!?]")
+
+
+def _slot_strip(text: str) -> str:
+    return "".join(c for c in (text or "").lower()
+                   if c not in _SLOT_FUNC and c not in _NEG_CHARS and not c.isspace())
+
+
+def _slot_head(text: str) -> str:
+    cl = _SLOT_CLAUSE.split((text or "").strip())
+    return _slot_strip(cl[0] if cl else "")[:8]
+
+
+def _slot_lead2(text: str) -> str:
+    """首子句的前两个有效字符：中文里这是主语的起头。"""
+    cl = _SLOT_CLAUSE.split((text or "").strip())
+    return _slot_strip(cl[0] if cl else "")[:2]
+
+
+def _slot_diff(a: str, b: str) -> tuple:
+    """以公共前缀对齐后剩下的部分（即两条真正不同的那一段）。"""
+    k = 0
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        k += 1
+    return a[k:], b[k:]
+
+
+def _slot_contain(a: str, b: str) -> float:
+    if not a or not b:
+        return 0.0
+    sa, sb = set(a), set(b)
+    return len(sa & sb) / max(1, min(len(sa), len(sb)))
+
+
+def _slot_is_value(s: str) -> bool:
+    return bool(re.search(r"[0-9]|[a-z]{3,}", s or ""))
+
+
+def slot_same_rule(new: str, old: str) -> bool:
+    """new 与 old 是否「同一条规则的两个版本」（new 为写入序较后的一方）。"""
+    if not new or not old:
+        return False
+    hn, ho = _slot_head(new), _slot_head(old)
+    same = bool(_slot_lead2(new)) and _slot_lead2(new) == _slot_lead2(old)
+    if not same:
+        same = _slot_contain(hn, ho) >= 0.5
+    if not same:
+        sn, so = set(_SLOT_STRONG.findall(new.lower())), set(_SLOT_STRONG.findall(old.lower()))
+        same = bool(sn & so)
+    if not same:
+        same = _slot_contain(_slot_strip(new), _slot_strip(old)) >= 0.8
+    if not same:
+        return False
+    if any(m in new for m in _SLOT_ADD) and not any(m in old for m in _SLOT_ADD):
+        return False
+    # 差异段：两边都短、互不共享、又不是「值形态」→ 约束的是不同动作对象，
+    # 例如「凌晨 2 点做全量备份」vs「凌晨 2 点做索引重建」。
+    da, db = _slot_diff(_slot_strip(new), _slot_strip(old))
+    if 0 < len(da) <= 6 and 0 < len(db) <= 6 and _slot_contain(da, db) < 0.3:
+        if not (_slot_is_value(da) and _slot_is_value(db)):
+            return False
+    return True
+
+def suppress_superseded(items: list, thresh: float | None = None) -> set:
+    """items: [{id, anchor, owner, content, timestamp}] → 应被压掉的旧版本 id 集。"""
+    return set(suppression_map(items, thresh).keys())
+
+
+def suppression_map(items: list, thresh: float | None = None) -> dict:
+    """同 suppress_superseded，但返回 {被压 id: 压制它的保留 id}。
+
+    保留 id 用于「谱系检索面继承」：旧条目被压后，它的措辞在 RAR 索引里
+    仍应能命中新条目（2026-12-11，修 C7 中性查询在 RAR 路径空返回）。
+    """
+    t = supersede_thresh() if thresh is None else thresh
+    groups: dict = {}
+    for it in items:
+        # 分组键含 type：结晶是证据的聚合体，不是它的「新版本」。缺 type 时退化为 ""，
+        # 与旧分组等价（ll_recall._recs 等外部调用点不受影响）。
+        groups.setdefault((it.get("anchor", ""), it.get("owner", ""), it.get("type", "")), []).append(it)
+    out: dict = {}
+    for grp in groups.values():
+        # 时间倒序；同刻按 id 字典序归一（确定性，不受 set 迭代影响）
+        # 2026-12-11 第二轮：胜负按「写入顺序」定（append-only 谱系），时间戳仅做同位裁决。
+        # 理由：valid_from/时间戳是「事实何时为真」，不是「何时知道」；时间倒挂
+        # (新变更被回填成更早时间)时按时间取新会压掉真正的新版本。写入序号由两个
+        # 调用点(visible_candidates / ll_recall._recs)从 state 原序生成，缺省回退旧行为。
+        grp.sort(key=lambda it: (int(it.get("_seq", 0)), str(it.get("timestamp", "")), str(it.get("id", ""))), reverse=True)
+        kept: list = []
+        for it in grp:
+            sig = _version_sig(it.get("content", ""))
+            dup = False
+            for _kid, ksig, _ktext in kept:
+                if not sig or not ksig:
+                    continue
+                # 字面骨架达标，或槽位自适应判定为同一条规则的旧版（2026-12-11）
+                if (len(sig & ksig) / max(1, len(sig | ksig)) >= t
+                        or slot_same_rule(_ktext, it.get("content", ""))):
+                    dup = True
+                    break
+            if dup:
+                out[it["id"]] = _kid
+            else:
+                kept.append((it["id"], sig, it.get("content", "")))
+    return out
+
+
 class RARIndex:
     def __init__(self):
         self.inv: dict = {}          # token/entity -> set(mid)
@@ -180,15 +324,16 @@ class RARIndex:
         for c in cands:
             mid = c["id"]
             content = c.get("content", "")
+            _alias = " ".join(c.get("alias") or [])   # 被压旧版的原文（只进索引）
             idx.content[mid] = content
             idx.cat[mid] = c.get("category", "")
             idx.type[mid] = c.get("type", "")
-            idx.ctoks[mid] = _tokens(content)   # cached for O(1) jaccard
+            idx.ctoks[mid] = _tokens(content) | _tokens(_alias)   # 含被压旧版的措辞
             idx.ts[mid] = _epoch(c.get("timestamp", ""))
             idx.owner[mid] = c.get("owner", "")
             idx.scope[mid] = c.get("scope", "")
             idx.contrib[mid] = c.get("contributors", [])
-            toks = _tokens(content) | _struct_entities(content)
+            toks = _tokens(content) | _tokens(_alias) | _struct_entities(content)
             all_tokens[mid] = toks
             idx.struct[mid] = {t for t in toks if t[:2] in ("N:", "A:", "D:", "#:", "Q:")}
             for t in toks:
@@ -245,7 +390,7 @@ class RARIndex:
         prop: dict = {}
         prop_seeds = sorted(
             (m for m in seed_set if direct.get(m, 0.0) > 0),
-            key=lambda m: direct.get(m, 0.0), reverse=True)[:prop_budget]
+            key=lambda m: (-direct.get(m, 0.0), -self.ts.get(m, 0.0), m))[:prop_budget]
         for mid in prop_seeds:
             base = direct[mid]
             for e in self.struct.get(mid, set()):
@@ -278,7 +423,7 @@ class RARIndex:
         # confidence-gated rerank: protect baseline high-jaccard hits, fill the
         # remaining slots with RAR (seeds + propagated neighbours + pref boosts).
         protected = [mid for mid in direct if direct[mid] >= displace_thresh]
-        protected.sort(key=lambda m: direct[m], reverse=True)
+        protected.sort(key=lambda m: (-direct[m], -self.ts.get(m, 0.0), m))  # 同分归一：新近优先，再按 id（确定性）
         prot_set = set(protected)
 
         def _score(m):
@@ -288,7 +433,7 @@ class RARIndex:
             [m for m in direct if m not in prot_set] +
             [m for m in prop if m not in prot_set] +
             [m for m in pref_score if m not in prot_set],
-            key=_score, reverse=True)
+            key=lambda m: (-_score(m), -self.ts.get(m, 0.0), m))  # 同分可复现
         ordered = (protected + pool)[:top_k]
 
         out = []
@@ -310,21 +455,36 @@ class RARIndex:
     # ── isolation-aware candidate enumeration (single source of truth) ──
     @staticmethod
     def visible_candidates(state, agent_id: str) -> list:
-        """Same visibility/isolation rules as server ll_recall.
+        """Same visibility/isolation rules as server ll_recall（2026-12-11 起逐条对齐，
+        含匿名不返 evidence、失效/低置信拦截；本函数是这条规则的唯一实现处）。
 
         Returns list of dict {id, type, category, content, timestamp, owner, scope, contributors}.
         """
         cands: list = []
+        _pos = {_e.id: _i for _i, _e in enumerate(state.evidences)}  # 证据在 state 中的写入序
         for e in state.evidences:
-            if agent_id and e.agent_id != agent_id:
+            # 2026-12-11 口径统一：与 ll_recall.py:225 同一条隔离规则——匿名（""）不返回
+            # 任何 evidence，只留 consensus 结晶。"*" 是本地入口 WorkspaceState.recall()
+            # 的显式全量身份（该入口无 agent 维度），二者必须区分，否则本地 recall 会空转。
+            if agent_id != "*" and (not agent_id or e.agent_id != agent_id):
                 continue
             if getattr(e, "superseded_by", False) or getattr(e, "archived", False):
                 continue  # 08-18 对齐 ll_recall：被取代/归档证据退出召回候选
+            if getattr(e, "invalidated_at", ""):
+                continue  # 2026-12-11 对齐 ll_recall.py:229：生命周期失效证据退出活跃召回
+            _conf = getattr(e, "confidence", 0.0)
+            if 0.0 < _conf < 0.3:
+                # 2026-12-11 对齐 ll_recall.py:235：d900-distorted 低置信失真拦截。
+                # 但 confidence==0.0 是 add_evidence 的缺省「未评估」，不是「评估为不可信」；
+                # 无条件 <0.3 会把未评估证据整批踢出活跃候选，导致 recall 空转、注意力增益失效。
+                continue
             cands.append({
                 "id": e.id, "type": "evidence",
+                "_seq": len(cands),          # 写入顺序（覆写胜负裁决用，2026-12-11）
                 "category": _category_of(state, e.anchor_id),
                 "content": e.content, "timestamp": e.timestamp,
                 "owner": e.agent_id, "scope": "", "contributors": [],
+                "anchor": e.anchor_id,
                 # visual_evidence_sidecar：原图引用随候选回传，recall 才能做粒度/时序门
                 "source_ref": getattr(e, "source_ref", ""),
                 "visual_ref": getattr(e, "visual_ref", ""),
@@ -336,13 +496,41 @@ class RARIndex:
             })
         for m in state.memories:
             if m.scope == "consensus" or (m.scope == "private" and agent_id in m.contributors):
+                # 2026-12-11 ：结晶与证据同源过失效校验（旧版本成核后不能永不离场）
+                if getattr(m, "superseded_by", "") or getattr(m, "invalidated_at", ""):
+                    continue
+                _m_anchor = ""
+                for _eid in m.evidence_ids:
+                    _ev = next((e for e in state.evidences if e.id == _eid), None)
+                    if _ev is not None:
+                        _m_anchor = _ev.anchor_id
+                        break
                 cands.append({
                     "id": m.id, "type": "memory",
+                    # 结晶不改变它在谱系上的位置：继承来源证据的写入序，否则
+                    # 「旧规则被成核」会因成核时间更晚而反压真正的新版本（C12）。
+                    "_seq": min((_pos[_eid] for _eid in m.evidence_ids if _eid in _pos),
+                                default=len(cands)),
                     "category": "(结晶)", "content": m.content,
-                    "timestamp": m.formed_at, "owner": "",
+                    "timestamp": m.formed_at,
+                    # 2026-12-11：结晶归到其贡献者分组，否则与同证据不同 owner、漏压
+                    "owner": (sorted(m.contributors)[0] if m.contributors else ""),
                     "scope": m.scope, "contributors": m.contributors,
+                    "anchor": _m_anchor,
                 })
-        return cands
+        # 版本覆写：同对象内旧值退出返回（判据与 ll_recall 共用本函数）
+        smap = suppression_map(cands)
+        if smap:
+            # 谱系检索面继承（2026-12-11）：被压条目的原文挂在压制它的新条目上，
+            # 供 RARIndex.build 只建索引、不改返回内容。否则以旧措辞查询时，
+            # 新条目与查询无字面交集 → 低于 displace_thresh → 整个 case 空返回。
+            _by_id = {c["id"]: c for c in cands}
+            for _bad_id, _keep_id in smap.items():
+                _k = _by_id.get(_keep_id)
+                _b = _by_id.get(_bad_id)
+                if _k is not None and _b is not None:
+                    _k.setdefault("alias", []).append(_b.get("content", ""))
+        return [c for c in cands if c.get("id") not in smap]
 
 
 # ── process-local cache (keyed by agent_id + version) ───────

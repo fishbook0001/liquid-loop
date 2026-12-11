@@ -285,7 +285,9 @@ class WorkspaceOps3:
         其命中若在 server 层走 RAR 仍由本方法覆盖（server 可逐步切换至此入口）。
         """
         from .rar import RARIndex
-        cands = RARIndex.visible_candidates(self, agent_id)
+        # 本地统一入口无 agent 维度：缺省以 "*"（全量）取候选；显式传 agent 才做隔离。
+        # 匿名 "" 仍按 ll_recall 口径返回 0 条证据（见 rar.visible_candidates）。
+        cands = RARIndex.visible_candidates(self, agent_id or "*")
         if not cands:
             return []
         # 用 RARIndex.build 每次独立构建（不依赖 build_or_cache 的跨 state 缓存，

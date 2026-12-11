@@ -486,6 +486,13 @@ class Memory:
     authorization_record: str = ""  # 授权记录（如 user_authorized@2026-08-20, scope=R17-R27）
     # ── LC_443 X-cand-14:参数化占位符(记忆模板槽位) ──
     template_slots: list = field(default_factory=list)  # 参数化占位符名(无{{}}),如 ["project_name","api_path"]
+    # ── 2026-12-11 版本链与失效语义（与 Evidence 同名同义，可落盘）：
+    #   这四个字段在 Evidence 侧已存在（:403-415），Memory 侧缺失导致
+    #   ll_feedback 置的 invalidated_at 只在内存生效、asdict 丢弃、重启复活。
+    superseded_by: str = ""        # 被哪一版本软取代（证据/结晶 id）；非空即退出活跃召回
+    supersedes: list = field(default_factory=list)  # 本结晶取代了哪些旧版本（审计用）
+    valid_from: str = ""            # 生效起点（ISO）；空=以 formed_at 为准
+    invalidated_at: str = ""        # 失效时刻（ISO）；非空即退出活跃召回
 
 
 @dataclass

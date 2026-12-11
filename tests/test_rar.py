@@ -66,6 +66,10 @@ def test_visible_candidates_isolation():
             self.content = content
             self.anchor_id = anchor_id
             self.timestamp = ""
+            # 2026-12-11：可见性规则对齐 ll_recall 主路径后要看置信度/失效标记
+            # （真实 Evidence.confidence 默认 0.0，写入时由 remember 给 0.5/1.0）
+            self.confidence = 0.9
+            self.invalidated_at = ""
 
     class Mem:
         def __init__(self, id, content, scope, contributors):
@@ -74,6 +78,8 @@ def test_visible_candidates_isolation():
             self.scope = scope
             self.contributors = contributors
             self.formed_at = ""
+            # 2026-12-11：rar.visible_candidates 需按来源证据回溯锚/写入序
+            self.evidence_ids = []
 
     class State:
         def __init__(self, evs, mems):
@@ -81,9 +87,13 @@ def test_visible_candidates_isolation():
             self.memories = mems
             self.anchors = []
 
+    _e3 = Ev("e3", "vera", "stale content")
+    _e3.invalidated_at = "2026-12-01T00:00:00Z"   # lifecycle 失效
+    _e4 = Ev("e4", "vera", "low confidence content")
+    _e4.confidence = 0.1                          # 低置信失真
     st = State(
         evs=[Ev("e1", "vera", "liquid loop forbids vectors"),
-             Ev("e2", "trae", "other content")],
+             Ev("e2", "trae", "other content"), _e3, _e4],
         mems=[Mem("m1", "consensus memory", "consensus", ["vera"]),
               Mem("m2", "private memory", "private", ["trae"])],
     )
@@ -93,6 +103,12 @@ def test_visible_candidates_isolation():
     assert "e2" not in cids        # 异 agent 的 evidence 隔离
     assert "m1" in cids            # consensus memory 对所有 agent 可见
     assert "m2" not in cids        # private memory 仅 contributor 可见
+    assert "e3" not in cids        # 2026-12-11：失效证据退出活跃候选（对齐 ll_recall.py:229）
+    assert "e4" not in cids        # 2026-12-11：置信度<0.3 退出活跃候选（对齐 ll_recall.py:235）
+    # 2026-12-11 口径对齐：匿名（agent_id=""）不返任何 evidence，只留 consensus 结晶，
+    # 与 ll_recall.py 主路径匿名 0 条证据的口径一致
+    anon = {c["id"] for c in RARIndex.visible_candidates(st, "")}
+    assert anon == {"m1"}
 
 
 def test_recall_chinese_content():
