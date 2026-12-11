@@ -245,6 +245,59 @@ def _rule_template_same(new: str, old: str) -> bool:
     return hn >= 2 and ho >= 2
 
 
+# ── 语义判据（2026-12-11）：字面槽位之外的兜底 ───────────────────
+# 槽位判定能把 C4/C15 挡住，但对「全词替换」无能为力：C16 两侧分别是
+# staging/tag/用例 与 预发布/标记版本/测试，字面重合极低，槽位判不出来。
+# 语义层用 bge-small + 技术同义归一，18 case 实测 17/18。
+#
+# 默认关闭。实测结论偏负面，记录在此避免重复踩：
+#   62 对真实正例里，槽位规则召回 77.4%、语义判据 100%，但把主语约束加回去之后
+#   （不加就会误压 C4/C15 这类「同一槽位两个不同实体」），主语一致的只有 17 对，
+#   而这 17 对槽位规则本来就全判对——语义在槽位体系里没有独立增益，只带来
+#   约 100MB 常驻与首载 1 秒的确定成本。
+# 需要时置 LIQUID_SEMANTIC_SUPERSEDE=1 开启，用于槽位规则明显不适用的新场景。
+_SEM = None
+
+
+def _semantic_enabled() -> bool:
+    return os.environ.get("LIQUID_SEMANTIC_SUPERSEDE", "0") == "1"
+
+
+def _sem():
+    global _SEM
+    if _SEM is None:
+        from .intent.semantic import SemanticMatcher   # 惰性：不开就不 import torch
+
+        _SEM = SemanticMatcher()
+    return _SEM
+
+
+def semantic_same_rule(new: str, old: str) -> bool:
+    """语义层判定。模型缺失或异常时返回 False，绝不因为加载失败而误覆写。
+
+    两道前置，都是被实测打出来的：
+      ① 主语必须一致。C4「工具调用超时」vs「网络请求超时」、C15「数据库连接」
+         vs「HTTP 客户端」是同一槽位上两个不同实体的各自规定，语义分 0.78 很高，
+         但压掉其中一条就是丢数据。归一化后 C16 的「发布前」与「上线流程」都是
+         「发布」，才允许判同版本。
+      ② 含增量词而对方没有时不覆写（C8「但审计日志永久保留」、C14「另…」）。
+    """
+    if not _semantic_enabled() or not new or not old:
+        return False
+    try:
+        from .intent.normalize import normalize
+
+        n, o = normalize(new), normalize(old)
+        if _slot_lead2(n) != _slot_lead2(o):
+            return False
+        if any(m in n for m in _SLOT_ADD) and not any(m in o for m in _SLOT_ADD):
+            return False
+        hit, _score, _ = _sem().judge(new, [old])
+    except Exception:
+        return False
+    return hit
+
+
 def slot_same_rule(new: str, old: str) -> bool:
     """new 与 old 是否「同一条规则的两个版本」（new 为写入序较后的一方）。"""
     if not new or not old:
@@ -306,7 +359,8 @@ def suppression_map(items: list, thresh: float | None = None) -> dict:
                     continue
                 # 字面骨架达标，或槽位自适应判定为同一条规则的旧版（2026-12-11）
                 if (len(sig & ksig) / max(1, len(sig | ksig)) >= t
-                        or slot_same_rule(_ktext, it.get("content", ""))):
+                        or slot_same_rule(_ktext, it.get("content", ""))
+                        or semantic_same_rule(_ktext, it.get("content", ""))):
                     dup = True
                     break
             if dup:
