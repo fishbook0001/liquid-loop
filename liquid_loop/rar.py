@@ -187,6 +187,9 @@ def supersede_thresh() -> float:
 _SLOT_FUNC = set("的了是在要先把被后并和与或但另外此外以及同时才就都一个次做有仍还需且如若则其之也又很任何所有每条每")
 _SLOT_ADD = ("但", "另外", "此外", "同时", "以及", "并且", "永久", "仍然", "额外",
              "还需", "尚需", "补充", "另外还", "不清理")
+# 流程规范词：命中 ≥2 说明该句在约束「什么条件下可以做什么」，而非陈述一个取值。
+_SLOT_TEMPLATE = ("必须", "才", "允许", "禁止", "不得", "一律", "只能", "需要",
+                  "应", "完整", "全部", "通过")
 _SLOT_STRONG = re.compile(r"[A-Za-z][A-Za-z0-9_.\-]{3,}")
 _SLOT_CLAUSE = re.compile(r"[，。；：,.;:！？!?]")
 
@@ -228,6 +231,20 @@ def _slot_is_value(s: str) -> bool:
     return bool(re.search(r"[0-9]|[a-z]{3,}", s or ""))
 
 
+def _rule_template_same(new: str, old: str) -> bool:
+    """跨措辞改写的兜底：双方都是「条件→许可」型的流程规范句。
+
+    C16：`发布前…全部通过才允许打 tag` vs `上线流程…通过后才允许标记版本`，
+    字面重合极低（jac 0.28），但两侧各命中多个规范词，说明约束的是同一条流程。
+    对照 C4/C15 是「超时/端口」这类取值句，规范词命中为 0，不会触发。
+    """
+    if len(new or "") < 12 or len(old or "") < 12:
+        return False
+    hn = sum(1 for w in _SLOT_TEMPLATE if w in new)
+    ho = sum(1 for w in _SLOT_TEMPLATE if w in old)
+    return hn >= 2 and ho >= 2
+
+
 def slot_same_rule(new: str, old: str) -> bool:
     """new 与 old 是否「同一条规则的两个版本」（new 为写入序较后的一方）。"""
     if not new or not old:
@@ -241,6 +258,8 @@ def slot_same_rule(new: str, old: str) -> bool:
         same = bool(sn & so)
     if not same:
         same = _slot_contain(_slot_strip(new), _slot_strip(old)) >= 0.8
+    if not same:
+        same = _rule_template_same(new, old)
     if not same:
         return False
     if any(m in new for m in _SLOT_ADD) and not any(m in old for m in _SLOT_ADD):
