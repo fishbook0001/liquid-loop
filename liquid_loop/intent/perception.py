@@ -74,3 +74,41 @@ def perceive(text: str) -> Signals:
         is_question=is_question,
         is_imperative=is_imperative,
     )
+
+
+@dataclass(frozen=True)
+class TurnSignals(Signals):
+    """带上下文的感知结果。resolved 只在解出指代对象时非空。"""
+
+    resolved: tuple = ()
+
+
+def perceive_turn(text: str, ctx=None) -> TurnSignals:
+    """带上下文的感知。不传 ctx 时与 perceive() 等价，只是多一个空 resolved。
+
+    这里刻意不判意图：解指错了只会让后面绑错对象，而解指对不对是能逐条
+    复核的（resolved 里有 marker 和 target）。把「指代解错」和「意图判错」
+    分开暴露，定位问题时才不用猜。
+    """
+    from .context import entities_of
+
+    sig = perceive(text)
+    base = {f: getattr(sig, f) for f in sig.__dataclass_fields__}
+    if ctx is None or not sig.deixis:
+        return TurnSignals(**base, resolved=())
+
+    resolved = tuple(ctx.resolve_all(sig.deixis))
+    return TurnSignals(**base, resolved=resolved)
+
+
+def feed(ctx, text: str, role: str = "user", act: str = "", done: bool = True):
+    """把一轮对话记进上下文，返回记进去的那条 Turn。
+
+    实体在这里抽，因为抽取要看原文；解指在 perceive_turn 里做，因为解指
+    要看历史。两件事分开，改一个不会误伤另一个。
+    """
+    from .context import Turn, entities_of
+
+    turn = Turn(role=role, text=(text or "").strip(), act=act, entities=entities_of(text), done=done)
+    ctx.add(turn)
+    return turn

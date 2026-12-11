@@ -4,6 +4,11 @@
   perception  感知 —— 抽出可判定信号，不下结论
   cognition   认知 —— 把信号对齐到已有记忆，给出绑定与证据
   analysis    分析 —— 在绑定关系上判定动作，输出可复核的意图帧
+  context     上下文 —— 把指代标记解成具体对象（pending / act / entity）
+
+context 是后补的输入通道：此前 perception 只拿到一句话，「继续」「那个」这类
+指代天生无解，不是模型能力问题，是函数签名里没有历史。现在带上下文的入口是
+perceive_turn(text, ctx)，不传 ctx 时行为与 perceive 完全一致。
 
 判据沿革（重要）：最初三层全部靠字面重合，18 个 case 只对 2 个，C4/C15/C18
 会被误判成覆写——那等于误删真实记忆。实测字面 Jaccard 在正负例间完全交错
@@ -24,13 +29,15 @@
 
 from .analysis import Act, IntentFrame, analyze
 from .cognition import Binding, Candidate, bind, margin
+from .context import Context, Turn, entities_of
 from .normalize import normalize
-from .perception import Signals, perceive
+from .perception import Signals, TurnSignals, feed, perceive, perceive_turn
 from .semantic import SemanticMatcher
 
 __all__ = [
     "Act", "IntentFrame", "analyze",
     "Binding", "Candidate", "bind", "margin",
-    "Signals", "perceive",
+    "Signals", "TurnSignals", "perceive", "perceive_turn", "feed",
+    "Context", "Turn", "entities_of",
     "SemanticMatcher", "normalize",
 ]
