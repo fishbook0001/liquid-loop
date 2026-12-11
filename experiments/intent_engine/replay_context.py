@@ -75,7 +75,19 @@ def _is_noise(s: str) -> bool:
         return True
     if t.startswith("# Writing and Layout") or t.startswith("=== TASK_FOCUS"):
         return True
-    return len(t) > 1200
+    if len(t) > 1200:
+        return True
+
+    # 回显：trajectory 里有一批 role=user 但内容是助手输出或工具报错
+    # （用户复制我的回复来追问、工具错误被回填成用户轮）。实测 120 条抽样里
+    # 占 5~8 条。这些不表达意图，留着会让校准集的标签变脏。
+    # 判据只看开头 60 字，避免误伤正文里提到这些词的真指令。
+    head = t[:60]
+    for k in ("汇总如下", "已完成。", "Traceback", "no credential",
+              "让我先", "我来", "加载失败"):
+        if k in head:
+            return True
+    return False
 
 
 @dataclass
