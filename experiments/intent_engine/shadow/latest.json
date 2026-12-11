@@ -1,5 +1,5 @@
 {
- "ts": "2026-12-11T19:39:34",
+ "ts": "2026-12-11T22:49:45",
  "regression": {
   "total": 18,
   "pass": 17,
@@ -17,8 +17,15 @@
   "memories": 4,
   "superseded": 0,
   "ruleish": 12,
-  "hollow": 4,
-  "hollow_ratio": 0.087,
-  "updated_at": "2026-12-11T11:33:38.049695+00:00"
+  "hollow": 0,
+  "hollow_ratio": 0.0,
+  "updated_at": "2026-12-11T14:49:26.450990+00:00"
+ },
+ "live": {
+  "rules": 43,
+  "pairs": 903,
+  "hits": 1,
+  "cross": 1,
+  "rate_pct": 0.11
  }
 }

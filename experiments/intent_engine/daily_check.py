@@ -67,6 +67,38 @@ def library_health() -> dict:
     }
 
 
+def live_collision() -> dict:
+    """真实库两两对撞：测误覆写面，不是测准确率。
+
+    18 case 只是手工标定的小样本。判据真正会不会丢数据，要看它架在真实库上
+    判出多少「同一条规则」。跨 anchor 的判重尤其危险——不同主题的两条规则被
+    判成同一条，等于静默删掉一条。第一版实测 260/903（28.79%）全部由出处前缀
+    造成，剥离之后降到 0。这里把这条线钉住，以后改判据若把它拉回去会立刻露头。
+    """
+    import itertools
+
+    from liquid_loop.intent.semantic import SemanticMatcher
+
+    d = json.loads(STATE.read_text(encoding="utf-8"))
+    alive = [e for e in d.get("evidences", [])
+             if not e.get("superseded_by") and not e.get("invalidated_at")
+             and len((e.get("content") or "").strip()) >= 40]
+    if len(alive) < 2:
+        return {"rules": len(alive), "pairs": 0, "hits": 0, "cross": 0}
+
+    m = SemanticMatcher()
+    hits = cross = 0
+    for x, y in itertools.combinations(alive, 2):
+        ok, _, _ = m.judge(y["content"], [x["content"]])
+        if ok:
+            hits += 1
+            if x.get("anchor_id") != y.get("anchor_id"):
+                cross += 1
+    pairs = len(alive) * (len(alive) - 1) // 2
+    return {"rules": len(alive), "pairs": pairs, "hits": hits, "cross": cross,
+            "rate_pct": round(hits / pairs * 100, 2) if pairs else 0.0}
+
+
 def main():
     OUTDIR.mkdir(parents=True, exist_ok=True)
     LOGDIR.mkdir(parents=True, exist_ok=True)
@@ -74,7 +106,9 @@ def main():
 
     reg = case_regression()
     lib = library_health()
-    report = {"ts": now.isoformat(timespec="seconds"), "regression": reg, "library": lib}
+    live = live_collision()
+    report = {"ts": now.isoformat(timespec="seconds"), "regression": reg,
+              "library": lib, "live": live}
 
     (OUTDIR / f"daily_{now:%Y%m%d}.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -83,12 +117,15 @@ def main():
 
     line = (f"{now:%Y-%m-%d %H:%M} 回归 {reg['pass']}/{reg['total']} "
             f"| 活跃 {lib['alive']}/{lib['evidences']} 条 空壳 {lib['hollow']} "
-            f"({lib['hollow_ratio']:.0%}) 覆写记录 {lib['superseded']}")
+            f"({lib['hollow_ratio']:.0%}) 覆写记录 {lib['superseded']} "
+            f"| 实战对撞 判重 {live['hits']}/{live['pairs']} 跨域 {live['cross']}")
     with (LOGDIR / "intent_daily.log").open("a", encoding="utf-8") as f:
         f.write(line + "\n")
     print(line)
     if reg["fails"]:
         print("回归失败：", json.dumps(reg["fails"], ensure_ascii=False))
+    if live["cross"]:
+        print("实战待核验：跨域判重 %d 对，需人工确认是「真重复」还是「判据偏松」" % live["cross"])
 
 
 if __name__ == "__main__":
