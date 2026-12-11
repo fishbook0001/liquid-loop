@@ -75,6 +75,25 @@ def test_gray_band_is_insufficient_when_enabled(matcher, pair):
     assert dec == DEC_INSUFFICIENT
 
 
+def test_low_band_none_explicitly_disables(matcher):
+    """传 low_band=None 必须能显式关掉灰区。
+
+    这一条是为了锁住坑：早先的写法是 `LOW_BAND if low_band is None else low_band`，
+    全局默认也是 None，于是「用默认」和「显式关闭」分不开——一旦环境变量开了灰区，
+    调用方就再也关不掉。现在用独立哨兵区分，None 明确表示关闭。
+    """
+    dec, score, _ = matcher.judge3(CASE_GRAY_NEG[0], [CASE_GRAY_NEG[1]], low_band=None)
+    assert score < matcher.threshold
+    assert dec == DEC_DISJOINT
+
+
+@pytest.mark.parametrize("bad", [0.0, -0.1])
+def test_low_band_non_positive_rejected(matcher, bad):
+    """0 或负数会让 best>=lb 恒真，把每条都静默判成灰区——必须报错而不是全灰。"""
+    with pytest.raises(ValueError):
+        matcher.judge3(CASE_GRAY_NEG[0], [CASE_GRAY_NEG[1]], low_band=bad)
+
+
 def test_gray_off_by_default(matcher):
     """默认 LOW_BAND=None，不产生灰区，行为退化成二值 + 两类判不准。
 

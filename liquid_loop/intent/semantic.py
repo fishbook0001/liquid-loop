@@ -48,6 +48,11 @@ DEC_SUPERSEDE = "supersede"
 DEC_DISJOINT = "disjoint"
 DEC_INSUFFICIENT = "insufficient"
 
+# judge3 的 low_band 缺省哨兵。
+# 不能用 None 当缺省：None 现在同时是「用全局默认」和「显式关闭」的表示，
+# 一旦环境变量开了灰区，调用方就再也关不掉。用独立哨兵把两者分开。
+_UNSET = object()
+
 
 def _check_olds(olds) -> None:
     """olds 必须是 list[str]。
@@ -182,7 +187,7 @@ class SemanticMatcher:
         return (best >= t), best, (pick if best >= t else None)
 
     def judge3(self, new: str, olds: list[str], threshold: float | None = None,
-               low_band: float | None = None):
+               low_band=_UNSET):
         """三态判定：返回 (decision, best, pick)，decision ∈ supersede|disjoint|insufficient。
 
         与 judge 的唯一区别是**不把「判不准」折进 False**：
@@ -212,7 +217,10 @@ class SemanticMatcher:
         from .normalize import normalize
 
         t = self.threshold if threshold is None else threshold
-        lb = LOW_BAND if low_band is None else low_band
+        lb = LOW_BAND if low_band is _UNSET else low_band
+        if lb is not None and lb <= 0:
+            # 0 会让 best>=0 恒真，把每一条都判成灰区。这种「静默全灰」比报错更难查。
+            raise ValueError(f"low_band 必须为正数或 None，收到 {lb!r}")
         n = normalize(_prep(new))
         if not n.strip():
             return DEC_INSUFFICIENT, 0.0, None  # 子情形①：新句无正文

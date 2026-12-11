@@ -26,7 +26,11 @@ GRAY = 0.65
 
 
 def pair_dec(m, a, b, low_band=None):
-    """双向判一对，返回 (decision, best_score)。"""
+    """双向判一对，返回 (decision, best_score)。
+
+    dual / cross_agent 的 case 没有方向，两个方向都得测：只看 a→b 会把反例放过去。
+    单方向 case 也走这里，保证全表口径一致。
+    """
     r1 = m.judge3(a, [b], low_band=low_band)
     r2 = m.judge3(b, [a], low_band=low_band)
     decs = (r1[0], r2[0])
@@ -37,6 +41,14 @@ def pair_dec(m, a, b, low_band=None):
     else:
         dec = "disjoint"
     return dec, max(r1[1], r2[1])
+
+
+def pair_bool(m, a, b):
+    """与 pair_dec 同口径的布尔判定：任一方向超阈值即 True。
+
+    基线必须和新方法同口径，否则「布尔一致率」是在比两种不同的问法，不是比两种判定。
+    """
+    return bool(m.judge(a, [b])[0] or m.judge(b, [a])[0])
 
 
 def main() -> int:
@@ -57,7 +69,8 @@ def main() -> int:
             d1, _, _ = m.judge3(new, olds, low_band=GRAY)
         else:
             a, b_ = c["entries"][0]["content"], c["entries"][1]["content"]
-            b = m.judge(a, [b_])[0]
+            # 基线也必须双向，否则是拿单方向问法和双向问法比一致率，结论没意义。
+            b = pair_bool(m, a, b_)
             d0, s2 = pair_dec(m, a, b_)
             d1, _ = pair_dec(m, a, b_, low_band=GRAY)
 

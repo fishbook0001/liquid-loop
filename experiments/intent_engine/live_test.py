@@ -112,6 +112,11 @@ def main():
         "hits": len(hits), "hit_rate_pct": round(rate, 2),
         "grey": len(grey), "grey_rate_pct": round(
             len(grey) / len(pairs) * 100 if pairs else 0, 2),
+        # 字段名沿用 grey 是为了不打断已有读取方，但语义已经变了：
+        # 以前是「分数落在我圈的手调窗口里」，现在是「剥完正文不足 20 字」。
+        # 下游按灰区比例解读这个数会得出完全不同的结论，所以显式标出来。
+        "grey_kind": "structural_short_body",
+        "grey_detail": grey,
         "disjoint": disjoint, "elapsed_s": round(dt, 1),
         "hit_detail": sorted(hits, key=lambda x: -x["score"]),
     }
