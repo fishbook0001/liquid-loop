@@ -20,6 +20,18 @@ from pathlib import Path
 
 DEFAULT_LOG = "/Volumes/Fishbook/液环/liquidloop-state/intent_shadow.jsonl"
 
+# 判定溯源闭环：每条判定先给自己一个可回填的 log_id，之后由外部观察补 outcome。
+# 为什么必须闭环：影子日志现在只有「判了什么」，没有「判得对不对」。
+# 没有 outcome 的日志只能做分布统计，做不了阈值校准——阈值仍然只能靠手写 case 调。
+OUT_CONFIRMED = "confirmed"   # 覆写建议成立：旧句确实被新句取代
+OUT_REJECTED = "rejected"     # 覆写建议不成立：旧句仍有效，属误判
+OUT_UNKNOWN = "unknown"       # 观察期内未出现可判信号
+
+
+def _new_log_id() -> str:
+    """时间戳前缀 + 6 位随机后缀。同一秒内多条也不会撞。"""
+    return f"{time.strftime('%Y%m%dT%H%M%S')}-{os.urandom(3).hex()}"
+
 
 def enabled() -> bool:
     return os.environ.get("LIQUID_INTENT_SHADOW") == "1"
@@ -39,14 +51,20 @@ def observe(anchor_id: str, content: str, olds: list[tuple[str, str]],
 
         frame = analyze(content, [Candidate(k, c) for k, c in olds])
         rec = {
+            "log_id": _new_log_id(),
             "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "anchor_id": anchor_id,
             "agent_id": agent_id,
             "act": frame.act.value,
+            # 与 act 并存的第三态标记：act=ignore 里既有「确实无关」也有「判不准」，
+            # 只有 decision 能分开。回填 outcome 时按它分组，才不会把两类混在一起算准率。
+            "decision": ("insufficient" if "insufficient" in (frame.reason or [])
+                         else "supersede" if frame.act.value == "supersede" else "disjoint"),
             "score": round(float(frame.score), 4),
             "target": frame.target,
             "reason": frame.reason,
             "new_head": content[:120],
+            "outcome": "",
         }
         p = Path(os.environ.get("LIQUID_INTENT_SHADOW_LOG", DEFAULT_LOG))
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -57,14 +75,42 @@ def observe(anchor_id: str, content: str, olds: list[tuple[str, str]],
         return None  # fail-open：影子观察不能影响真实写入
 
 
-def stats(log: str | None = None) -> dict:
-    """汇总影子日志的判定分布，用于决定是否开闸。"""
+def backfill(log_id: str, outcome: str, note: str = "",
+             log: str | None = None) -> bool:
+    """给一条已落盘的判定补真实结局。append-only，不重写原行。
+
+    为什么不改写原行：日志可能正被读，重写要整文件加锁+重排，老机器上不划算；
+    追加一行回写记录，读的时候合并即可，也保留了「什么时候知道了什么」。
+    返回 True 表示写入成功；log_id 为空或文件不存在返回 False。
+    """
+    if not log_id:
+        return False
+    if outcome not in (OUT_CONFIRMED, OUT_REJECTED, OUT_UNKNOWN):
+        raise ValueError(f"outcome 只能是 confirmed/rejected/unknown，收到 {outcome!r}")
     p = Path(log or os.environ.get("LIQUID_INTENT_SHADOW_LOG", DEFAULT_LOG))
     if not p.is_file():
-        return {"records": 0}
-    acts: dict[str, int] = {}
-    sup: list[dict] = []
-    n = 0
+        return False
+    try:
+        with p.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({
+                "log_id": log_id,
+                "outcome": outcome,
+                "note": note,
+                "backfill_ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            }, ensure_ascii=False) + "\n")
+        return True
+    except Exception:
+        return False
+
+
+def _load(p: Path) -> dict[str, dict]:
+    """把 jsonl 读成 {log_id: record}，回填行覆盖判定行的 outcome。
+
+    历史行没有 log_id（加闭环之前的），按出现顺序补 `legacy-N`，
+    这样它们的统计口径和以前一致，不会因为升级把老账丢掉。
+    """
+    recs: dict[str, dict] = {}
+    legacy = 0
     for line in p.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -72,8 +118,50 @@ def stats(log: str | None = None) -> dict:
             r = json.loads(line)
         except json.JSONDecodeError:
             continue
-        n += 1
-        acts[r.get("act", "?")] = acts.get(r.get("act", "?"), 0) + 1
-        if r.get("act") == "supersede":
+        lid = r.get("log_id") or ""
+        if not lid:
+            legacy += 1
+            lid = f"legacy-{legacy}"
+            r["log_id"] = lid
+        if "act" in r:  # 判定行
+            r.setdefault("outcome", "")
+            recs[lid] = r
+        elif lid in recs:  # 回填行
+            recs[lid]["outcome"] = r.get("outcome", "")
+            if r.get("note"):
+                recs[lid]["outcome_note"] = r["note"]
+    return recs
+
+
+def stats(log: str | None = None) -> dict:
+    """汇总影子日志：判定分布 + 结局回填率 + 已回填样本的判对率。
+
+    新增三项是为了回答「能不能开闸」：只看 acts 分布判断不了准确率，
+    必须知道 supersede 里有多少被真实结局证实、多少被推翻。
+    """
+    p = Path(log or os.environ.get("LIQUID_INTENT_SHADOW_LOG", DEFAULT_LOG))
+    if not p.is_file():
+        return {"records": 0}
+    recs = _load(p)
+    acts: dict[str, int] = {}
+    outs: dict[str, int] = {}
+    sup: list[dict] = []
+    for r in recs.values():
+        a = r.get("act", "?")
+        acts[a] = acts.get(a, 0) + 1
+        o = r.get("outcome") or "pending"
+        outs[o] = outs.get(o, 0) + 1
+        if a == "supersede":
             sup.append(r)
-    return {"records": n, "acts": acts, "supersede": len(sup), "samples": sup[-10:]}
+    judged = [r for r in recs.values()
+              if r.get("outcome") in (OUT_CONFIRMED, OUT_REJECTED)]
+    hit = sum(1 for r in judged if r["outcome"] == OUT_CONFIRMED)
+    return {
+        "records": len(recs),
+        "acts": acts,
+        "supersede": len(sup),
+        "outcomes": outs,
+        "backfilled": len(judged),
+        "precision": (round(hit / len(judged), 4) if judged else None),
+        "samples": sup[-10:],
+    }

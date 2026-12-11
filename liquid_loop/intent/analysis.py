@@ -18,6 +18,7 @@ from enum import Enum
 
 from .cognition import bind, margin
 from .perception import Signals, perceive
+from .semantic import DEC_INSUFFICIENT, DEC_SUPERSEDE
 
 # 绑定分低于此值视为没对上任何已有记忆
 BIND_MIN = 0.45
@@ -88,12 +89,17 @@ def analyze(text: str, candidates: list | None = None, matcher=None) -> IntentFr
     if candidates:
         try:
             mm = matcher if matcher is not None else _default_matcher()
-            hit, score, tgt = mm.judge(text, [c.content for c in candidates])
+            dec, score, tgt = mm.judge3(text, [c.content for c in candidates])
         except (FileNotFoundError, ImportError) as exc:
-            hit, score, tgt = False, 0.0, None
+            dec, score, tgt = DEC_INSUFFICIENT, 0.0, None
+            hit = False
             reason_note = [f"semantic_unavailable:{type(exc).__name__}"]
         else:
-            reason_note = ["semantic"]
+            hit = dec == DEC_SUPERSEDE
+            # 灰区（有相似但不够覆写）必须与「确实不是同一条」分开留痕。
+            # 两者在旧 judge 里都是 no_match，混在一起等于把「判不准」当结论用掉，
+            # 事后无从分辨，阈值就只能靠手写 case 调。
+            reason_note = ["semantic"] + (["insufficient"] if dec == DEC_INSUFFICIENT else [])
         if hit:
             cid = next(c.id for c in candidates if c.content == tgt)
             if sig.increments and score < STRONG:

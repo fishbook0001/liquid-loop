@@ -26,6 +26,39 @@ DEFAULT_MODEL = "/Volumes/Fishbook/models/bge-small-zh-v1.5"
 DEFAULT_THRESHOLD = 0.75
 MAX_LEN = 96
 
+# 灰区下界。默认 **不启用**（None）：这不是保守，是实测结论。
+#
+# 2026-12-11 在真实库 43 条规则 / 903 对上量过分布：
+#   中位数 0.5666，p90 0.6504，p99 0.7203，最低 0.3896
+# 也就是说 bge-small 给「两句无关规则」的基线相似度就在 0.57 左右，不是手写 case
+# 里那种 0.3。最早按 18 case 定 0.45，结果 94.57% 的对撞全部落进灰区；
+# 抬到 0.65 又更糟——真正的跨措辞改写 C7 只有 0.6086，会被判成「明确不同」。
+#
+# 结论：绝对分数区间在当前 24M 模型 + 当前语料上无法把「改写」和「无关」分开，
+# 灰区没有判别力，默认开等于把 99% 的对撞标成判不准，比二值还差。
+# 保留这个入口是给将来更强的模型用：需要时设 LIQUID_INTENT_LOW_BAND=0.65 之类，
+# 但开之前必须重跑 experiments/intent_engine/live_test.py 看分布有没有真的分开。
+LOW_BAND: float | None = (
+    float(os.environ["LIQUID_INTENT_LOW_BAND"])
+    if os.environ.get("LIQUID_INTENT_LOW_BAND") else None
+)
+
+# 三态判定的取值，别用裸字符串散在各处
+DEC_SUPERSEDE = "supersede"
+DEC_DISJOINT = "disjoint"
+DEC_INSUFFICIENT = "insufficient"
+
+
+def _check_olds(olds) -> None:
+    """olds 必须是 list[str]。
+
+    这个守卫是踩出来的：传一个字符串进来，`for o in olds` 会逐字符遍历，
+    每句话被切成单字去比，分数掉到 0.1 量级，判定静默变成「不重复」——
+    不报错、不抛异常，只是结果全错。写测试时第一版就这么踩了。
+    """
+    if isinstance(olds, str):
+        raise TypeError("olds 必须是 list[str]：传字符串会被逐字符遍历，分数静默失真")
+
 # 证据正文开头的出处块：`[蒸馏 junshi_xxx_01 · 源军师调研 …]` / `[MemEvo规则·…]`
 # 上限取 600：前缀里带 URL 的会超 200 字，实测这一处漏剥就贡献了 8 对跨 anchor 误判。
 _HEADER_RE = re.compile(r"^\s*\[[^\]]{0,600}\]\s*")
@@ -127,6 +160,7 @@ class SemanticMatcher:
         两侧先过 normalize：24M 模型不认识 staging/预发布 这类技术等价写法，
         靠词表补知识层，C16 因此从 0.7130 升到 0.9361。
         """
+        _check_olds(olds)
         if not olds:
             return False, 0.0, None
         from .normalize import normalize
@@ -146,6 +180,59 @@ class SemanticMatcher:
         if best < 0:  # 旧句全是没有正文的空壳
             return False, 0.0, None
         return (best >= t), best, (pick if best >= t else None)
+
+    def judge3(self, new: str, olds: list[str], threshold: float | None = None,
+               low_band: float | None = None):
+        """三态判定：返回 (decision, best, pick)，decision ∈ supersede|disjoint|insufficient。
+
+        与 judge 的唯一区别是**不把「判不准」折进 False**：
+          - supersede    : best >= threshold，应当覆写
+          - disjoint     : 没到阈值，且不落在灰区
+          - insufficient : 两类**默认启用**的子情形
+              ① 新句剥完出处/模板后不足 20 字（信息不足）
+              ② 旧句全是空壳，没有任何可比正文
+            外加一类需显式开启的子情形：
+              ③ low_band <= best < threshold（灰区，默认 lb=None 即关闭）
+
+        为什么③默认关闭：2026-12-11 实测真实库 903 对，无关对相似度中位数就有 0.5666；
+        任何固定绝对下限都会把绝大多数对撞卷进灰区，而真正的跨措辞改写 C7 只有 0.6086，
+        与无关对分布重叠。灰区在当前 24M 模型上没有判别力，默认开等于把 99% 的对撞
+        标成判不准，比二值更差。要开先重跑 experiments/intent_engine/live_test.py 看分布。
+
+        为什么仍值得多这一个返回态：judge 的 False 把①②③和真正的 disjoint 混成一个
+        False，事后无法区分「判定为无关」和「没能力判定」。前者可以直接放过，后者必须
+        留痕，否则阈值永远只能靠手写 case 调，拿不到真实分布。
+
+        边界：olds 为空时返回 disjoint——库里没有候选，不存在覆写关系，这不是「判不准」。
+        这是与普通低分唯一不同的处理，别把它也归进 insufficient，否则空库会刷满灰区。
+        """
+        _check_olds(olds)
+        if not olds:
+            return DEC_DISJOINT, 0.0, None
+        from .normalize import normalize
+
+        t = self.threshold if threshold is None else threshold
+        lb = LOW_BAND if low_band is None else low_band
+        n = normalize(_prep(new))
+        if not n.strip():
+            return DEC_INSUFFICIENT, 0.0, None  # 子情形①：新句无正文
+
+        best, pick = -1.0, None
+        for o in olds:
+            oo = _prep(o)
+            if not oo.strip():
+                continue
+            s = self.score(n, normalize(oo))
+            if s > best:
+                best, pick = s, o
+        if best < 0:
+            return DEC_INSUFFICIENT, 0.0, None  # 子情形②：旧句全空壳
+
+        if best >= t:
+            return DEC_SUPERSEDE, best, pick
+        if lb is not None and best >= lb:
+            return DEC_INSUFFICIENT, best, None  # 子情形③：灰区（默认不启用）
+        return DEC_DISJOINT, best, None
 
 
 def _selftest():

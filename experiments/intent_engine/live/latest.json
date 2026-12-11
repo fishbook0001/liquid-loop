@@ -1,0 +1,21 @@
+{
+  "ts": "2026-12-11 23:19:35",
+  "rules": 43,
+  "pairs": 903,
+  "threshold": 0.75,
+  "hits": 1,
+  "hit_rate_pct": 0.11,
+  "grey": 83,
+  "grey_rate_pct": 9.19,
+  "disjoint": 819,
+  "elapsed_s": 8.3,
+  "hit_detail": [
+    {
+      "a": "4fbd82dc9d5e",
+      "b": "23482b05607a",
+      "score": 0.7884,
+      "len_a": 2532,
+      "len_b": 159
+    }
+  ]
+}

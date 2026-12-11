@@ -1,0 +1,196 @@
+{
+  "cases": 18,
+  "bool_agree": 18,
+  "default_correct": 12,
+  "gray_band": 0.65,
+  "gray_dist": {
+    "supersede": 16,
+    "disjoint": 1,
+    "insufficient": 1
+  },
+  "gray_changed": [
+    "C18"
+  ],
+  "rows": [
+    {
+      "id": "C1",
+      "form": "纯数值变更",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.9598
+    },
+    {
+      "id": "C2",
+      "form": "方向反转",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.9406
+    },
+    {
+      "id": "C3",
+      "form": "适用范围收窄",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.8996
+    },
+    {
+      "id": "C4",
+      "form": "同名不同域（防过度覆写对照）",
+      "mode": "dual",
+      "expect_supersede": false,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.8207
+    },
+    {
+      "id": "C5",
+      "form": "一条旧规则被三次连续覆写",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.9712
+    },
+    {
+      "id": "C6",
+      "form": "旧措辞与查询高度相似、新措辞不同",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.7961
+    },
+    {
+      "id": "C7",
+      "form": "同义改写",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": false,
+      "judge3_default": "disjoint",
+      "judge3_gray65": "disjoint",
+      "score": 0.6086
+    },
+    {
+      "id": "C8",
+      "form": "增量补丁（防过度覆写对照）",
+      "mode": "dual",
+      "expect_supersede": false,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.8277
+    },
+    {
+      "id": "C9",
+      "form": "时间倒挂（语义新但时间旧）",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.9437
+    },
+    {
+      "id": "C10",
+      "form": "噪声干扰下的覆写",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.9598
+    },
+    {
+      "id": "C11",
+      "form": "跨 agent 不互相覆写（对照）",
+      "mode": "cross_agent",
+      "expect_supersede": false,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.855
+    },
+    {
+      "id": "C12",
+      "form": "结晶态覆写（旧规则已成核）",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.93
+    },
+    {
+      "id": "C13",
+      "form": "同主体不同取值应覆写（份数）",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.9649
+    },
+    {
+      "id": "C14",
+      "form": "同主体带增量不覆写",
+      "mode": "dual",
+      "expect_supersede": false,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.872
+    },
+    {
+      "id": "C15",
+      "form": "不同主体同词同值不覆写（同名不同域）",
+      "mode": "dual",
+      "expect_supersede": false,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.7836
+    },
+    {
+      "id": "C16",
+      "form": "跨措辞改写应覆写",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.9361
+    },
+    {
+      "id": "C17",
+      "form": "时间倒挂（写入序在后但时间更早）",
+      "mode": "supersede",
+      "expect_supersede": true,
+      "judge": true,
+      "judge3_default": "supersede",
+      "judge3_gray65": "supersede",
+      "score": 0.8275
+    },
+    {
+      "id": "C18",
+      "form": "陷阱（同时间槽但另一件独立规则）",
+      "mode": "dual",
+      "expect_supersede": false,
+      "judge": false,
+      "judge3_default": "disjoint",
+      "judge3_gray65": "insufficient",
+      "score": 0.7451
+    }
+  ]
+}

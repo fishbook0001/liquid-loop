@@ -68,14 +68,23 @@ def main():
 
     t0 = time.time()
     m = SemanticMatcher(threshold=a.threshold)
-    hits, grey = [], []
+    hits, grey, disjoint = [], [], 0
     for i, (x, y) in enumerate(pairs, 1):
-        novel, score, _ = m.judge(y["body"], [x["body"]])
-        if novel:  # judge 返回 True 表示"是同一条规则"
+        # 三态：supersede 判重，insufficient 判不准，disjoint 确实不同。
+        # 默认配置下 insufficient 只来自「剥完不足 20 字」这类结构性缺口，
+        # 不来自分数灰区——灰区在当前模型上没有判别力，默认关闭，
+        # 详见 liquid_loop/intent/semantic.py 里 LOW_BAND 的说明。
+        dec, score, _ = m.judge3(y["body"], [x["body"]])
+        if dec == "supersede":
             hits.append({"a": x["id"], "b": y["id"], "score": round(score, 4),
                          "len_a": x["len"], "len_b": y["len"]})
-        elif score >= a.threshold - 0.10:
-            grey.append({"a": x["id"], "b": y["id"], "score": round(score, 4)})
+        elif dec == "insufficient":
+            # 默认配置下 insufficient 只来自「新句/旧句剥完不足 20 字」，
+            # 不是分数灰区（灰区默认关闭，见 semantic.LOW_BAND 的说明）。
+            grey.append({"a": x["id"], "b": y["id"], "score": round(score, 4),
+                         "len_a": x["len"], "len_b": y["len"]})
+        else:
+            disjoint += 1
         if i % 200 == 0:
             print("  ...%d/%d" % (i, len(pairs)))
 
@@ -83,7 +92,10 @@ def main():
     rate = len(hits) / len(pairs) * 100 if pairs else 0
     print("\n耗时 %.1fs（%.1f 对/秒）" % (dt, len(pairs) / dt if dt else 0))
     print("判重（误覆写面）：%d 对 / %d = %.2f%%" % (len(hits), len(pairs), rate))
-    print("灰区（阈值-0.10 内）：%d 对" % len(grey))
+    if grey:
+        print("判不准（剥完正文不足 20 字，非分数灰区）：%d 对 = %.2f%%"
+              % (len(grey), len(grey) / len(pairs) * 100 if pairs else 0))
+    print("明确不同：%d 对" % disjoint)
 
     if hits:
         print("\n判重对（前 %d，需人工核验是否真重复）：" % min(a.top, len(hits)))
@@ -98,7 +110,9 @@ def main():
         "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
         "rules": len(rules), "pairs": len(pairs), "threshold": a.threshold,
         "hits": len(hits), "hit_rate_pct": round(rate, 2),
-        "grey": len(grey), "elapsed_s": round(dt, 1),
+        "grey": len(grey), "grey_rate_pct": round(
+            len(grey) / len(pairs) * 100 if pairs else 0, 2),
+        "disjoint": disjoint, "elapsed_s": round(dt, 1),
         "hit_detail": sorted(hits, key=lambda x: -x["score"]),
     }
     if a.write:
