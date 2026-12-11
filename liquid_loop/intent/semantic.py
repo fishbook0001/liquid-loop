@@ -19,11 +19,61 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 DEFAULT_MODEL = "/Volumes/Fishbook/models/bge-small-zh-v1.5"
 DEFAULT_THRESHOLD = 0.75
 MAX_LEN = 96
+
+# 证据正文开头的出处块：`[蒸馏 junshi_xxx_01 · 源军师调研 …]` / `[MemEvo规则·…]`
+# 上限取 600：前缀里带 URL 的会超 200 字，实测这一处漏剥就贡献了 8 对跨 anchor 误判。
+_HEADER_RE = re.compile(r"^\s*\[[^\]]{0,600}\]\s*")
+_HEADER_HINT = re.compile(r"·|蒸馏|MemEvo|Marvis|候选|candidate|源军师|q_\d{8}")
+
+
+def strip_evidence_header(text: str) -> str:
+    """剥掉正文开头的方括号出处块，只留规则本身。
+
+    实战实测：真实库里同一批蒸馏产出的规则前缀几乎一样，24M 模型把前缀当主体，
+    903 对里 260 对被判重（28.79%），误覆写面全部来自这里。
+    只剥第一块，且块内必须含出处特征词。
+
+    剥完不足 20 字返回空串：这类正文除出处外几乎没有内容（实测「。主线域：vera。」
+    那种），拿它去比相似度只会命中前缀。空串由调用方按「信息不足 → 不覆写」处理。
+    """
+    s = text.lstrip()
+    m = _HEADER_RE.match(s)
+    if not m:
+        return text
+    if not _HEADER_HINT.search(m.group(0)):
+        return text
+    rest = s[m.end():].lstrip()
+    return rest if len(rest) >= 20 else ""
+
+
+# 结构模板：头部字段行（为什么/生效/来源…）与跨规则复用的固定句。
+# 这些串在多条规则里完全相同，不带规则语义，留着就会把不同规则拉到同一分数上。
+_FIELD_LINE = re.compile(r"^\s*>\s*(为什么|生效|更新|来源|定位|版本暗号|备注)\s*[：:].*$", re.M)
+_RULE_LINE = re.compile(r"^\s*-{3,}\s*$", re.M)
+_FIXED_SENT = [
+    "契约见报告 B 段候选 JSON（in/out/edge 齐备）；本地无可 import 模块，无任务集 AB 实测。",
+    "本地无可 import 模块，无任务集 AB 实测。",
+]
+
+
+def strip_boilerplate(text: str) -> str:
+    """去掉不影响规则含义的结构模板。"""
+    t = _FIELD_LINE.sub("", text)
+    t = _RULE_LINE.sub("", t)
+    for s in _FIXED_SENT:
+        t = t.replace(s, "")
+    return re.sub(r"\n{2,}", "\n", t).strip()
+
+
+def _prep(text: str) -> str:
+    """进模型前的统一清理：剥出处块 → 剥结构模板。"""
+    return strip_boilerplate(strip_evidence_header(text))
 
 
 class SemanticMatcher:
@@ -82,12 +132,19 @@ class SemanticMatcher:
         from .normalize import normalize
 
         t = self.threshold if threshold is None else threshold
-        n = normalize(new)
+        n = normalize(_prep(new))
+        if not n.strip():
+            return False, 0.0, None
         best, pick = -1.0, None
         for o in olds:
-            s = self.score(n, normalize(o))
+            oo = _prep(o)
+            if not oo.strip():
+                continue
+            s = self.score(n, normalize(oo))
             if s > best:
                 best, pick = s, o
+        if best < 0:  # 旧句全是没有正文的空壳
+            return False, 0.0, None
         return (best >= t), best, (pick if best >= t else None)
 
 
