@@ -19,6 +19,22 @@ from transformers import AutoModel, AutoTokenizer
 ROOT = Path("/Volumes/Fishbook/液环")
 MPATH = "/Volumes/Fishbook/models/bge-small-zh-v1.5"
 OUT = Path("/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/pairs_real.jsonl")
+# 干净版：剔除表格行、加粗、行内代码、引用块。这些是排版差异不是措辞改写，
+# 混进来会把「语义能力」的指标抬虚（62 对里有不少是同一句在不同 Markdown 容器里）。
+OUT_CLEAN = Path("/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/pairs_real_clean.jsonl")
+_NOISE = set("|*`_#>││─┌┐└┘├┤")
+_CODE_MARKS = ('"""', '"principle"', '": ', '":{"', '":"', '```')
+
+
+def is_clean(s: str) -> bool:
+    if any(ch in s for ch in _NOISE):
+        return False
+    if any(m in s for m in _CODE_MARKS):
+        return False
+    if s.startswith("http"):
+        return False
+    # 列表项编号与中文标点混杂的行，多是目录或摘要残片
+    return not (s[:3].strip().rstrip(".").isdigit() and len(s) < 20)
 DEV = "mps" if torch.backends.mps.is_available() else "cpu"
 PAT = re.compile(r"[^。！？\n]*(必须|禁止|不得|不允许|应当|应该|一律|统一|只允许|严禁)[^。！？\n]*[。！？]?")
 
@@ -78,15 +94,21 @@ def main():
                 continue
             if abs(len(sents[i]) - len(sents[j])) > 24:
                 continue
+            clean = is_clean(sents[i]) and is_clean(sents[j])
             rows.append({"a": sents[i], "b": sents[j],
-                         "cos": round(sim, 4), "jac": round(jv, 4)})
+                         "cos": round(sim, 4), "jac": round(jv, 4), "clean": clean})
 
     rows.sort(key=lambda r: (-(r["cos"] - r["jac"])))
     with OUT.open("w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    with OUT_CLEAN.open("w", encoding="utf-8") as f:
+        for r in rows:
+            if r["clean"]:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
-    print(f"语义近+措辞远 配对 {len(rows)} 条 → {OUT.name}")
+    nclean = sum(1 for r in rows if r["clean"])
+    print(f"语义近+措辞远 配对 {len(rows)} 条，其中纯自然语言 {nclean} 条 → {OUT_CLEAN.name}")
     for r in rows[:12]:
         print(f"\ncos={r['cos']} jac={r['jac']}\n  A: {r['a']}\n  B: {r['b']}")
 

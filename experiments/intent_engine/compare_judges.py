@@ -1,12 +1,15 @@
-"""槽位规则 vs 语义判据，在未参与调参的真实样本上对比。
+"""槽位规则 vs 语义判据，在真实文档样本上对比。
 
-18 case 是槽位规则迭代五轮的对象，在它上面已经 100%，说明不了泛化。
-62 对来自液环 4317 篇文档，槽位规则从没见过，才是干净的测试集。
+⚠️ 口径提醒：pairs_real.jsonl 的 62 对大部分不是「同一条规则的两种自然语言措辞」，
+而是同一句在 Markdown 表格 / JSON 字段 / 代码注释 / 正文里各存一份的副本。
+执行单遍替换与格式清洗后只剩 8 对，人工复核约 3 对算是真正的跨措辞改写。
+所以本脚本的数字只能当方向参考，不能当能力证明；真正的评测基准仍是 18 case。
 """
 
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 from liquid_loop.intent.semantic import SemanticMatcher
@@ -16,7 +19,8 @@ BASE = Path("/Volumes/Fishbook/液环/liquidloop-core/experiments")
 
 
 def main():
-    pairs = [json.loads(l) for l in (BASE / "intent_engine/pairs_real.jsonl").open(encoding="utf-8")]
+    fn = "pairs_real_clean.jsonl" if "--clean" in sys.argv else "pairs_real.jsonl"
+    pairs = [json.loads(l) for l in (BASE / "intent_engine" / fn).open(encoding="utf-8")]
     cases = json.loads((BASE / "rule_supersession/cases.json").read_text(encoding="utf-8"))["cases"]
     m = SemanticMatcher()
 
