@@ -229,6 +229,20 @@ class WorkspaceOps1:
             for ex in self.evidences:
                 if ex.anchor_id == target.id and ex.content == content and ex.agent_id == agent_id:
                     return ex
+        # 影子观察（LIQUID_INTENT_SHADOW=1）：只记建议，不执行覆写。
+        # 作用域限定同 anchor——跨锚点的相似是平行知识，不是同一条规则的新版本。
+        try:
+            from .intent.shadow import observe
+
+            observe(
+                anchor_id=target.id, content=content, agent_id=agent_id,
+                olds=[(x.id, x.content) for x in self.evidences
+                      if x.anchor_id == target.id
+                      and not getattr(x, "superseded_by", None)
+                      and not getattr(x, "invalidated_at", None)],
+            )
+        except Exception:
+            pass
         e = Evidence(
             id=uid(), anchor_id=target.id, content=content,
             anchor_version_hash=target.version_hash,
