@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.5.2 (2026-12-13) — 模糊指令缺失任务对象澄清标记
+
+### 意图规划
+- `intent_plan.plan` 对无 pending 目标的精确模糊动作短语标注 `missing_task_object`；澄清理由、`context` 与 `TaskContract.metadata` 同步记录，契约 `inputs` 写明缺少处理对象。
+- pending 目标存在时不标记、不覆盖上下文对象；不自动补造任务对象，不触发委派。
+- 回归：`tests/test_intent_plan.py` 36 passed；意图规划 + 注入红队 44 passed；core 全量 **706 passed, 3 xfailed, 0 failed**。
+
+### 版本统一
+`pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 · `junshi/feed_junshi.py::LIQUIDLOOP_CLIENT_VERSION` → **2.5.2**。运行态 8790 本轮未重启，版本以重启后 `/health` 实读为准。
+
 ## v2.5.1 (2026-12-13) — 意图规划因果锚点只读审计快照
 
 ### 意图规划
