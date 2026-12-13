@@ -24,6 +24,8 @@ import math
 import re
 from collections import Counter
 
+from .multihop_expansion import expand_multihop_evidence
+
 # 与 server 同源的 token 切分
 _TOKEN = re.compile(r"[一-鿿]|[a-zA-Z0-9]+")
 
@@ -358,6 +360,14 @@ def hybrid_recall_pipeline(query: str, candidates: list,
             candidates = [c for c in candidates
                           if c.get("scope", "session") == scope_filter
                           or c.get("scope", "session") in ("shared", "global")]
+        # ①b 确定性两轮证据扩展：保留首轮正分种子，桥接词只召回未见候选。
+        first_round = [c for c in candidates if float(c.get("score", 0.0)) > 0.0]
+        if not first_round:
+            first_round = candidates[:1]
+        candidates, expansion_report = expand_multihop_evidence(
+            query, first_round, corpus=candidates,
+            seed_k=5, term_limit=10, candidate_k=10,
+        )
         # ② BM25 稀疏路径重排
         bm25_ranked = bm25_rerank(query, candidates)
         # ③ PageRank 图谱重排（基于全量 evidence 的共现图）
@@ -368,7 +378,9 @@ def hybrid_recall_pipeline(query: str, candidates: list,
                           (candidates, 0.8)])
         kept = fused[:k] if k else fused
         report = {"mode": "hybrid", "n_in": len(candidates), "n_out": len(kept),
-                  "scope_filter": scope_filter}
+                  "scope_filter": scope_filter,
+                  "multihop_expanded_count": expansion_report["expanded_count"],
+                  "multihop_terms": expansion_report["expansion_terms"]}
         return kept, report
     except Exception:
         return candidates[:k], {"mode": "fail_open"}

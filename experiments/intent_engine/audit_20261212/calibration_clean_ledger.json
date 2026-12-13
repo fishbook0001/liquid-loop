@@ -1,0 +1,180 @@
+{
+  "meta": {
+    "_meta": {
+      "source": "trajectory 1840 轮真实用户话，seed=42 随机抽 120",
+      "labeler": "doubao 单句判断，未经人工复核",
+      "known_issue": "无上下文的单句约 15 条本身歧义（如「落地」可判 confirm 亦可 execute）",
+      "excluded": [
+        "49 回显",
+        "105 工具报错"
+      ]
+    }
+  },
+  "summary": {
+    "source_file": "experiments/intent_engine/live/intent_labels.jsonl",
+    "input_lines": 119,
+    "label_rows": 118,
+    "meta_preserved": true,
+    "unique_texts": 111,
+    "duplicate_removed": 7,
+    "exemplar_leak_removed": 9,
+    "overlap_rows": 4,
+    "removed_total": 12,
+    "clean_rows": 106,
+    "exemplar_match": "strip_exact",
+    "closure": {
+      "label_rows == clean_rows + removed_total": true,
+      "duplicate + leak - overlap == removed_total": true
+    }
+  },
+  "removed": [
+    {
+      "i": 0,
+      "text": "好",
+      "label": "confirm",
+      "reason": "exemplar_leak",
+      "reasons": [
+        "exemplar_leak"
+      ],
+      "first_i": 0,
+      "kept_i": null,
+      "kept_survives": false
+    },
+    {
+      "i": 18,
+      "text": "好",
+      "label": "confirm",
+      "reason": "duplicate+exemplar_leak",
+      "reasons": [
+        "duplicate",
+        "exemplar_leak"
+      ],
+      "first_i": 0,
+      "kept_i": null,
+      "kept_survives": false
+    },
+    {
+      "i": 19,
+      "text": "不用 你的判断偏差有但不大 以后注意严谨性",
+      "label": "correct",
+      "reason": "exemplar_leak",
+      "reasons": [
+        "exemplar_leak"
+      ],
+      "first_i": 19,
+      "kept_i": null,
+      "kept_survives": false
+    },
+    {
+      "i": 28,
+      "text": "批准落+蒸",
+      "label": "confirm",
+      "reason": "exemplar_leak",
+      "reasons": [
+        "exemplar_leak"
+      ],
+      "first_i": 28,
+      "kept_i": null,
+      "kept_survives": false
+    },
+    {
+      "i": 37,
+      "text": "接受你的建议",
+      "label": "confirm",
+      "reason": "exemplar_leak",
+      "reasons": [
+        "exemplar_leak"
+      ],
+      "first_i": 37,
+      "kept_i": null,
+      "kept_survives": false
+    },
+    {
+      "i": 46,
+      "text": "深度打扫战场",
+      "label": "meta",
+      "reason": "exemplar_leak",
+      "reasons": [
+        "exemplar_leak"
+      ],
+      "first_i": 46,
+      "kept_i": null,
+      "kept_survives": false
+    },
+    {
+      "i": 66,
+      "text": "落+蒸",
+      "label": "confirm",
+      "reason": "duplicate",
+      "reasons": [
+        "duplicate"
+      ],
+      "first_i": 10,
+      "kept_i": 10,
+      "kept_survives": true
+    },
+    {
+      "i": 67,
+      "text": "调研一下",
+      "label": "execute",
+      "reason": "duplicate",
+      "reasons": [
+        "duplicate"
+      ],
+      "first_i": 13,
+      "kept_i": 13,
+      "kept_survives": true
+    },
+    {
+      "i": 77,
+      "text": "批准落+蒸",
+      "label": "confirm",
+      "reason": "duplicate+exemplar_leak",
+      "reasons": [
+        "duplicate",
+        "exemplar_leak"
+      ],
+      "first_i": 28,
+      "kept_i": null,
+      "kept_survives": false
+    },
+    {
+      "i": 100,
+      "text": "批准落+蒸",
+      "label": "confirm",
+      "reason": "duplicate+exemplar_leak",
+      "reasons": [
+        "duplicate",
+        "exemplar_leak"
+      ],
+      "first_i": 28,
+      "kept_i": null,
+      "kept_survives": false
+    },
+    {
+      "i": 102,
+      "text": "好",
+      "label": "confirm",
+      "reason": "duplicate+exemplar_leak",
+      "reasons": [
+        "duplicate",
+        "exemplar_leak"
+      ],
+      "first_i": 0,
+      "kept_i": null,
+      "kept_survives": false
+    },
+    {
+      "i": 113,
+      "text": "蒸馏",
+      "label": "continue",
+      "reason": "duplicate",
+      "reasons": [
+        "duplicate"
+      ],
+      "first_i": 68,
+      "kept_i": 68,
+      "kept_survives": true
+    }
+  ]
+}

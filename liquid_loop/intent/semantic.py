@@ -109,6 +109,20 @@ def strip_boilerplate(text: str) -> str:
     return re.sub(r"\n{2,}", "\n", t).strip()
 
 
+def semantic_available() -> tuple[bool, str]:
+    """探测可选依赖 torch / transformers 是否可导入。
+
+    返回 ``(可用, 原因)``；模型权重目录是否在位由调用方另查。核心运行时不构造
+    ``SemanticMatcher``，依赖缺失时只让测试跳过，不影响原型分类与规划路径。
+    """
+    try:
+        import torch  # noqa: F401
+        import transformers  # noqa: F401
+    except (ModuleNotFoundError, ImportError) as e:
+        return False, f"语义匹配器可选依赖缺失: {getattr(e, 'name', str(e))}"
+    return True, ""
+
+
 def _prep(text: str) -> str:
     """进模型前的统一清理：剥出处块 → 剥结构模板。"""
     return strip_boilerplate(strip_evidence_header(text))

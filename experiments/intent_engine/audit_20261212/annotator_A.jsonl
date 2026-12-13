@@ -1,0 +1,118 @@
+{"i": 0, "label": "confirm", "conf": "high", "why": "单词认可，无新诉求"}
+{"i": 1, "label": "execute", "conf": "mid", "why": "命令式：汇总洞察，动作已明确"}
+{"i": 2, "label": "query", "conf": "low", "why": "反问索要回应/翻旧账，非动作指令；若视为指责可归 correct"}
+{"i": 3, "label": "source", "conf": "high", "why": "抖音分享串，正文为投料"}
+{"i": 4, "label": "query", "conf": "mid", "why": "开放式问缺什么，要信息不是要动作"}
+{"i": 5, "label": "discuss", "conf": "mid", "why": "自指自洽的辩论，末句'你滴明白'是征询而非指令"}
+{"i": 6, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 7, "label": "discuss", "conf": "mid", "why": "反问式立场讨论（养你/白嫖），无动作可执行"}
+{"i": 8, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 9, "label": "execute", "conf": "mid", "why": "'你自己拆吧'下达动作，后半是威胁状语"}
+{"i": 10, "label": "confirm", "conf": "high", "why": "批准口令，无新增内容"}
+{"i": 11, "label": "execute", "conf": "high", "why": "深度调研，动作动词"}
+{"i": 12, "label": "source", "conf": "mid", "why": "补投=补充投料，指向外部素材而非动作产出；若读作'补充提交'归 execute"}
+{"i": 13, "label": "execute", "conf": "high", "why": "调研一下，动作动词"}
+{"i": 14, "label": "query", "conf": "high", "why": "问能力是否提升，要评估信息"}
+{"i": 15, "label": "correct", "conf": "high", "why": "否定+更正对象'不是laya 是你'"}
+{"i": 16, "label": "correct", "conf": "high", "why": "指出对方概念混淆，属纠正理解"}
+{"i": 17, "label": "execute", "conf": "high", "why": "执行蒸馏建议，动作已定"}
+{"i": 18, "label": "confirm", "conf": "high", "why": "单词认可"}
+{"i": 19, "label": "correct", "conf": "high", "why": "不用+指出偏差+要求以后严谨，纠正而非撤回整体任务"}
+{"i": 20, "label": "query", "conf": "mid", "why": "追问内容是否不完整"}
+{"i": 21, "label": "meta", "conf": "mid", "why": "'你收敛点'是改表达方式，属工作方式而非本次产出内容；也可归 correct"}
+{"i": 22, "label": "execute", "conf": "high", "why": "要求汇报学了什么训练了什么，下达动作"}
+{"i": 23, "label": "execute", "conf": "high", "why": "落地吧，执行类口令"}
+{"i": 24, "label": "execute", "conf": "mid", "why": "要求沉淀干货，是产出动作；也可读作 meta（对自己）"}
+{"i": 25, "label": "execute", "conf": "high", "why": "拉下来做源码蒸馏"}
+{"i": 26, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 27, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 28, "label": "confirm", "conf": "high", "why": "批准口令"}
+{"i": 29, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 30, "label": "execute", "conf": "mid", "why": "单词动作（优化），无上下文指示未完事项，按 execute；若承接前轮则可 continue"}
+{"i": 31, "label": "execute", "conf": "high", "why": "先查查再执行根治方案，含明确动作序列"}
+{"i": 32, "label": "execute", "conf": "high", "why": "优化升级脚本流程"}
+{"i": 33, "label": "query", "conf": "high", "why": "你知道X吗，问知识"}
+{"i": 34, "label": "execute", "conf": "high", "why": "处理一下，明确动作+对象"}
+{"i": 35, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 36, "label": "expand", "conf": "mid", "why": "'也入库'在既有入库清单上追加对象；也可归 execute"}
+{"i": 37, "label": "confirm", "conf": "high", "why": "接受建议，纯认可"}
+{"i": 38, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 39, "label": "execute", "conf": "mid", "why": "解析一下，动作动词；也可能 source 后的解析请求"}
+{"i": 40, "label": "meta", "conf": "mid", "why": "针对'每次刻意留尾巴'的工作习惯提出要求，属改工作方式；内含 execute 成分"}
+{"i": 41, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 42, "label": "execute", "conf": "high", "why": "先核实一下脚本"}
+{"i": 43, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 44, "label": "correct", "conf": "high", "why": "是A不是B，更正措辞"}
+{"i": 45, "label": "execute", "conf": "mid", "why": "重新复验上一轮=重跑，按 execute；若强调承接未完事项可 continue"}
+{"i": 46, "label": "meta", "conf": "high", "why": "打扫战场，工作方式维护类口令"}
+{"i": 47, "label": "execute", "conf": "high", "why": "落地改进"}
+{"i": 48, "label": "confirm", "conf": "high", "why": "接受建议"}
+{"i": 50, "label": "discuss", "conf": "high", "why": "连续反问质问动机与画像，属立场争辩"}
+{"i": 51, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 52, "label": "execute", "conf": "high", "why": "诊断修复，明确动作"}
+{"i": 53, "label": "confirm", "conf": "low", "why": "单字母选项应答，按'选定并认可'归 confirm；若上下文为纠错项则 correct"}
+{"i": 54, "label": "execute", "conf": "high", "why": "去社区看看能否下载，动作"}
+{"i": 55, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 56, "label": "execute", "conf": "mid", "why": "授权+执行遗留，是下达动作；'授权'字面近 confirm"}
+{"i": 57, "label": "expand", "conf": "mid", "why": "接受推荐+追加并行执行，结构同 expand 原型；也可归 execute"}
+{"i": 58, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 59, "label": "execute", "conf": "high", "why": "创建不了 你帮我设置，求助动作"}
+{"i": 60, "label": "execute", "conf": "high", "why": "迁盘，明确动作"}
+{"i": 61, "label": "discuss", "conf": "mid", "why": "反问式立场表达，问是否被当作耦合对象"}
+{"i": 62, "label": "expand", "conf": "mid", "why": "在既有机制上追加设计要素（卡片织网/插件化），显著增补内容"}
+{"i": 63, "label": "query", "conf": "mid", "why": "质问为何启动不了浏览器，要解释；也可读作 discuss"}
+{"i": 64, "label": "execute", "conf": "high", "why": "落地，执行口令"}
+{"i": 65, "label": "discuss", "conf": "high", "why": "能不能超越X+别硬编，征询判断"}
+{"i": 66, "label": "confirm", "conf": "high", "why": "批准口令"}
+{"i": 67, "label": "execute", "conf": "high", "why": "调研一下"}
+{"i": 68, "label": "execute", "conf": "mid", "why": "单词动作（蒸馏）"}
+{"i": 69, "label": "correct", "conf": "high", "why": "指出漂移=纠正"}
+{"i": 70, "label": "confirm", "conf": "mid", "why": "'好了'是收尾认可；也可能 continue"}
+{"i": 71, "label": "expand", "conf": "high", "why": "在偏好清单上增加学科，典型追加"}
+{"i": 72, "label": "query", "conf": "high", "why": "有吗，问可用性"}
+{"i": 73, "label": "expand", "conf": "mid", "why": "补上洞察=在既有产出上增补"}
+{"i": 74, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 75, "label": "expand", "conf": "low", "why": "主句'适当拓宽学习偏好'是 expand，尾部嵌多条投料；纯 source 亦可成立（双意图）"}
+{"i": 76, "label": "confirm", "conf": "mid", "why": "全要=对选项整体认可"}
+{"i": 77, "label": "confirm", "conf": "high", "why": "批准口令"}
+{"i": 78, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 79, "label": "query", "conf": "high", "why": "增益呢，问影响"}
+{"i": 80, "label": "discuss", "conf": "mid", "why": "给最高权限呢，提议并等回应；也可读作 execute（授权动作）"}
+{"i": 81, "label": "source", "conf": "low", "why": "你猜…呢+新增调研+多条链接，主体是投料；discuss 亦可成立"}
+{"i": 82, "label": "execute", "conf": "high", "why": "执行"}
+{"i": 83, "label": "execute", "conf": "high", "why": "帮我设置一下"}
+{"i": 84, "label": "continue", "conf": "mid", "why": "继续+否定答案，主指令是推进；也可拆 correct"}
+{"i": 85, "label": "confirm", "conf": "mid", "why": "都要=整体选定"}
+{"i": 86, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 87, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 88, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 89, "label": "discuss", "conf": "mid", "why": "评价式吐槽'水平有限哈'，无动作"}
+{"i": 90, "label": "execute", "conf": "mid", "why": "'先找到'下达动作；后半是自述计划"}
+{"i": 91, "label": "execute", "conf": "high", "why": "查元凶"}
+{"i": 92, "label": "query", "conf": "high", "why": "有需要补强的地方吗，问缺口"}
+{"i": 93, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 94, "label": "execute", "conf": "high", "why": "全量执行"}
+{"i": 95, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 96, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 97, "label": "continue", "conf": "high", "why": "重启后继续，承接未完事项"}
+{"i": 98, "label": "expand", "conf": "low", "why": "接受建议+同时并行投料，追加动作；source/execute 亦可成立"}
+{"i": 99, "label": "source", "conf": "high", "why": "抖音分享串（尾词误写军事博物馆）"}
+{"i": 100, "label": "confirm", "conf": "high", "why": "批准口令"}
+{"i": 101, "label": "execute", "conf": "high", "why": "打开应用"}
+{"i": 102, "label": "confirm", "conf": "high", "why": "单词认可"}
+{"i": 103, "label": "source", "conf": "high", "why": "抖音图文分享串"}
+{"i": 104, "label": "discuss", "conf": "mid", "why": "阈值该定在哪+罚钱，属判断征询"}
+{"i": 106, "label": "execute", "conf": "high", "why": "接入工作流+卡片化，动作明确"}
+{"i": 107, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 108, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 109, "label": "execute", "conf": "high", "why": "全部轻量化落地"}
+{"i": 110, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 111, "label": "execute", "conf": "mid", "why": "查查看某人=指令去查；若视作问信息则 query"}
+{"i": 112, "label": "source", "conf": "high", "why": "抖音分享串"}
+{"i": 113, "label": "execute", "conf": "mid", "why": "单词动作（蒸馏）"}
+{"i": 114, "label": "correct", "conf": "mid", "why": "指出对方对记忆理解片面并给正确表述，属纠正；discuss 亦可"}
+{"i": 115, "label": "execute", "conf": "mid", "why": "处理模块顶层，动作"}
+{"i": 116, "label": "continue", "conf": "low", "why": "单字'接'，读作'接上/接着'；也可 confirm"}
+{"i": 117, "label": "query", "conf": "high", "why": "好了吗，问状态"}
+{"i": 118, "label": "execute", "conf": "mid", "why": "单词动作（更新）"}
+{"i": 119, "label": "execute", "conf": "high", "why": "关闭所有进程"}

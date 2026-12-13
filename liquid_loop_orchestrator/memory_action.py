@@ -16,9 +16,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from liquid_loop.workspace import WorkspaceState  # 薄壳门面：等价 liquid_loop.WorkspaceState
+from .state_adjudicator import adjudicate
+from .premise_guard import exclusion_reason
+from .invalidation_fanout import expand_dependent_candidates
 
 
 @dataclass
@@ -59,6 +62,9 @@ class MemoryActionDispatcher:
             "dissolve": self._dissolve,
             "delete": self._delete,
             "lifecycle": self._lifecycle,
+            "adjudicate": self._adjudicate,
+            "ground_premises": self._ground_premises,
+            "expand_invalidation_candidates": self._expand_invalidation_candidates,
         }
 
     # ── 状态获取（fail-open）──────────────────────────────────────
@@ -135,6 +141,54 @@ class MemoryActionDispatcher:
 
     def _lifecycle(self, **kw: Any) -> Any:
         return self._state().lifecycle_sweep(**kw)
+
+    def _adjudicate(self, loser_id: str = "", winner_id: str = "", relation: str = "",
+                    invalidated: bool = False, replacement_present: Optional[bool] = None,
+                    **kw: Any) -> dict:
+        decision = adjudicate(
+            relation=relation,
+            loser_id=loser_id,
+            winner_id=winner_id,
+            invalidated=invalidated,
+            replacement_present=replacement_present,
+        )
+        applied = None
+        if decision.decision == "REPLACE" and loser_id and winner_id:
+            applied = self._current_state().supersede_evidence(
+                loser_id=loser_id, winner_id=winner_id)
+        return {"adjudication": decision.as_dict(), "applied": applied}
+
+    def _ground_premises(self, query: str = "", agent_id: str = "", top_k: int = 5,
+                         unresolved_ids: Optional[Iterable[str]] = None, **kw: Any) -> dict:
+        st = self._current_state()
+        recalled = (st.recall(query=query, agent_id=agent_id, top_k=top_k, **kw)
+                    if query else st.list_for(agent_id=agent_id, **kw))
+        by_id = {e.id: e for e in st.evidences}
+        unresolved = set(unresolved_ids or ())
+        retained: list[Any] = []
+        excluded: list[dict[str, str]] = []
+        for item in recalled:
+            if isinstance(item, tuple):
+                memory_id, _, meta = (list(item) + [{}, {}])[:3]
+                evidence = by_id.get(str(memory_id))
+            elif isinstance(item, dict):
+                memory_id = str(item.get("memory_id") or item.get("id") or "")
+                evidence = by_id.get(memory_id)
+            else:
+                memory_id = ""
+                evidence = item
+            reason = "" if evidence is None else exclusion_reason(evidence, unresolved)
+            if reason:
+                excluded.append({"memory_id": memory_id, "reason": reason})
+            else:
+                retained.append(item)
+        return {"retained": retained, "excluded": excluded, "recalled_count": len(recalled)}
+
+    def _expand_invalidation_candidates(self, changed_id: str = "", max_depth: int = 3,
+                                        **kw: Any) -> dict:
+        st = self._current_state()
+        fanout = expand_dependent_candidates(changed_id, st.relations, max_depth=max_depth)
+        return fanout.as_dict()
 
     # ── 统一入口（fail-open）──────────────────────────────────────
     def dispatch(self, action: str, **kwargs: Any) -> ActionResult:

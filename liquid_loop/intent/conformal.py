@@ -19,7 +19,7 @@ NAACL 2024。核心就一件事：拿一个小的校准集，把分类器的置�
 用法：
     qhat = calibrate(samples, alpha=0.1)          # samples: [(probs_dict, y)]
     s    = predict_set(probs, qhat)                # -> ('execute', 'meta')
-    if len(s) == 0: 拒识
+    if len(s) == 0: 追问澄清
     elif len(s) == 1: 直接执行
     else: 追问
 """
@@ -93,12 +93,12 @@ def predict_set(probs: dict, qhat: float, adaptive: bool = False) -> tuple:
 def decide(pred_set: tuple, max_ask: int = 4) -> str:
     """把集合翻成动作。这是 CICC 里最实用的一段。
 
-    empty  → 拒识（连候选都不像，说明在界外，不该硬猜）
+    empty  → 追问（无候选时先向用户澄清，不静默拒识，也不硬猜）
     single → 直接执行
     few    → 追问（集合太大时追问成本高于价值，也按拒识处理）
     """
     if not pred_set:
-        return "reject"
+        return "ask"
     if len(pred_set) == 1:
         return "act"
     if len(pred_set) <= max_ask:

@@ -20,6 +20,7 @@ from liquid_loop_orchestrator.sdd import SddDrive, SddStage
 from liquid_loop_orchestrator.acceptance import AcceptanceGate
 from liquid_loop_orchestrator.memory_action import MemoryActionDispatcher
 from liquid_loop_orchestrator.orchestrator import OrchestratorCore
+from liquid_loop_orchestrator.intent_plan import plan as intent_plan
 
 
 def _fresh_state() -> WorkspaceState:
@@ -133,6 +134,23 @@ def main() -> int:
     check("N7 attention 召回成功", rk.ok, str(rk.result if rk.ok else rk.error))
     ru = mad.dispatch("unknown_action")
     check("N7 未知动作 fail-open", (not ru.ok) and ru.fallback)
+
+    # ── N8 意图规划器（L1 前置路由）───────────────────────────────
+    ip = intent_plan(
+        "调研这份论文并汇总",
+        cards=[{"agent_id": "doubao", "capabilities": ["junshi-research"], "trust_level": 2}],
+    )
+    check("N8 规划产出契约", ip.contract is not None and bool(ip.contract.metadata.get("required_capability")))
+    check("N8 默认验收标准已生成", bool(ip.contract.acceptance))
+    check("N8 授权级别合法", ip.auth_level in ("read", "local-write", "irreversible", "external"))
+    check("N8 回退路径合法", ip.fallback in ("main_direct", "clarify", "delegate"))
+    ip_risky = intent_plan("删除旧记忆条目", cards=[])
+    check("N8 不可逆动作须澄清", ip_risky.auth_level == "irreversible" and ip_risky.needs_clarification)
+    check("N8 副作用停止条件已声明", bool(ip_risky.contract.stop))
+    oc_plan = OrchestratorCore()
+    tp = oc_plan.enqueue_plan(ip)
+    check("N8 规划入队簿记", tp.decision.get("intent", {}).get("capability") == ip.capability)
+    check("N8 澄清态不自动派发", tp.status in ("pending", "awaiting_confirm"))
 
     # ── N1 编排核心 ──────────────────────────────────────────────
     oc = OrchestratorCore()

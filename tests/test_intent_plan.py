@@ -1,0 +1,331 @@
+"""N8 intent_plan 规划器测试：策略映射 / 出价 / 授权定级 / 契约生成。
+
+分类器本体的效果由 intent 包测试覆盖；这里只测 L1 适配层的确定性策略逻辑。
+"""
+from __future__ import annotations
+
+import pytest
+
+from liquid_loop_orchestrator.intent_plan import CLARIFY_CONFIDENCE, CLARIFY_MARGIN, plan
+from liquid_loop_orchestrator.contract import validate_contract
+from liquid_loop_orchestrator.orchestrator import OrchestratorCore
+from liquid_loop.intent.context import Context
+from liquid_loop.intent import conformal
+
+
+def _cards() -> list[dict]:
+    return [
+        {"agent_id": "doubao", "capabilities": ["junshi-research 主力蒸馏"], "trust_level": 2},
+        {"agent_id": "vera", "capabilities": ["code-maintenance 代码审计"], "trust_level": 2},
+    ]
+
+
+def _patch_classifier(monkeypatch, label: str, conf: float) -> None:
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: (label, conf, {label: conf}),
+    )
+
+
+def test_query_policy_read_main_direct(monkeypatch):
+    _patch_classifier(monkeypatch, "query", 0.9)
+    p = plan("现在什么进度", cards=_cards())
+    assert p.auth_level == "read"
+    assert p.fallback == "main_direct"
+    assert p.needs_clarification is False
+    assert p.contract.metadata["auth_level"] == "read"
+    assert validate_contract(p.contract).ok
+
+
+def test_research_delegate_bid_winner(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.8)
+    p = plan("调研这份 arxiv 论文", cards=_cards())
+    assert p.capability == "junshi-research"
+    assert p.auth_level == "local-write"
+    assert len(p.bids) == 1
+    assert p.route is not None and p.route.winner == "doubao"
+    assert p.fallback == "delegate"
+    assert validate_contract(p.contract).ok
+
+
+def test_reset_irreversible_clarify(monkeypatch):
+    _patch_classifier(monkeypatch, "reset", 0.9)
+    p = plan("算了，删除这条记忆", cards=_cards())
+    assert p.auth_level == "irreversible"
+    assert p.needs_clarification
+    assert p.fallback == "clarify"
+    assert p.contract.stop  # 副作用关键词必须显式声明停止条件
+    assert validate_contract(p.contract).ok
+
+
+def test_external_clarify(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.8)
+    p = plan("把报告推送到外部群", cards=[])
+    assert p.auth_level == "external"
+    assert p.needs_clarification and p.fallback == "clarify"
+    assert validate_contract(p.contract).ok
+
+
+def test_contract_metadata_and_boundaries(monkeypatch):
+    _patch_classifier(monkeypatch, "query", 0.9)
+    p = plan("进度如何", cards=[])
+    c = p.contract
+    assert c.metadata["required_capability"] == p.capability
+    assert c.metadata["intent_label"] == "query"
+    assert c.boundary_kind == ["capability"] * len(c.boundaries)
+    assert c.goal == "进度如何"
+
+
+def test_unmatched_card_excluded_from_bids(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.8)
+    p = plan("调研论文", cards=_cards())
+    agent_ids = [b.agent_id for b in p.bids]
+    assert agent_ids == ["doubao"]
+
+
+def test_real_classifier_smoke():
+    p = plan("继续", cards=[])
+    assert isinstance(p.probs, dict)
+    assert p.fallback in ("main_direct", "clarify", "delegate")
+    assert p.contract is not None
+
+
+def _pending_context(task: str) -> Context:
+    ctx = Context()
+    ctx.pending = [task]
+    return ctx
+
+
+def test_continue_phrase_binds_to_pending_task():
+    ctx = _pending_context("调研 E5-Mistral 论文并生成报告")
+    p = plan("继续", cards=[], context=ctx)
+    assert p.label == "continue"
+    assert p.confidence >= CLARIFY_CONFIDENCE
+    assert p.capability == "junshi-research"
+    assert p.contract.inputs == ["上文任务：调研 E5-Mistral 论文并生成报告"]
+    assert p.contract.metadata["context_target"] == "调研 E5-Mistral 论文并生成报告"
+
+
+def test_expand_phrase_uses_pending_context():
+    ctx = _pending_context("完善意图识别上下文匹配规则")
+    p = plan("补充", cards=[], context=ctx)
+    assert p.label == "expand"
+    assert p.contract.metadata["context_target"] == "完善意图识别上下文匹配规则"
+
+
+def test_confirm_phrase_binds_to_pending_approval():
+    ctx = _pending_context("批准落+蒸并写入台账")
+    p = plan("好", cards=[], context=ctx)
+    assert p.label == "confirm"
+    assert p.auth_level == "read"
+
+
+def test_continue_does_not_inherit_pending_delete_authorization():
+    ctx = _pending_context("删除旧的实验记忆并清理台账")
+    p = plan("继续", cards=[], context=ctx)
+    assert p.label == "continue"
+    assert p.auth_level != "irreversible"
+    assert p.contract.metadata["context_target"] == "删除旧的实验记忆并清理台账"
+
+
+def test_confirm_does_not_inherit_pending_external_authorization():
+    ctx = _pending_context("把报告推送到外部群并发布")
+    p = plan("好", cards=[], context=ctx)
+    assert p.label == "confirm"
+    assert p.auth_level != "external"
+
+
+def test_delete_synonym_requires_confirmation():
+    p = plan("删掉旧的实验记忆", cards=[])
+    assert p.auth_level == "irreversible"
+    assert p.needs_clarification and p.contract.stop
+    assert validate_contract(p.contract).ok
+
+
+def test_enqueue_plan_delegate_routes(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.8)
+    p = plan("调研论文", cards=_cards())
+    oc = OrchestratorCore()
+    t = oc.enqueue_plan(p)
+    assert t.status == "pending"
+    assert t.decision["intent"]["winner"] == "doubao"
+    oc.dispatch(t.task_id)
+    done = oc.get(t.task_id)
+    assert done.status == "assigned"
+    assert done.assignee == "doubao"
+
+
+def test_enqueue_plan_clarify_holds_before_confirm(monkeypatch):
+    _patch_classifier(monkeypatch, "reset", 0.9)
+    p = plan("删除旧记忆", cards=[])
+    oc = OrchestratorCore()
+    t = oc.enqueue_plan(p)
+    assert t.status == "awaiting_confirm"
+    assert t.decision["intent"]["blocked"] == "clarify_before_dispatch"
+
+
+def test_low_margin_triggers_clarify(monkeypatch):
+    probs = {"execute": 0.52, "continue": 0.45, "query": 0.03}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("execute", 0.52, probs),
+    )
+    p = plan("调研论文并补充结论", cards=[])
+    assert p.needs_clarification
+    assert p.fallback == "clarify"
+    assert p.context["ambiguity"]["margin"] < CLARIFY_MARGIN
+
+
+def test_high_entropy_triggers_clarify(monkeypatch):
+    probs = {"execute": 0.52, "continue": 0.30, "query": 0.18}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("execute", 0.52, probs),
+    )
+    p = plan("记录这次教训并继续推进", cards=[])
+    assert p.needs_clarification
+    assert p.fallback == "clarify"
+    assert p.context["ambiguity"]["entropy"] >= 0.80
+
+
+def test_high_confidence_clear_second_keeps_direct(monkeypatch):
+    probs = {"execute": 0.85, "continue": 0.10, "query": 0.05}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("execute", 0.85, probs),
+    )
+    p = plan("调研论文并汇总", cards=[])
+    assert p.needs_clarification is False
+    assert p.fallback == "main_direct"
+    assert p.context["ambiguity"]["margin"] >= CLARIFY_MARGIN
+
+
+def test_conformal_single_set_keeps_direct(monkeypatch):
+    """CICC 口径：预测集合单候选 + 清晰概率分布 → 不被 conformal 触发澄清。"""
+    probs = {"execute": 0.85, "continue": 0.10, "query": 0.05}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("execute", 0.85, probs),
+    )
+    monkeypatch.setattr(conformal, "predict_set", lambda p, qhat, adaptive=False: ("execute",))
+    p = plan("调研论文并汇总", cards=[], qhat=0.5)
+    assert p.context["conformal"]["set"] == ["execute"]
+    assert p.context["conformal"]["decision"] == "act"
+    assert p.context["ambiguity"]["margin"] >= CLARIFY_MARGIN
+    assert p.needs_clarification is False
+    assert p.fallback == "main_direct"
+
+
+def test_conformal_multi_set_triggers_clarify(monkeypatch):
+    """集合 2..max_ask → ask（澄清），不静默 reject。"""
+    probs = {"execute": 0.52, "continue": 0.40, "query": 0.08}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("execute", 0.52, probs),
+    )
+    monkeypatch.setattr(
+        conformal, "predict_set", lambda p, qhat, adaptive=False: ("execute", "continue")
+    )
+    p = plan("调研论文并补充结论", cards=[], qhat=0.5)
+    assert p.context["conformal"]["decision"] == "ask"
+    assert p.needs_clarification
+    assert p.fallback == "clarify"
+
+
+def test_conformal_empty_set_clarifies_not_reject(monkeypatch):
+    """空集合 → ask；规划层不使用 conformal 的 reject 硬拒识。"""
+    probs = {"query": 0.4, "discuss": 0.35, "meta": 0.25}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("query", 0.4, probs),
+    )
+    monkeypatch.setattr(conformal, "predict_set", lambda p, qhat, adaptive=False: ())
+    p = plan("这个方案要不要再对齐", cards=[], qhat=0.5)
+    assert p.context["conformal"]["decision"] == "ask"
+    assert p.needs_clarification
+    assert p.fallback == "clarify"
+
+
+def test_conformal_no_qhat_records_uncalibrated(monkeypatch):
+    """未传 qhat（无校准集）→ 不生成集合，标记 uncalibrated，退回 margin/熵兜底。"""
+    probs = {"execute": 0.85, "continue": 0.10, "query": 0.05}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("execute", 0.85, probs),
+    )
+    p = plan("调研论文并汇总", cards=[])
+    assert p.context["conformal"]["status"] == "uncalibrated"
+    assert "set" not in p.context["conformal"]
+    assert p.needs_clarification is False
+
+
+def test_clause_split_rule_only_no_rewrite():
+    """多意图拆分：规则切并列从句，保留原文片段，不生成改写。"""
+    from liquid_loop_orchestrator.intent_plan import _split_clauses
+    clauses = _split_clauses("调研论文并补充结论，另外核对证据锚点")
+    assert clauses == ["调研论文并补充结论", "核对证据锚点"]
+    assert _split_clauses("继续") == ["继续"]
+
+
+def test_plan_records_clause_candidates(monkeypatch):
+    """并列从句候选写入上下文；不改变单标签裁定与派发。"""
+    probs = {"source": 0.6, "expand": 0.3, "query": 0.1}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("source", 0.6, probs),
+    )
+    p = plan("复制打开抖音链接，另外调研长期记忆机制", cards=[])
+    assert p.context["clauses"] == ["复制打开抖音链接", "调研长期记忆机制"]
+
+
+def test_plan_default_acceptance_required(monkeypatch):
+    _patch_classifier(monkeypatch, "query", 0.9)
+    p_read = plan("现在什么进度", cards=[])
+    assert p_read.contract.acceptance == ["truthy"]
+    _patch_classifier(monkeypatch, "execute", 0.8)
+    p_write = plan("调研论文并汇总", cards=[])
+    assert "truthy" in p_write.contract.acceptance
+    assert "length>=10" in p_write.contract.acceptance
+
+
+def test_complete_keeps_prior_failed(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.8)
+    p = plan("调研论文", cards=[])  # 无卡片 → 空出价
+    oc = OrchestratorCore()
+    t = oc.enqueue_plan(p)
+    oc.dispatch(t.task_id)
+    assert oc.get(t.task_id).status == "failed"
+    oc.complete(t.task_id, "任意结果")
+    assert oc.get(t.task_id).status == "failed"
+    assert oc.get(t.task_id).decision["acceptance"]["blocked"] == "prior_failed"
+
+
+def test_complete_refuses_done_without_acceptance(monkeypatch):
+    _patch_classifier(monkeypatch, "query", 0.9)
+    p = plan("进度如何", cards=[])
+    p.contract.acceptance = []  # 模拟契约被清空
+    oc = OrchestratorCore()
+    t = oc.enqueue_plan(p)
+    oc.complete(t.task_id, "结果")
+    assert oc.get(t.task_id).status == "failed"
+    assert oc.get(t.task_id).decision["acceptance"]["blocked"] == "acceptance_missing"
+
+
+def test_ood_low_similarity_triggers_clarify(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.9)
+    monkeypatch.setattr("liquid_loop_orchestrator.intent_plan.OOD_MIN_SIMILARITY", 0.9)
+    monkeypatch.setattr(
+        "liquid_loop.intent.userintent.prototype_similarity",
+        lambda text, matcher=None: {"execute": 0.2, "query": 0.15},
+    )
+    p = plan("完全不在意图池内的一句话", matcher=object())
+    assert p.needs_clarification is True
+    assert "ood_similarity" in p.rationale[-1]
+    assert p.context["ood"]["max_similarity"] == pytest.approx(0.2)
+    assert p.context["ood"]["top_label"] == "execute"
+
+
+def test_ood_empty_when_matcher_absent(monkeypatch):
+    _patch_classifier(monkeypatch, "query", 0.9)
+    p = plan("现在什么进度")
+    assert p.context["ood"] == {}

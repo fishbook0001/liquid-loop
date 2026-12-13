@@ -55,6 +55,7 @@ from .bucket_brigade_credit import assign_credit, Contribution  # 信用分配�
 from .cost_meter import CostMeter, Usage  # per-agent 成本/令牌计量 + 会话缓存亲和（蒸馏 magpie v392，2026-10-21 接活）
 from .session import SessionState, mark_abort, recover, save_session, load_session
 from .recall_filter import adaptive_recall
+from .multihop_expansion import expand_multihop_evidence
 from .rar import RARIndex, build_or_cache  # 公共检索 API（原 workspace 局部 import）
 # TTL 回收入口：evict_expired 是 WorkspaceState 实例方法（见 workspace.py:254），
 # 已随 WorkspaceState 一并导出；cli.prune 经 state.evict_expired() 调用。

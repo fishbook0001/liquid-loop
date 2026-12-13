@@ -20,7 +20,7 @@ TRIPLE_BOUNDARIES = ("capability", "knowledge", "tool")
 SIDE_EFFECT_KEYWORDS = (
     "delete", "rm ", "remove", "overwrite", "format",
     "send", "pay", "purchase", "transfer",
-    "删除", "覆盖", "格式化", "发送", "付款", "支付", "清空", "卸载", "转账",
+    "删除", "删掉", "删去", "覆盖", "格式化", "发送", "付款", "支付", "清空", "卸载", "转账",
 )
 
 

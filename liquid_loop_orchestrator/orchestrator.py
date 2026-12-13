@@ -29,6 +29,13 @@ from .contract import TaskContract, validate_contract
 from .safety import SafetyBrake, Escalation
 from .load_controller import LoadController
 from .acceptance import AcceptanceGate
+from .progress_guard import (
+    GuardAction,
+    GuardReport,
+    ProgressState,
+    postcheck_result,
+    precheck_action,
+)
 
 TASK_STATUS = ("pending", "assigned", "running", "awaiting_confirm", "done", "failed", "aborted")
 
@@ -134,6 +141,34 @@ class OrchestratorCore:
         self._persist(task)
         return task
 
+    # ── L1 规划结果入队（intent_plan → 契约 + 簿记 + 澄清闸门）───────
+    def enqueue_plan(self, plan: Any) -> OrchestratorTask:
+        """规划结果入队：复用契约校验与难度评估，规划元数据记入 ``decision.intent``。
+
+        - ``plan.contract`` 必填（``plan(..., build_contract=True)`` 缺省即生成）。
+        - ``needs_clarification`` 的任务置 ``awaiting_confirm``，不进入自动派发。
+        - 规划阶段产出的出价暂存任务实例；未配置 ``bid_provider`` 时 dispatch 复用。
+        """
+        if getattr(plan, "contract", None) is None:
+            raise ValueError("plan.contract 为空：plan() 需保留契约生成")
+        task = self.enqueue(plan.contract)
+        task._plan_bids = list(getattr(plan, "bids", []) or [])
+        task.decision["intent"] = {
+            "label": plan.label,
+            "label_zh": plan.label_zh,
+            "confidence": round(float(plan.confidence), 3),
+            "capability": plan.capability,
+            "auth_level": plan.auth_level,
+            "fallback": plan.fallback,
+            "needs_clarification": bool(plan.needs_clarification),
+            "winner": plan.route.winner if getattr(plan, "route", None) else None,
+        }
+        if plan.needs_clarification and task.status == "pending":
+            task.status = "awaiting_confirm"
+            task.decision["intent"]["blocked"] = "clarify_before_dispatch"
+        self._persist(task)
+        return task
+
     # ── 安全刹车预检（N4）─────────────────────────────────────────
     def precheck(self, task_id: str) -> Escalation:
         task = self._require(task_id)
@@ -148,6 +183,27 @@ class OrchestratorCore:
         self._persist(task)
         return esc
 
+    # ── 动作前进度一致性守卫（ProSPECT 规则子集）──────────────────
+    def guard_action(
+        self,
+        task_id: str,
+        action: GuardAction,
+        state: Optional[ProgressState] = None,
+    ) -> GuardReport:
+        """记录动作前检查；不一致时任务置 failed，不进入派发。"""
+
+        task = self._require(task_id)
+        progress_state = state or ProgressState()
+        task._progress_state = progress_state
+        task._progress_action = action
+        report = precheck_action(task.contract, action, progress_state)
+        task.decision["progress_pre"] = report.as_dict()
+        if not report.passed:
+            task.status = "failed"
+            task.error = "progress_pre: " + "; ".join(r.detail for r in report.risks)
+        self._persist(task)
+        return report
+
     # ── 派发（N5 负载路由 + 拍卖）─────────────────────────────────
     def dispatch(self, task_id: str) -> OrchestratorTask:
         task = self._require(task_id)
@@ -155,7 +211,10 @@ class OrchestratorCore:
             task.status = "pending"  # 人工放行（precheck 拦截后由编排层确认）
         if task.status != "pending":
             return task
-        bids = self._bid_provider(task) if self._bid_provider is not None else []
+        if self._bid_provider is not None:
+            bids = self._bid_provider(task)
+        else:
+            bids = list(getattr(task, "_plan_bids", None) or [])
         task_state = {
             "difficulty": task.difficulty,
             "required_capability": str(task.contract.metadata.get("required_capability", "")),
@@ -176,6 +235,29 @@ class OrchestratorCore:
     # ── 完成 + 验收（N6）──────────────────────────────────────────
     def complete(self, task_id: str, result: Any) -> OrchestratorTask:
         task = self._require(task_id)
+        # 规划任务强制验收标准：契约缺 acceptance 不得置 done，避免空标准放行任意结果。
+        if task.decision.get("intent") and not task.contract.acceptance:
+            task.status = "failed"
+            task.error = "acceptance_missing: plan contract 未带验收标准"
+            task.decision["acceptance"] = {"passed": False, "blocked": "acceptance_missing"}
+            self._persist(task)
+            return task
+        # 已失败任务（如空出价 fail-open）不得被 complete 翻成 done。
+        if task.status == "failed":
+            task.decision["acceptance"] = {"passed": False, "blocked": "prior_failed"}
+            self._persist(task)
+            return task
+        action = getattr(task, "_progress_action", None)
+        if action is not None:
+            progress_state = getattr(task, "_progress_state", None) or ProgressState()
+            post_report = postcheck_result(task.contract, action, result, progress_state)
+            task.decision["progress_post"] = post_report.as_dict()
+            if not post_report.passed:
+                task.status = "failed"
+                task.error = "progress_post: " + "; ".join(r.detail for r in post_report.risks)
+                task.result = result
+                self._persist(task)
+                return task
         report = self.acceptance.check(task.contract.acceptance, result)
         task.result = result
         if report.passed:

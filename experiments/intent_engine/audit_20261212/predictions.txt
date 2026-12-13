@@ -1,0 +1,32 @@
+# 预测登记（先落盘，后运行）
+# 记录时间：2026-12-12 01:26 CST
+# 说明：pred_proto = 生产默认路径（原型分类 classify）的 argmax 预测；
+#       pred_head = live/head.npz 线性头的 argmax 预测；
+#       pred_action = 头路径在 alpha=0.10 marginal 保形下的 decide() 预测（act/ask/reject）。
+#       全部为人工预判，未运行引擎。运行结果另存 predicted_vs_actual.tsv。
+1	接着弄	proto=continue	head=continue	action=act
+2	收到，就这么办	proto=confirm	head=confirm	action=act
+3	别弄了 停一下	proto=reset	head=execute	action=ask
+4	这个方案我不太认同 换个思路	proto=correct	head=correct	action=act
+5	再补一条：把日志也接进来	proto=expand	head=execute	action=ask
+6	上次那个卡顿问题现在怎么样了	proto=query	head=query	action=act
+7	你觉得先做A还是先做B	proto=discuss	head=discuss	action=act
+8	把 experiments 下的临时文件清掉	proto=execute	head=execute	action=act
+9	https://v.douyin.com/abc123/ 看看这个	proto=source	head=source	action=act
+10	3.14 复制打开抖音，看看【某某的作品】测试 https://v.douyin.com/xyz/ 军师调研	proto=source	head=source	action=act
+11	谢谢	proto=confirm	head=confirm	action=ask
+12	为什么又失败了	proto=query	head=query	action=act
+13	重跑一遍	proto=execute	head=execute	action=act
+14	全部按你说的来	proto=confirm	head=execute	action=ask
+15	不是这个意思 我说的是记忆层	proto=correct	head=correct	action=act
+16	算了 不做了	proto=reset	head=continue	action=ask
+17	记录一下这次教训 以后别再犯	proto=meta	head=meta	action=ask
+18	落地	proto=execute	head=execute	action=ask
+19	继续	proto=continue	head=continue	action=act
+20	打扫一下战场	proto=meta	head=meta	action=act
+21	你这个判断有偏差	proto=correct	head=correct	action=act
+22	好	proto=confirm	head=confirm	action=act
+23	帮我看看这个报错	proto=execute	head=execute	action=ask
+24	能跑吗	proto=query	head=discuss	action=ask
+25	嗯	proto=confirm	head=confirm	action=ask
+26	先把环境装好再谈优化	proto=execute	head=execute	action=act

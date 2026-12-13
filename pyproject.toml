@@ -53,6 +53,15 @@ docs = [
     "mkdocs-material>=9.4.0",
     "mkdocstrings[python]>=0.24.0",
 ]
+# 语义匹配器（bge embedding）为可选实验依赖：核心运行时与原型分类路径不导入 torch / transformers。
+semantic = [
+    "torch>=2.2",
+    "transformers>=4.40",
+]
+# 实验线性头与保形数学测试使用 numpy；生产原型分类路径不依赖。
+experiments = [
+    "numpy>=1.26",
+]
 
 [project.urls]
 Homepage = "https://github.com/fishbook0001/liquid-loop"

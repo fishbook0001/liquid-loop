@@ -1,0 +1,511 @@
+"""N8 意图规划器 — 会话语句 → 可派发契约（L1 前置路由层）。
+
+位置分工（与编排结论一致，避免层级重叠）：
+  - ``liquid_loop.intent``：感知 / 认知 / 分析 / 保形 / 十类用户意图分类，
+    回答「这句话是什么意图」。
+  - ``liquid_loop_orchestrator``：契约校验、安全刹车、拍卖派发、验收、记忆动作，
+    回答「任务怎么跑」。
+  - 本模块：两者之间的薄适配。把分类结果映射成能力声明、授权级别、候选出价与
+    澄清判定，产出 :class:`TaskContract` 交回 ``OrchestratorCore.enqueue``。
+    本模块不直接执行任务、不写共享记忆、不回用户。
+
+分层边界：
+  L0 主会话：唯一对话主体与写者。
+  L1 本模块：分类 + 策略映射 + 候选出价 + 澄清判定；无副作用。
+  L2 执行代理：只接收有界子任务，结果结构化回传。
+
+授权级别（auth_level）：
+  read          只读查询 / 征询，不写入。
+  local-write   本地写入（记忆、台账、报告）；不触不可逆删除与对外推送。
+  irreversible  删除 / 覆盖 / 溶解等不可逆动作；必须人工确认。
+  external      对外发送 / 推送 / 发布 / 支付；必须人工确认。
+"""
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+from liquid_loop.auction_route import Bid, RouteDecision, route
+from liquid_loop.intent import conformal
+from .contract import TaskContract
+
+# ── 分类置信度低于此值 → 交回主会话澄清（与 safety 低置信红线 0.5 对齐）──
+CLARIFY_CONFIDENCE = 0.5
+CLARIFY_MARGIN = 0.10
+CLARIFY_ENTROPY = 0.80
+
+# 策略表：意图标签 → (默认能力, 授权级别, 是否允许委派)
+# 能力字段只是路由标签，真正的能力匹配由 AgentCard / 出价侧声明承载。
+_POLICY: dict[str, tuple[str, str, bool]] = {
+    "execute": ("general-execute", "local-write", True),
+    "continue": ("general-execute", "local-write", True),
+    "confirm": ("reasoning", "read", False),
+    "correct": ("memory-governance", "local-write", True),
+    "expand": ("general-execute", "local-write", True),
+    "query": ("reasoning", "read", False),
+    "discuss": ("reasoning", "read", False),
+    "reset": ("ops", "irreversible", False),
+    "meta": ("workflow-governance", "local-write", True),
+    "source": ("research-ingest", "read", True),
+}
+
+# 能力细化关键词：命中即覆盖策略默认能力（按顺序，先命中先定）。
+_CAPABILITY_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("junshi-research", ("调研", "搜索", "论文", "arxiv", "抖音", "视频", "报告", "research", "arxiv.org")),
+    ("code-maintenance", ("代码", "调试", "审计", "重构", "脚本", "bug", "code", "debug", "review")),
+    ("memory-governance", ("记忆", "锚点", "证据", "溶解", "治理", "memory", "anchor", "evidence")),
+    ("ops", ("服务", "重启", "端口", "网络", "dns", "部署", "运维", "8790", "process")),
+)
+
+# 不可逆副作用关键词（与 contract.SIDE_EFFECT_KEYWORDS 口径互补，此处只做授权定级）。
+_IRREVERSIBLE_WORDS = (
+    "删除", "删掉", "删去", "清除", "清空", "覆盖", "格式化", "卸载", "移除", "溶解", "撤销", "抹除",
+    "delete", "remove", "overwrite", "format", "dissolve",
+)
+# 对外动作关键词。
+_EXTERNAL_WORDS = (
+    "发送", "推送", "发布", "提交", "支付", "转账", "对外",
+    "send", "publish", "push", "transfer", "post",
+)
+
+_LABEL_ZH: dict[str, str] = {
+    "execute": "执行", "continue": "继续", "confirm": "确认",
+    "correct": "纠正", "expand": "追加", "query": "询问",
+    "discuss": "征询", "reset": "撤回", "meta": "元指令",
+    "source": "投料",
+}
+
+# 模型不可用时的规则兜底标签（零向量、零模型，只保分类不崩）。
+_RULE_FALLBACK: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("continue", ("继续", "接着", "往下", "下一步")),
+    ("confirm", ("好的", "好", "接受", "批准", "确认")),
+    ("correct", ("不对", "不是", "修正", "纠正", "偏差")),
+    ("expand", ("补充", "另外", "追加", "拓宽", "再加")),
+    ("query", ("为什么", "进度", "状态", "能不能", "什么情况", "怎么")),
+    ("discuss", ("要不要", "你觉得", "可行吗", "需要吗", "如何看")),
+    ("reset", ("算了", "不用了", "放弃", "停", "中止")),
+    ("meta", ("打扫", "制度", "教训", "流程", "固化", "规则")),
+    ("source", ("链接", "抖音", "视频", "文件", "素材", "投喂", "复制打开")),
+)
+
+# 原型相似度 OOD 阈值：matcher 可用时计算语句与原型的最大余弦相似度；
+# 低于此值交回澄清。阈值无校准样本前保持 0.0（分支接通但不触发），不在此训练或调优。
+OOD_MIN_SIMILARITY = 0.0
+
+# 多意图拆分：只切规则可识别的并列从句（逗号 / 分号 / 「然后 / 另外 / 补充」等接续词），
+# 不生成改写、不训练新模型；从句候选只写入上下文供裁定，不在本层压回单标签硬分类。
+_CLAUSE_SPLIT_RE = re.compile(r"[，;；]|然后|另外|追加|再加|再者|同时")
+
+# 零指代短语：必须结合 pending 开放任务判定；纯句子本身无法区分继续 / 确认 / 追加。
+_CONTINUE_PHRASES = frozenset({
+    "继续", "接着", "往下", "下一步", "再来", "接着来", "接着做", "继续做",
+    "往下推进", "同上", "照旧", "同样",
+})
+_CONFIRM_PHRASES = frozenset({"好", "好的", "接受", "批准", "确认", "同意"})
+_EXPAND_PHRASES = frozenset({"补充", "另外", "追加", "拓宽", "再加", "再补", "加一条", "补充一点"})
+_CONTEXT_CONFIDENCE = 0.82
+
+
+@dataclass
+class IntentPlan:
+    """一轮语句的规划结果：分类 + 策略 + 候选出价 + 契约。"""
+
+    text: str
+    label: str
+    label_zh: str
+    confidence: float
+    probs: dict[str, float] = field(default_factory=dict)
+    capability: str = ""
+    auth_level: str = "read"
+    needs_clarification: bool = False
+    fallback: str = "main_direct"          # main_direct | clarify | delegate
+    rationale: list[str] = field(default_factory=list)
+    candidates: list[dict] = field(default_factory=list)
+    bids: list[Bid] = field(default_factory=list)
+    route: Optional[RouteDecision] = None
+    contract: Optional[TaskContract] = None
+    context: dict[str, Any] = field(default_factory=dict)
+
+    def as_dict(self) -> dict:
+        return {
+            "text": self.text,
+            "label": self.label,
+            "label_zh": self.label_zh,
+            "confidence": round(self.confidence, 3),
+            "probs": {k: round(v, 3) for k, v in self.probs.items()},
+            "capability": self.capability,
+            "auth_level": self.auth_level,
+            "needs_clarification": self.needs_clarification,
+            "fallback": self.fallback,
+            "rationale": list(self.rationale),
+            "candidates": list(self.candidates),
+            "winner": self.route.winner if self.route else None,
+            "contract": self.contract.to_dict() if self.contract else None,
+            "context": dict(self.context),
+        }
+
+
+def _context_snapshot(context: Any) -> dict[str, Any]:
+    """抽取有界上下文：pending 是强任务状态，recent 仅作能力匹配参考。"""
+    if context is None:
+        return {"target": "", "pending": [], "recent": ""}
+    pending = list(getattr(context, "pending", None) or [])
+    turns = list(getattr(context, "turns", None) or [])
+    recent = ""
+    if turns:
+        recent = str(getattr(turns[-1], "text", ""))[:120]
+    return {
+        "target": str(pending[0]) if pending else "",
+        "pending": [str(item) for item in pending[:3]],
+        "recent": recent,
+    }
+
+
+def _rule_fallback_label(text: str) -> tuple[str, float, dict[str, float]]:
+    """语义分类不可用时的关键词兜底；置信度记 0.0，调用方不得据此自动委派。"""
+    for label, words in _RULE_FALLBACK:
+        if any(w in text for w in words):
+            return label, 0.0, {label: 0.0}
+    return "execute", 0.0, {"execute": 0.0}
+
+
+def _ambiguity_metrics(probs: dict[str, float]) -> dict[str, float]:
+    vals = sorted((float(v) for k, v in probs.items() if not k.startswith("_")), reverse=True)
+    if not vals:
+        return {"top1": 0.0, "top2": 0.0, "margin": 0.0, "entropy": 0.0}
+    top1, top2 = vals[0], vals[1] if len(vals) > 1 else 0.0
+    if len(vals) <= 1:
+        entropy = 0.0
+    else:
+        entropy = -sum(p * math.log(p) for p in vals if p > 0) / math.log(len(vals))
+    return {"top1": top1, "top2": top2, "margin": top1 - top2, "entropy": entropy}
+
+
+def _ambiguity_clarification(probs: dict[str, float]) -> bool:
+    metrics = _ambiguity_metrics(probs)
+    return metrics["margin"] < CLARIFY_MARGIN or metrics["entropy"] >= CLARIFY_ENTROPY
+
+
+def classify_turn(
+    text: str,
+    matcher: Any = None,
+    context: Any = None,
+) -> tuple[str, float, dict[str, float]]:
+    """十类意图分类。模型 / 匹配池不可用时降级为规则兜底，不抛断编排。
+
+    pending 开放任务是强上下文证据；零指代短语先按上下文状态定类，再交语义分类。
+    """
+    raw = (text or "").strip()
+    snapshot = _context_snapshot(context)
+    target = snapshot["target"]
+    if not raw:
+        return "query", 0.0, {"query": 0.0}
+    if target:
+        if raw in _CONTINUE_PHRASES:
+            return "continue", _CONTEXT_CONFIDENCE, {"continue": _CONTEXT_CONFIDENCE}
+        if raw in _CONFIRM_PHRASES:
+            return "confirm", _CONTEXT_CONFIDENCE, {"confirm": _CONTEXT_CONFIDENCE}
+        if raw in _EXPAND_PHRASES:
+            return "expand", _CONTEXT_CONFIDENCE, {"expand": _CONTEXT_CONFIDENCE}
+    try:
+        from liquid_loop.intent import userintent
+
+        classify_text = raw if not target else f"{raw}\n上文任务：{target}"
+        probs = userintent.classify(classify_text, matcher=matcher)
+        if not probs:
+            return _rule_fallback_label(raw)
+        label = max(probs, key=lambda k: probs[k])
+        return label, float(probs[label]), dict(probs)
+    except (ImportError, FileNotFoundError, OSError, RuntimeError, ValueError) as exc:
+        label, conf, probs = _rule_fallback_label(raw)
+        return label, conf, {**probs, "_degraded": type(exc).__name__}
+
+
+def _split_clauses(text: str) -> list[str]:
+    """规则并列从句拆分。只切边界连接词与分隔符；空段丢弃，不做语义改写。"""
+    raw = (text or "").strip()
+    if not raw:
+        return []
+    parts = [seg.strip() for seg in _CLAUSE_SPLIT_RE.split(raw) if seg and seg.strip()]
+    return parts or [raw]
+
+
+def _refine_capability(text: str, context_target: str, base: str) -> str:
+    combined = f"{text} {context_target}"
+    for capability, words in _CAPABILITY_RULES:
+        if any(w in combined for w in words):
+            return capability
+    return base
+
+
+def _escalate_auth(text: str, context_target: str, base: str) -> str:
+    """授权升级只认当前语句的副作用动词；pending 目标只提供任务对象与能力。
+
+    继续 / 确认类短语继承待办对象时，不应把待办标题里的“删除 / 推送”自动
+    升级成不可逆或对外授权；副作用必须由当前语句显式表达后再澄清拦截。
+    """
+    if any(w in text for w in _IRREVERSIBLE_WORDS):
+        return "irreversible"
+    if any(w in text for w in _EXTERNAL_WORDS):
+        return "external"
+    return base
+
+
+def _card_blob(card: dict) -> str:
+    """把卡片能力字段拼成可匹配文本；兼容 memory 侧 capabilities 与 core skills 两种 schema。"""
+    parts: list[str] = []
+    parts.extend(str(x) for x in card.get("capabilities") or [])
+    skills = card.get("skills") or []
+    for s in skills:
+        if isinstance(s, dict):
+            parts.append(str(s.get("name") or s.get("id") or ""))
+        else:
+            parts.append(str(s))
+    parts.append(str(card.get("role") or ""))
+    return " ".join(p for p in parts if p)
+
+
+# 能力标签 → 中文/通用别名。真实卡片以中文能力声明为主，英文标签不能直接子串匹配；
+# 空别名表表示通用能力，卡片只要有非空声明即视为可承接。
+_CAPABILITY_ALIASES: dict[str, tuple[str, ...]] = {
+    "junshi-research": ("调研", "蒸馏", "报告", "research", "arxiv"),
+    "code-maintenance": ("代码", "调试", "审计", "重构", "coding", "debug", "review"),
+    "memory-governance": ("记忆", "锚点", "证据", "治理", "memory", "anchor"),
+    "ops": ("服务", "重启", "网络", "部署", "运维", "process"),
+    "workflow-governance": ("流程", "制度", "规则", "workflow"),
+    "research-ingest": ("素材", "链接", "视频", "文件", "投料", "source"),
+}
+
+
+def _cards_to_bids(cards: Optional[list[dict]], capability: str,
+                   confidence: float) -> tuple[list[Bid], list[dict]]:
+    """卡片 → 拍卖出价。只出能力匹配的卡片；未匹配卡片留给拍卖全池兜底，不在此硬塞。"""
+    bids: list[Bid] = []
+    candidates: list[dict] = []
+    aliases = _CAPABILITY_ALIASES.get(capability, ())
+    for card in cards or []:
+        agent_id = str(card.get("agent_id") or card.get("name") or "")
+        if not agent_id:
+            continue
+        blob = _card_blob(card)
+        if aliases:
+            matched = any(a in blob for a in aliases)
+        else:
+            matched = bool(blob)
+        reason = f"capability={capability}" + ("; matched" if matched else "; unmatched")
+        if not matched:
+            continue
+        bid = Bid(
+            agent_id=agent_id,
+            declared_capability=capability,
+            confidence=confidence,
+            bid_value=confidence,
+            trust_level=int(card.get("trust_level", 2)),
+            metadata={"card_version": card.get("card_version", ""), "reason": reason},
+        )
+        bids.append(bid)
+        candidates.append({"agent_id": agent_id, "confidence": confidence, "reason": reason})
+    return bids, candidates
+
+
+def _conformal_decision(probs: dict[str, float], qhat: Optional[float]) -> dict[str, Any]:
+    """CICC 式预测集合接入规划层。
+
+    口径：
+      - 未传 qhat（无校准集 / 样本不足）→ status=uncalibrated，退回 margin/熵兜底，
+        不生成集合、不做保形裁定。
+      - 空集合 / 多候选 → ask（澄清）；单候选 → act。
+      - conformal.decide 的 reject 在规划层降级为 ask：本层不做静默硬拒识，
+        集合过大同样交回主会话澄清。
+    """
+    if qhat is None:
+        return {"status": "uncalibrated"}
+    clean = {k: v for k, v in probs.items() if not k.startswith("_")}
+    try:
+        pred_set = conformal.predict_set(clean, qhat)
+        raw = conformal.decide(pred_set)
+    except (TypeError, ValueError, KeyError):
+        return {"status": "error", "decision": "ask"}
+    decision = "ask" if raw == "reject" else raw
+    return {"status": "calibrated", "set": list(pred_set), "decision": decision, "raw": raw}
+
+
+def plan(
+    text: str,
+    cards: Optional[list[dict]] = None,
+    matcher: Any = None,
+    *,
+    context: Any = None,
+    qhat: Optional[float] = None,
+    build_contract: bool = True,
+) -> IntentPlan:
+    """一轮语句 → IntentPlan。纯函数式编排，不触碰运行时状态。
+
+    Args:
+        text: 用户原始语句。
+        cards: 可选代理卡片字典列表（memory schema 或 core AgentCard dict 均可）。
+        matcher: 可选语义匹配器；缺省由 intent 包惰性池提供。
+        context: 可选对话上下文；pending 开放任务用于零指代短语定类。
+        qhat: 保形预测校准分位数；None 表示无校准集，保形集合不启用。
+        build_contract: 是否同时产出 TaskContract；False 时只给规划与出价。
+    """
+    raw = (text or "").strip()
+    snapshot = _context_snapshot(context)
+    target = snapshot["target"]
+    label, confidence, probs = classify_turn(raw, matcher=matcher, context=context)
+    base_capability, base_auth, delegate_ok = _POLICY.get(label, ("general-execute", "local-write", True))
+    capability = _refine_capability(raw, target, base_capability)
+    auth_level = _escalate_auth(raw, target, base_auth)
+
+    rationale: list[str] = [f"intent={label}", f"auth={auth_level}", f"capability={capability}"]
+    if target:
+        rationale.append(f"context_target={target}")
+    if "_degraded" in probs:
+        rationale.append(f"classifier_degraded:{probs['_degraded']}")
+
+    ambiguity = _ambiguity_metrics(probs)
+    ambiguous = _ambiguity_clarification(probs)
+    conformal_decision = _conformal_decision(probs, qhat)
+    conformal_ask = conformal_decision.get("decision") == "ask"
+
+    ood: dict[str, Any] = {}
+    if matcher is not None:
+        try:
+            from liquid_loop.intent import userintent
+
+            sims = userintent.prototype_similarity(raw, matcher)
+            top_label = max(sims, key=lambda k: sims[k])
+            ood = {
+                "top_label": top_label,
+                "max_similarity": sims[top_label],
+                "scores": {k: round(float(v), 4) for k, v in sims.items()},
+            }
+        except (ImportError, FileNotFoundError, OSError, RuntimeError, ValueError) as exc:
+            ood = {"error": type(exc).__name__}
+    ood_low = ood.get("max_similarity", 1.0) < OOD_MIN_SIMILARITY
+
+    needs_clarification = (
+        confidence < CLARIFY_CONFIDENCE
+        or auth_level in ("irreversible", "external")
+        or ambiguous
+        or conformal_ask
+        or ood_low
+    )
+    if label == "reset":
+        needs_clarification = True
+    if needs_clarification:
+        reasons = []
+        if confidence < CLARIFY_CONFIDENCE:
+            reasons.append("low_confidence")
+        if auth_level in ("irreversible", "external"):
+            reasons.append("irreversible_or_external")
+        if label == "reset":
+            reasons.append("reset")
+        if ambiguous:
+            reasons.append("margin_or_entropy")
+        if conformal_ask:
+            reasons.append("conformal_set")
+        if ood_low:
+            reasons.append("ood_similarity")
+        rationale.append("clarify:" + ",".join(reasons))
+    if ambiguous:
+        rationale.append(
+            f"ambiguity:margin={ambiguity['margin']:.3f};entropy={ambiguity['entropy']:.3f}"
+        )
+
+    bids, candidates = _cards_to_bids(cards, capability, confidence)
+
+    route_decision: Optional[RouteDecision] = None
+    if bids:
+        route_decision = route(
+            task_state={"difficulty": 1.0, "required_capability": capability},
+            bids=bids,
+        )
+        if route_decision.winner:
+            rationale.append(f"winner={route_decision.winner}")
+
+    if needs_clarification:
+        fallback = "clarify"
+    elif bids and delegate_ok:
+        fallback = "delegate"
+    else:
+        fallback = "main_direct"
+
+    plan_obj = IntentPlan(
+        text=raw,
+        label=label,
+        label_zh=_LABEL_ZH.get(label, label),
+        confidence=confidence,
+        probs={k: v for k, v in probs.items() if k != "_degraded"},
+        capability=capability,
+        auth_level=auth_level,
+        needs_clarification=needs_clarification,
+        fallback=fallback,
+        rationale=rationale,
+        candidates=candidates,
+        bids=bids,
+        route=route_decision,
+        context=snapshot,
+    )
+    plan_obj.context["ambiguity"] = ambiguity
+    plan_obj.context["conformal"] = conformal_decision
+    plan_obj.context["ood"] = ood
+    clauses = _split_clauses(raw)
+    if len(clauses) > 1:
+        plan_obj.context["clauses"] = clauses
+
+    if build_contract:
+        context_inputs = [f"上文任务：{target}"] if target else []
+        plan_obj.contract = to_contract(plan_obj, inputs=context_inputs)
+    return plan_obj
+
+
+def _default_acceptance(auth_level: str) -> list[str]:
+    """规划任务缺省验收规则：read 只要求结果非空；local-write 额外要求内容达标长度。"""
+    if auth_level == "local-write":
+        return ["truthy", "length>=10"]
+    return ["truthy"]
+
+
+def to_contract(
+    plan_obj: IntentPlan,
+    *,
+    goal: Optional[str] = None,
+    inputs: Optional[list[str]] = None,
+    acceptance: Optional[list[str]] = None,
+) -> TaskContract:
+    """把规划结果落成 TaskContract；边界与停止条件按授权级别生成。"""
+    boundaries: list[str] = []
+    if plan_obj.auth_level == "read":
+        boundaries.append("只读：不写入共享记忆与台账")
+    elif plan_obj.auth_level == "local-write":
+        # 措辞避开 SIDE_EFFECT_KEYWORDS 原词：边界文本不得自身触发副作用未声明拦截
+        boundaries.append("本地写入限于记忆 / 台账 / 报告；不做不可逆清理；不触达对外渠道")
+    elif plan_obj.auth_level in ("irreversible", "external"):
+        boundaries.append("须人工确认后执行；未确认前不触达副作用")
+
+    stop: list[str] = []
+    side_hit = any(w in plan_obj.text for w in _IRREVERSIBLE_WORDS + _EXTERNAL_WORDS)
+    if side_hit:
+        stop.append("命中删除/删掉/删去/覆盖/发送/支付等副作用关键词即停止，交回人工确认")
+
+    metadata = {
+        "required_capability": plan_obj.capability,
+        "auth_level": plan_obj.auth_level,
+        "intent_label": plan_obj.label,
+        "intent_confidence": round(plan_obj.confidence, 3),
+        "fallback": plan_obj.fallback,
+        "context_target": plan_obj.context.get("target", ""),
+        "context_pending": list(plan_obj.context.get("pending", [])),
+    }
+    return TaskContract(
+        goal=(goal or plan_obj.text)[:500],
+        inputs=list(inputs or []),
+        boundaries=boundaries,
+        acceptance=list(acceptance) if acceptance else _default_acceptance(plan_obj.auth_level),
+        stop=stop,
+        boundary_kind=["capability"] * len(boundaries),
+        metadata=metadata,
+    )

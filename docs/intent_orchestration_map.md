@@ -1,0 +1,269 @@
+# 意图编排与军师台账技术地图（宏观 → 微观）
+
+更新时间：2026-12-12。代码基线：`liquidloop-core/` 与 `/Volumes/Fishbook/液环/junshi/`。
+
+## 0. 结论先行
+
+更合理的编排不是让子代理直接进入主会话抢话、自己判断意图；而是：
+
+1. **L0 主会话**持有唯一对话状态、上下文快照和用户可见回复入口。
+2. **L1 意图侧车**把一句话映射成 `IntentPlan`：意图标签、能力、授权级别、候选出价、澄清判定、`TaskContract`。侧车无副作用，不写记忆、不聊天。
+3. **L2 编排/执行代理**只接收有界 `TaskContract`；能力不符、契约无效或需要确认时，返回 blocked / awaiting_confirm，由 L0 重新规划。
+4. **军师台账与闸门层**负责报告、registry、wire/ab/recall/closure 验收；它是证据与账本层，不替代运行时编排。
+
+子代理若承担意图识别，应作为 L1 可调用的无状态分类 worker：只回传标签、置信度、概率分布和理由；策略、授权、契约生成仍由 `intent_plan.py` 收口。
+
+## 1. 分层架构
+
+### L0 主会话层
+
+**职责**
+
+- 维护当前用户语句、pending 开放任务、最近上下文。
+- 决定是否直接回答、澄清、委派或交回主会话重试。
+- 所有用户可见回复只从 L0 出口产生。
+
+**上下文边界**
+
+- `intent_plan._context_snapshot(context)` 只抽取：`target`（首个 pending）、`pending` 前三项、最近一条 `turns.text` 前 120 字。
+- 不把完整历史、个人文件或无关会话塞进执行代理。
+
+### L1 意图规划侧车
+
+**模块**：`liquid_loop_orchestrator/intent_plan.py`
+
+| 微观对象 | 职责 | 输出/字段 |
+|---|---|---|
+| `classify_turn(text, matcher, context)` | 意图分类；pending 上下文先识别 continue / confirm / expand，再交语义分类或规则兜底 | `(label, confidence, probs)` |
+| `_refine_capability(text, context_target, base)` | 按当前语句与 pending 目标细化能力标签 | 能力字符串 |
+| `_escalate_auth(text, context_target, base)` | 授权升级；只扫描当前语句的不可逆/对外动词，pending 目标不继承删除、推送级别 | `read` / `local-write` / `irreversible` / `external` |
+| `_cards_to_bids(cards, capability, confidence)` | 按能力声明生成代理出价 | `bids`, `candidates` |
+| `plan(...)` | 一轮语句 → `IntentPlan`；纯函数，不触碰运行时状态 | `IntentPlan` |
+| `to_contract(plan_obj, ...)` | 规划结果落成可派发契约 | `TaskContract` |
+
+**`IntentPlan` 关键字段**：`text`, `label`, `label_zh`, `confidence`, `probs`, `capability`, `auth_level`, `needs_clarification`, `fallback`, `rationale`, `candidates`, `bids`, `route`, `contract`, `context`。
+
+**策略表**：`_POLICY` 将标签映射为默认能力、授权级别、是否允许委派。例如 `query` → `reasoning/read`，`execute` / `continue` / `expand` → `general-execute/local-write`，`reset` → `ops/irreversible`。
+
+**授权边界（本轮修复）**
+
+- `继续`、`好`、`补充` 可以继承 pending 任务对象和能力。
+- 但 pending 标题里的“删除”“推送”不能自动把当前零指代短语升级成 `irreversible` 或 `external`。
+- 副作用动词必须由当前语句显式表达；高风险级别进入 `clarify`，不自动派发。
+
+### L2 编排与执行层
+
+**模块**：`liquid_loop_orchestrator/orchestrator.py`
+
+| 微观对象 | 职责 |
+|---|---|
+| `OrchestratorTask` | 任务实例：`task_id`, `contract`, `status`, `difficulty`, `mode`, `assignee`, `attempt`, `decision`, `result`, `error` |
+| `OrchestratorCore.enqueue(contract)` | 契约校验、难度评估、任务入队；契约无效时任务置 `failed` |
+| `OrchestratorCore.enqueue_plan(plan)` | L1 规划结果入队；把标签、能力、授权、fallback、winner 记入 `decision.intent`；需要确认时置 `awaiting_confirm` |
+| `OrchestratorCore.precheck(task_id)` | 安全刹车预检 |
+| `OrchestratorCore.dispatch(task_id)` | 按出价/路由派发执行代理 |
+| `OrchestratorCore.complete(task_id, result)` | 验收结果；验收不通过则任务不冒充完成 |
+
+**契约模块**：`liquid_loop_orchestrator/contract.py`
+
+| 微观对象 | 职责 |
+|---|---|
+| `TaskContract.goal` | 任务目标 |
+| `TaskContract.inputs` | 允许使用的资料/数据清单 |
+| `TaskContract.boundaries` | 能力、知识、工具边界 |
+| `TaskContract.acceptance` | 完成判定规则 |
+| `TaskContract.stop` | 停止条件与副作用触发点 |
+| `TaskContract.metadata` | 能力、意图标签、上下文目标等簿记 |
+| `validate_contract(contract)` | 五项契约完整性、副作用声明、边界标签合法性校验；fail-open 返回 `ContractReport` |
+
+**执行代理边界**：执行代理只能看到契约内的 goal、inputs、boundaries、acceptance、stop 和 metadata；不能自行读取主会话完整历史，也不能绕过契约新增写入、删除或对外动作。
+
+### L3 运行时记忆原语层
+
+**模块目录**：`liquid_loop_orchestrator/`
+
+| 模块 | 微观对象 | 职责 |
+|---|---|---|
+| `state_adjudicator.py` | `Adjudication`, `adjudicate(...)` | 旧记忆/冲突记忆状态裁定：KEEP / STALE / REPLACE / UNKNOWN |
+| `premise_guard.py` | `filter_premises(...)`, `PremiseFilter` | 查询前提过滤；未决/失效记忆不作为当前作答前提 |
+| `invalidation_fanout.py` | `expand_dependent_candidates(...)`, `FanoutResult` | 沿依赖边扩展受影响候选；候选扩展不产生自动删除 |
+| `memory_action.py` | `MemoryActionDispatcher.dispatch(...)`, `ActionResult` | 调度 consolidate、attention、supersede、dissolve、delete、adjudicate、premise grounding、失效候选扩展等动作 |
+| `acceptance.py` | `AcceptanceGate.check(...)` | 按契约验收规则判定结果是否满足要求 |
+| `safety.py` | `SafetyBrake.check(...)`, `gate_decide(...)` | 低置信、不可逆、对外动作的确认与刹车 |
+| `load_controller.py` | `LoadController.route(...)`, `recall(...)` | 负载模式、路由与候选冗余控制 |
+
+## 2. 军师台账与闸门层
+
+**根目录**：`/Volumes/Fishbook/液环/junshi/`
+
+### 2.1 数据流
+
+1. 调研报告 Markdown 落盘，§六写候选 JSON。
+2. 候选登记进共享 `junshi_registry.json`；私有 `~/.workbuddy/distill/distill_registry.json` 是双账本镜像。
+3. `feed_junshi.py` 跑 wire-gate / ab-gate；未授权只 dry-run。
+4. 授权后写入 8790 `/remember`；`/list` 复查 `memory_id`。
+5. `check_recall.py` 跑正向冷查询与负向查询，回写 `recall_status`、rank 列表、负向 rank、验收时间。
+6. `closure_pipeline.py` 按 R0 → R1 → R1b → R2 → R2b → R3 收口；任一闸门失败，收口中断。
+
+### 2.2 闸门脚本
+
+| 脚本 | 职责 |
+|---|---|
+| `orchestrator/pre_landing_check.py` | 报告标识、证据锚、章节、评级、落地判断、反方视角、推荐标签检查 |
+| `orchestrator/check_report_registry.py` | 报告候选 JSON 与 registry 的存在性、`memory_id`、applied 状态、`distill_type` 对账 |
+| `orchestrator/check_registry.py` | 当前 `LC_` / `junshi_` 域严格校验：缺失 status、重复 ID；历史遗留只输出 HINT |
+| `orchestrator/check_dual_registry.py` | 共享主账与私有账本 applied 条目一致性 |
+| `orchestrator/check_recall.py` | 冷查询召回验收；同一 registry_id / memory_id 在 `tools`、`items` 两段的匹配行都回写，并同步双账本 |
+| `orchestrator/debt_state.py` | 债务状态枚举、退役行与活跃 fed 候选公共判定；R1b、R2b 与双账本口径共用 |
+| `orchestrator/sync_index.py` | 报告索引可定位性校验 |
+| `orchestrator/aigc_guard.py` | AIGC 头块/正文污染扫描 |
+| `orchestrator/closure_pipeline.py` | 收口管线；R2b 读取共享台账，要求已投喂候选有 `recall_status=pass`；私有账本由 `check_dual_registry.py` 对账 |
+| `feed_junshi.py` | 唯一投喂入口；wire-gate、ab-gate、幂等去重、`memory_id` 双侧回写 |
+
+### 2.3 台账字段口径
+
+**候选条目常见字段**：`id`, `name`, `source`, `distill_type`, `solves`, `principle`, `domain`, `triggers`, `local_path`, `status`, `memory_id`, `recommendation`, `cold_queries`, `negative_query`。
+
+**本轮新增/固化的召回字段**：
+
+- `recall_status`: `pass` / `fail`；缺失表示未验收。
+- `recall_positive_ranks`: 正向冷查询 rank 列表，未命中为 `None`。
+- `recall_negative_rank`: 负向查询中目标记忆出现的 rank；未出现为 `None`。
+- `recall_checked_at`: 验收时间，ISO 秒级时间戳。
+- 债务状态由 `debt_state.py` 统一判定：`open` / `mitigated` / `retired` / `waiting-data` / `closed`；退役行保留证据，但不进入活跃 fed 候选校验。
+
+## 3. 一次任务的完整调用链
+
+```text
+用户语句
+  ↓
+L0 主会话构造 Context（pending + recent，有界快照）
+  ↓
+intent_plan.plan(text, cards, context)
+  ├─ classify_turn: label / confidence / probs
+  ├─ _refine_capability: 能力标签
+  ├─ _escalate_auth: 当前语句授权级别
+  ├─ _cards_to_bids: 代理出价
+  └─ to_contract: TaskContract
+  ↓
+OrchestratorCore.enqueue_plan(plan)
+  ├─ 契约校验
+  ├─ decision.intent 簿记
+  └─ awaiting_confirm 或 pending
+  ↓
+precheck 安全刹车
+  ↓
+dispatch 到执行代理（仅契约边界内）
+  ↓
+MemoryActionDispatcher 调度记忆原语（如需要）
+  ↓
+AcceptanceGate 验收结果
+  ↓
+L0 收到结构化结果；失败/阻塞时重新规划或向用户澄清
+```
+
+## 4. 子代理参与编排的合理位置
+
+### 4.1 推荐：L1 分类 worker
+
+**适合交给子代理的内容**
+
+- 语义标签判断。
+- 候选意图概率分布。
+- 简短理由，例如“继续 pending 调研任务”“确认上一条授权”。
+
+**不适合交给子代理的内容**
+
+- 直接决定是否删除、推送、发布。
+- 绕过 `TaskContract` 写记忆或台账。
+- 读取完整会话历史后自行拼任务目标。
+- 把 pending 标题里的风险词继承为当前授权。
+
+**接口形态建议**
+
+```text
+输入：有界语句 + context snapshot（target / pending / recent）
+输出：{label, confidence, probs, rationale}
+收口：intent_plan 负责 capability、auth、bids、contract、clarification
+```
+
+### 4.2 执行代理只接契约
+
+执行代理的输入应是 `TaskContract`，不是聊天记录。返回结构化结果与验收状态；若超出边界，返回 blocked 和原因，由编排层交回 L0。
+
+### 4.3 澄清与重规划
+
+- 低置信：`fallback=clarify`。
+- `irreversible` / `external`：必须确认后才能派发。
+- 契约无效：任务 `failed`，记录 `contract_invalid`。
+- 验收不通过：不能标记完成。
+
+## 5. 本轮修复落点
+
+| 问题 | 修复位置 | 结果口径 |
+|---|---|---|
+| 投喂成功后 `register-only` 状态未切 applied | `feed_junshi.py._writeback_memory_id` | 空状态、candidate、register-only 均可在成功写入后切到 applied；rejected 等人工结论不覆盖 |
+| recall fail 被存储成功掩盖；同 ID 在 tools/items 两段只回写一段 | `check_recall.py.writeback_recall` + `closure_pipeline.py` R2b | 召回结论回写双账本、两段匹配行；缺失或 fail 都阻断完整收口 |
+| 报告 JSON 与 registry 双写漂移 | `check_report_registry.py` + closure R1b | 对账存在性、memory_id、applied 状态、distill_type |
+| 历史债务与当期问题混在一起 | `check_registry.py` | `LC_` / `junshi_` 当前域 FAIL；其余历史条目 HINT |
+| pending 风险词被 continue/confirm 继承 | `intent_plan._escalate_auth` | 授权升级只看当前语句；pending 只提供任务对象与能力 |
+| 退役记忆仍被当作活跃 fed 候选对账 | `closure_pipeline.py` + `check_report_registry.py` + `debt_state.py` | retired / `closed-removed` 行跳过 R1b、R2b 活跃候选校验，台账证据保留 |
+| 退役判定分散在多个闸门脚本 | `orchestrator/debt_state.py` | 公共 `is_retired` / `is_active_fed` / `debt_state`；R1b、R2b 只委托调用 |
+| 空保形集合静默 reject | `liquid_loop.intent.conformal.decide` | 空集合返回 `ask`，先向用户澄清，不静默拒识 |
+| 概率接近但 top1 仍可被直接派发 | `liquid_loop_orchestrator.intent_plan._ambiguity_metrics` | 计算 top1-top2 margin 与归一化熵；低 margin / 高熵进入 `clarify`，指标写入规划上下文 |
+| 保形预测集合未接入规划层 | `intent_plan._conformal_decision` + `plan(qhat=...)` | `probs → predict_set → decide`；空集合 / 多候选 → `ask`（澄清），单候选 → `act`；`decide` 的 `reject` 在规划层降级为 `ask`，不静默硬拒识；未传 `qhat` 时状态 `uncalibrated`，退回 margin/熵兜底 |
+| 多意图句缺候选拆分 | `intent_plan._split_clauses` | 规则切并列从句（逗号 / 分号 / 然后 / 另外 / 同时等），原文片段写入 `context["clauses"]`；不生成改写、不训练模型，不在本层压回单标签硬分类 |
+| 标签边界与校准集泄漏未清点 | `scripts/build_label_ledger.py` → `docs/intent_audit/label_boundary_leakage.md` | 只读清点重复文本（118 / 唯一 111 / 重复 7）与原型 exemplar 原话泄漏（9 条）；记录四类待裁定标签边界；不生成新标签、不重训、不改校准集 |
+| 标签边界裁定缺可执行规则 | `docs/intent_audit/label_boundary_rules.md` + `tests/test_intent_boundary_rules.py` | R1 correct/meta/discuss、R2 execute/expand、R3 continue/execute 优先序 + R4 多意图单标签优先序；16 条裁定与审计 §2.4 对账（改判 6 / 维持 10）；不改策略分发 |
+| OOD 失效模式无目录与回归锚点 | `docs/intent_audit/ood_failure_modes.md` + `tests/test_intent_ood_failure_modes.py` | 10 条模式按原型/头/保形分类复核当前基线；锁定空集合/多候选 → ask、uncalibrated 兜底、OOD 阈值休眠现状；不新增派发护栏 |
+| 校准集重复与原型原话泄漏待清洗 | `experiments/intent_engine/audit_20261212/clean_calibration.py` + `calibration_clean.jsonl` + `calibration_clean_ledger.json` | 清洗集 106 行；118 = 106 + 12（重复 7 + 泄漏 9 − 行级重叠 4）；幂等；原始 `live/` 文件哈希未变，产物不进入生产路径 |
+| theory 候选登记前无可读 wire 预览 | junshi `feed_junshi.preview_wired()` / `preview_wired_by_id()` / CLI `--preview` | 只读快照含 core/extra tokens、落点路径、调用点与判定；复用 `judge_wired` 等既有口径；投喂硬门与 register-only 状态不变 |
+
+### 5.1 外部参考对照：LoopDrive 循环架构（arXiv:2612.06316v1）
+
+LoopDrive 将 ViT 编码器与轨迹解码器改为共享循环块以压缩参数；消融显示评分器若也循环，参数量下降但安全判断指标回落。对照液环意图链路，只借规则层思路，不引入循环 Transformer：
+
+| LoopDrive 做法 | 液环对应落点（实测符号） | 取舍口径 |
+|---|---|---|
+| 循环块权重复用，K 次迭代共享参数 | `SemanticMatcher._cache` 缓存原型/语句嵌入；分类单次前向 | 复用仅限嵌入缓存；意图分类器不加循环共享块 |
+| 训练循环次数随机、推理可调 | 规划层按歧义度走 `act` / `clarify` / `ask` 分支（`intent_plan.plan`） | 决策分支是一次性路由，不设迭代次数旋钮，不重复跑分类 |
+| 跨阶段状态条件化 | `intent_plan._context_snapshot` 携带 `pending` / `recent`；零指代短语先按上下文状态定类 | 上下文状态有界抽取，不做跨轮递归状态机 |
+| 评分/判断模块保持独立（消融：评分器循环后判断下降） | `conformal.decide` 与语义匹配分离；`shadow.observe` 旁路记录，不混入生产判定 | 裁定与评分类模块维持独立，不并入循环主体 |
+| 循环计算本身仍跑 K 次，参数收益 ≠ 计算收益 | 本机 M4 / 16GB、CPU 嵌入推理；重复前向无算力空间可换 | 否决：循环 Transformer、头路径循环、推理迭代计数机制 |
+
+## 6. 已验证范围与未清债务
+
+### 已验证
+
+- 核心意图与记忆回归：48 passed（`test_intent_plan` 27、`test_invalidation_fanout` 3、`test_premise_guard` 2、`test_state_adjudicator` 3、`test_bounded_replan` 11）。
+- 2026-12-12 收口新增规则与回归：`test_intent_boundary_rules.py` 45 passed、`test_intent_ood_failure_modes.py` 19 passed；全量 `pytest tests/` = **670 passed / 3 xfailed / 0 failed**（基线 606 + 45 + 19）。
+- `orchestrator/test_registry_gates.py`：6 passed。
+- `check_registry.py --quiet`：PASS，issues=0；`check_dual_registry.py --quiet`：PASS，issues=0。
+- 两份当前报告 closure：R0/R1/R1b/R2/R2b/R3 全部 PASS；退役行只显示 retired，不再作为活跃 fed 候选阻断。
+- `sync_index.py --verify`：G4 PASS。
+- `aigc_guard.py scan`：1891 个 md clean。
+- 版本一致性：junshi `1.2.6`，SKILL 头部 / §3 / CHANGELOG 一致；`versionctl.py --check` PASS。
+- 保形预测测试：11 passed；空预测集合动作已从 reject 改为 ask；规划层 `_conformal_decision` 仍将 reject 降级为 ask。
+- 收口产物：边界规则 `docs/intent_audit/label_boundary_rules.md`；失效模式目录 `docs/intent_audit/ood_failure_modes.md`；校准集清洗台账 `experiments/intent_engine/audit_20261212/calibration_clean_ledger.json`（清洗集 106 行；118 = 106 + 12，重复 7 + 泄漏 9 − 行级重叠 4 = 12）。
+
+### 未清债务（不得记为已完成）
+
+- 5 条冷查询 fail 记忆已按授权从 8790 删除；共享/私有台账共 20 行标记 `retired` + `closed-removed`，保留 `memory_id`、rank 与冷查询证据备查。这不是召回通过，只是运行时失败资产退役留痕。
+- 历史台账缺 `status` 与重复 ID 已做可逆元数据清账：缺状态回填为中性历史标签；重复 ID 保留两行信息，副本改 `__legacy-dup-*`；备份位于 `junshi/_scratch/ledger-backup/`。此操作不等于历史条目通过业务验收。
+- theory 候选 wire 预览（**已落地**，junshi 1.2.6）：`feed_junshi.preview_wired()` / `preview_wired_by_id()` 与 CLI `--preview` 提供登记/投喂前只读快照（core/extra tokens、落点路径、模块外调用点、`judge_wired` 判定）；判定口径复用 `judge_wired`/`wire_tokens`/`runtime_call_sites`，未复制第二份判据；硬门仍在 `cmd_feed` 内 `verify_wired`，未过闸 theory 保持 register-only。残余后续：批量预览、与 closure 管线 R2 标签联动、`post_feed` 阶段批量审计。
+- 意图模型治理——本轮已收口：
+  - 标签边界：三组重叠（`correct/meta/discuss`、`execute/expand`、`continue/execute`）裁定表 + 多意图单标签优先序落 `label_boundary_rules.md`；16 条分歧裁定索引与审计 §2.4 对账（改判 6：i=12/40/62/76/89/98；维持 10）。
+  - OOD 失效模式：10 条模式目录落 `ood_failure_modes.md`，逐条复核当前基线；确认生产链路走原型相似度、不加载线性头；头路径塌缩 / reset 零样本登记为离线后续风险。
+  - 校准集清洗：`clean_calibration.py` 幂等产出清洗集 106 行与来源台账；原始 `live/intent_labels.jsonl`、`live/head.npz` 哈希未变，清洗产物不进入生产分类路径。
+- 意图模型治理——未清债务（不得记为已完成；2026-12-13 已落地离线 OOD 合成对照；分组：人工口径 / 缺样例 / 训练校准依赖 / 离线风险）：
+  - 【阻塞·人工口径】定义性边界余例：i=21（理解/习惯交叉）、i=36（无清单证据的追加）、i=57（“接受…并行…”构造与 expand 原型矛盾）已在 `label_boundary_rules.md` 登记为低置信双候选边界例；剩余动作是人工先定标签口径，再谈代码固化，`_split_clauses` 目前只保留文本从句，不输出候选标签。测试层不替这三例伪造分类结果。
+  - 【阻塞·缺真实样例】OOD 阈值：原型相似度分支已接线，阈值保持 `OOD_MIN_SIMILARITY=0.0`（分支记录分数、不触发）。2026-12-13 离线探针实测 ID 集 106 条：min 0.471 / p25 0.583 / median 0.645 / p75 0.679 / max 0.798；24 条合成无关领域探针 OOD：min 0.253 / median 0.421 / max 0.485，与 ID 下限存在轻微重叠。合成探针只做分布对照，不代表真实运行环境；阈值不得据此回填，仍需真实分离 OOD 样本复核。脚本 `experiments/intent_engine/audit_20261212/ood_similarity_probe.py`，探针 `ood_probes_synthetic.jsonl`，统计 `ood_similarity_stats.json`。
+  - 【离线风险·生产未接线】头路径限制：2026-12-13 复核 `liquid_loop/`、`liquid_loop_orchestrator/` 生产模块无头引用；`live/intent_labels.jsonl` 119 行中 `reset` 样本 0 条；离线 `head.npz` 含 10 类，reset 偏置 -2.594。OOD 上向多数类 `execute` 塌缩；头结构上无法由零样本类输出 reset；头上线前置需 OOD 回放评测（含 reset 专项）、类别平衡与可交换性复核。
+  - 【阻塞·训练/校准授权】后置步骤未动工：软标签生成、基于清洗样本的重训、在线漂移校准；覆盖口径由边际覆盖改逐类条件覆盖（含 APS 自适应评估）。2026-12-13 grep 复核：生产代码无软标签、无漂移校准模块；`conformal.py` 仅有全局 `coverage_note()`，无逐类条件覆盖。清洗集逐类样本：execute 39、source 29、query 10、correct 10、discuss 5、confirm 5、continue 4、expand 3、meta 1、reset 0；少数类不足以支撑逐类 held-out 校准。未改标签集合、训练头或线上样本。
+  - 【阻塞·外部样例】外部来源补样：审计 §5.3 六类（事务槽位句、多人对话、跨语言句、连续修正链、寒暄闲聊、纯文字长论述）各攒到约 40 条前不谈训练；`diversity/turns.jsonl` 2204 行仍是本语料内部轮次，本语料内抽样已被审计判定为模板重复，不补。
+- 环境债（2026-12-12 处置收口）：
+  - 依赖清单：`numpy`（实验线性头 `intent/head.py` 与保形数学测试；生产原型分类路径不导入）；`torch` + `transformers`（`SemanticMatcher` 惰性加载，gate / shadow / three-state / live 相似度测试；bge-small-zh-v1.5 本地权重在位，嵌入维度 512）。
+  - 处置口径：测试在可选依赖缺失时 `pytest.skip`（不再 collection ERROR 或 FAILED）；依赖登记为 pyproject 可选 extras `semantic`（torch + transformers）与 `experiments`（numpy），核心 `dependencies` 不变；生产模块（conformal、intent_plan、gate、shadow、memory_governance、rar）在缺依赖时仍可正常导入。
+  - 本机已装版本：numpy 2.4.6、torch 2.15.0、transformers 5.27.0；本机 Apple M4 / 16GB / arm64（10 核），仅 CPU 嵌入推理，不做训练。
+  - 实测口径：全量 `pytest tests/` = 670 passed / 3 xfailed / 0 skipped / 0 failed；3 条 xfail 为既有的模型能力边界标注用例（gate 标签集 C6 / C7 / C17）；规划器及相邻编排 48 passed；`selfcheck.py` ALL PASS。
+  - 可复现安装：`uv pip install -e ".[experiments]"`（numpy）、`uv pip install -e ".[semantic]"`（torch + transformers）。skip 守卫保留，供无这些依赖的环境使用。

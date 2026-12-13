@@ -20,6 +20,7 @@ from liquid_loop.intent.semantic import (
     DEC_SUPERSEDE,
     LOW_BAND,
     SemanticMatcher,
+    semantic_available,
 )
 
 # 复用 18 case 里的四组，它们各自落在三态的不同区间
@@ -43,6 +44,9 @@ CASE_DISJOINT = (
 
 @pytest.fixture(scope="module")
 def matcher():
+    available, reason = semantic_available()
+    if not available:
+        pytest.skip(reason)
     return SemanticMatcher()
 
 

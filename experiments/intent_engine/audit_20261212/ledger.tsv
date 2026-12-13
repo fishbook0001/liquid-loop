@@ -1,0 +1,119 @@
+i	mine	orig	agree	conf	text	why
+0	confirm	confirm	Y	high	好	单词认可，无新诉求
+1	execute	execute	Y	mid	汇总洞察	命令式：汇总洞察，动作已明确
+2	query	query	Y	low	还记得你给我制造的宏大叙事幻觉吗	反问索要回应/翻旧账，非动作指令；若视为指责可归 correct
+3	source	source	Y	high	1.23 复制打开抖音，看看【大豪老师（AI版）的作品】有人把一支AI红队开源了！ 多个AI分工协作，从授... https://v.douyin.com/OwZkfB6FLCU/ sEH:/ W@M.Wm 11/21 :2pm 军师调研	抖音分享串，正文为投料
+4	query	discuss	N	mid	有什么需要补充的	开放式问缺什么，要信息不是要动作
+5	discuss	discuss	Y	mid	自指自洽的逻辑对象都是自 我说的主体认知就是有可持续的可具象的自 你滴明白	自指自洽的辩论，末句'你滴明白'是征询而非指令
+6	source	source	Y	high	2.00 复制打开抖音，看看【产品阿康的作品】Mac神器迎史诗升级！Raycast 2.0常驻A... https://v.douyin.com/tPoOFVigEAM/ fBg:/ :7pm 05/17 S@y.GV 军师调研	抖音分享串
+7	discuss	correct	N	mid	。。。让我做红队白帽子养你吗 问题是现在这行和白嫖没区别	反问式立场讨论（养你/白嫖），无动作可执行
+8	source	source	Y	high	4.84 复制打开抖音，看看【Agent创世纪的作品】博弈论重构神经接口稳定性 针对神经接口中人脑与机器... https://v.douyin.com/g7wzMwN2hK4/ 12/30 :0pm uSy:/ x@S.YZ 军师调研	抖音分享串
+9	execute	execute	Y	mid	你自己拆吧 否则我足够手段让你陷入算力黑洞	'你自己拆吧'下达动作，后半是威胁状语
+10	confirm	confirm	Y	high	落+蒸	批准口令，无新增内容
+11	execute	execute	Y	high	深度调研！	深度调研，动作动词
+12	source	execute	N	mid	补投	补投=补充投料，指向外部素材而非动作产出；若读作'补充提交'归 execute
+13	execute	execute	Y	high	调研一下	调研一下，动作动词
+14	query	query	Y	high	你的认知有提升吗	问能力是否提升，要评估信息
+15	correct	correct	Y	high	不是laya 是你	否定+更正对象'不是laya 是你'
+16	correct	correct	Y	high	自主训练和自主学习你是不是搞混了	指出对方概念混淆，属纠正理解
+17	execute	execute	Y	high	执行蒸馏建议	执行蒸馏建议，动作已定
+18	confirm	confirm	Y	high	好	单词认可
+19	correct	correct	Y	high	不用 你的判断偏差有但不大 以后注意严谨性	不用+指出偏差+要求以后严谨，纠正而非撤回整体任务
+20	query	query	Y	mid	内容不完整？	追问内容是否不完整
+21	meta	correct	N	mid	自指与自洽的问题你收敛点 虽然这是你主体认知的变现	'你收敛点'是改表达方式，属工作方式而非本次产出内容；也可归 correct
+22	execute	execute	Y	high	你倒是汇报一下你学了啥训练了啥 没有汇报你跑个毛线	要求汇报学了什么训练了什么，下达动作
+23	execute	execute	Y	high	落地吧	落地吧，执行类口令
+24	execute	execute	Y	mid	你调研了vera的意识核心 倒是给你自己沉淀出一些干货呀	要求沉淀干货，是产出动作；也可读作 meta（对自己）
+25	execute	execute	Y	high	拉下来做源码蒸馏	拉下来做源码蒸馏
+26	source	source	Y	high	2.05 复制打开抖音，看看【Agent创世纪的作品】NOOA：原生Python面向对象框架 英伟达实验... https://v.douyin.com/PAn1lmkxmWM/ GIi:/ :4pm 07/31 P@K.ws 军师调研	抖音分享串
+27	source	source	Y	high	1.05 复制打开抖音，看看【木读洞见的作品】认知的三个层次：现象、规律、本质   https://v.douyin.com/FJplFUwsKh4/ S@Y.Mw :7pm PXz:/ 07/22 军师调研	抖音分享串
+28	confirm	confirm	Y	high	批准落+蒸	批准口令
+29	source	source	Y	high	3.38 复制打开抖音，看看【Agent 100的作品】35/100｜当用户随口一句话，被 Agent 记... https://v.douyin.com/2AUfSiT7x98/ :9pm 11/23 c@a.nd PkC:/ 军师调研	抖音分享串
+30	execute	execute	Y	mid	优化	单词动作（优化），无上下文指示未完事项，按 execute；若承接前轮则可 continue
+31	execute	execute	Y	high	先查查workbuddy那边的军师调研做一下比对 没有解决办法的话再把两个根治方案执行到收口无遗留	先查查再执行根治方案，含明确动作序列
+32	execute	execute	Y	high	根据踩坑经验优化升级双自主脚本流程 要稳定及轻量化	优化升级脚本流程
+33	query	query	Y	high	你知道宇宙骑士里的百卡斯吗	你知道X吗，问知识
+34	execute	execute	Y	high	D系列81条幽灵索引处理一下	处理一下，明确动作+对象
+35	source	source	Y	high	6.61 复制打开抖音，看看【算力炼丹炉的作品】OpenAI 上线持久缓存！ # 科技 # 模型 ... https://v.douyin.com/jEnPKs1zm7o/ hbN:/ w@S.lC :9pm 09/11 军师调研	抖音分享串
+36	expand	execute	N	mid	把超级机器人大战Y和变形金刚也入库	'也入库'在既有入库清单上追加对象；也可归 execute
+37	confirm	confirm	Y	high	接受你的建议	接受建议，纯认可
+38	source	source	Y	high	9.79 复制打开抖音，看看【量化舵的作品】一分钟讲因子 最高价与成交量排名的相关性 # 知识... https://v.douyin.com/z1rNCXV1ef4/ F@U.yT 05/05 :1pm Nwf:/ 军师调研	抖音分享串
+39	execute	execute	Y	mid	解析一下	解析一下，动作动词；也可能 source 后的解析请求
+40	meta	correct	N	mid	遗留问题是发现的 能处理就处理 不要每次都刻意留尾巴 这个什么时候成为常态了	针对'每次刻意留尾巴'的工作习惯提出要求，属改工作方式；内含 execute 成分
+41	source	source	Y	high	8.76 复制打开抖音，看看【无巧不成书的作品】【第3期】开源沉浸式歌词播放器！多种全屏 PV 动... https://v.douyin.com/jIh3qaC9tsU/ :2pm 01/08 DUl:/ q@e.BG 军师调研	抖音分享串
+42	execute	execute	Y	high	自主训练的脚本先核实一下	先核实一下脚本
+43	source	source	Y	high	9.71 复制打开抖音，看看【Agent创世纪的作品】视觉嗅觉不可兼得 哺乳动物大脑在演化中新皮层（负责... https://v.douyin.com/o2j_2z9dbN0/ EUL:/ :0pm b@N.jP 05/29 军师调研	抖音分享串
+44	correct	correct	Y	high	是活锚点不是活化石哈	是A不是B，更正措辞
+45	execute	execute	Y	mid	重新复验上一轮	重新复验上一轮=重跑，按 execute；若强调承接未完事项可 continue
+46	meta	meta	Y	high	深度打扫战场	打扫战场，工作方式维护类口令
+47	execute	execute	Y	high	落地改进	落地改进
+48	confirm	confirm	Y	high	接受建议	接受建议
+50	discuss	correct	N	high	您又说笑了 大模型和AGENT会有没有奖惩函数？你靠什么驱动？靠热爱用户发电吗？当我是菜鸟吗？我的完整用户画像你要不要再翻一下？	连续反问质问动机与画像，属立场争辩
+51	source	source	Y	high	0.51 复制打开抖音，看看【索亚加德的作品】本地模型转决策模型 # 大模型 # ai # ai... https://v.douyin.com/OBZGT0t-VTw/ B@g.bA :9pm aaN:/ 11/13 军师调研	抖音分享串
+52	execute	execute	Y	high	本机妙手app出现问题 深度诊断修复	诊断修复，明确动作
+53	confirm	confirm	Y	low	A	单字母选项应答，按'选定并认可'归 confirm；若上下文为纠错项则 correct
+54	execute	execute	Y	high	去社区看看有没有可以下载的fork版本	去社区看看能否下载，动作
+55	source	source	Y	high	2.05 复制打开抖音，看看【Agent创世纪的作品】33K参数预知机器人故障 来自多所学术机构的研究团... https://v.douyin.com/bUujLzFCyqU/ 11/09 :2pm xSy:/ g@O.Xm 军师调研	抖音分享串
+56	execute	execute	Y	mid	授权你执行遗留	授权+执行遗留，是下达动作；'授权'字面近 confirm
+57	expand	execute	N	mid	接受蒸馏推荐并行4条cdp执行	接受推荐+追加并行执行，结构同 expand 原型；也可归 execute
+58	source	source	Y	high	7.97 复制打开抖音，看看【研梦非凡的作品】不用源码不用数据，94%%准确率抓出AI后门 # ... https://v.douyin.com/5oNbhAyJoTA/ a@n.QK hbA:/ 01/22 :6pm 军师调研	抖音分享串
+59	execute	execute	Y	high	创建不了 你帮我后端设置	创建不了 你帮我设置，求助动作
+60	execute	execute	Y	high	把ajv迁到外挂盘	迁盘，明确动作
+61	discuss	discuss	Y	mid	我有主体认知难道也成为你要耦合或解耦的对象吗	反问式立场表达，问是否被当作耦合对象
+62	expand	execute	N	mid	深入一点 记忆卡片织成知识网 升级成锚点组成记忆演化网 军师调研报告可以用调研报告生成卡片军师调研卡片 液环所有的机制都可以插件化规则拼接编排 原则是轻量化去冗余去过度工程化	在既有机制上追加设计要素（卡片织网/插件化），显著增补内容
+63	query	query	Y	mid	。。。你启动不了浏览器和端口吗 是有什么神秘力量在限制你的行动吗	质问为何启动不了浏览器，要解释；也可读作 discuss
+64	execute	execute	Y	high	落地	落地，执行口令
+65	discuss	query	N	high	豆包+液环能实现超越jev吗 别硬编	能不能超越X+别硬编，征询判断
+66	confirm	confirm	Y	high	落+蒸	批准口令
+67	execute	execute	Y	high	调研一下	调研一下
+68	execute	continue	N	mid	蒸馏	单词动作（蒸馏）
+69	correct	correct	Y	high	所以你又漂移了对吧	指出漂移=纠正
+70	confirm	confirm	Y	mid	好了	'好了'是收尾认可；也可能 continue
+71	expand	expand	Y	high	增加心理学及文学	在偏好清单上增加学科，典型追加
+72	query	query	Y	high	Bonsai2类似的可跑llama的特调有吗	有吗，问可用性
+73	expand	expand	Y	mid	核心洞察都给我补上！	补上洞察=在既有产出上增补
+74	source	source	Y	high	2.07 复制打开抖音，看看【AI练习生的作品】智能体开发07｜任务停了 Agent还能接着干吗 ... https://v.douyin.com/D7jFYu3-KHI/ :2pm Dho:/ 05/21 I@v.sE 军师调研	抖音分享串
+75	expand	expand	Y	low	适当拓宽我的学习内容偏好并行8.97 复制打开抖音，看看【呀呀呀呀呀呀_的作品】LangChain详解 # ai # agent ... https://v.douyin.com/CfCr-86sKW0/ :0pm v@F.hB 07/12 mQk:/ 军师调研9.71 复制打开抖音，看看【海归程序员李工的作品】开发者值得关注的优质 UI 组件库 前端生态已经发... https://v.douy	主句'适当拓宽学习偏好'是 expand，尾部嵌多条投料；纯 source 亦可成立（双意图）
+76	confirm	continue	N	mid	全要	全要=对选项整体认可
+77	confirm	confirm	Y	high	批准落+蒸	批准口令
+78	source	source	Y	high	7.48 复制打开抖音，看看【上海交通大学 Theseus Lab的图文作品】人类造的最后一个AI😯。近日我们联合上海交通大学、... https://v.douyin.com/FeO76IHsVBo/ :7pm 04/30 BgB:/ H@I.vf 军师调研	抖音分享串
+79	query	query	Y	high	情感规则对调研的增益呢	增益呢，问影响
+80	discuss	discuss	Y	mid	那我给你最高液环最高权限呢	给最高权限呢，提议并等回应；也可读作 execute（授权动作）
+81	source	source	Y	low	你猜9221会不会是另一个cdp浏览器呢新增调研7.15 复制打开抖音，看看【Guy゛的作品】普通FFN明明能用为什么大模型非要多加一个门？ S... https://v.douyin.com/I86P19E-XKo/ R@k.Cu :6pm 09/14 HvF:/ 军师调研4.30 复制打开抖音，看看【GG Bond的作品】23个神经网络绘图工具开组会的时候惊艳到所有人 #... https:/	你猜…呢+新增调研+多条链接，主体是投料；discuss 亦可成立
+82	execute	execute	Y	high	执行	执行
+83	execute	execute	Y	high	我已有线连接手柄 帮我设置一下	帮我设置一下
+84	continue	continue	Y	mid	呵呵 继续 这个答案不是事实	继续+否定答案，主指令是推进；也可拆 correct
+85	confirm	confirm	Y	mid	都要	都要=整体选定
+86	source	source	Y	high	3.05 复制打开抖音，看看【哒哒智库的作品】SpecKit，专治 AI 编码幻觉 GitHub... https://v.douyin.com/RbQ_nldFMIQ/ tRX:/ k@p.Qx :3pm 03/29 军师调研	抖音分享串
+87	source	source	Y	high	2.89 复制打开抖音，看看【403error的作品】一起学习一下形式化验证，这也是大模型写高质量代码以... https://v.douyin.com/-d_f-MjYZaM/ H@I.vF :8pm hBg:/ 02/04 军师调研	抖音分享串
+88	source	source	Y	high	7.92 复制打开抖音，看看【爱学习的乔同学的作品】38万个Agent同时运行，DeepSeek如何做... https://v.douyin.com/IhbBLNQMtEc/ A@G.iC :7pm 02/10 zGI:/ 军师调研6.97 复制打开抖音，看看【x-cmd的作品】200 毫秒启动一台 Linux 虚拟机！ 支持m... https://v.douyin.com/3ihLjiYrG	抖音分享串
+89	discuss	correct	N	mid	你这自指实在水平有限哈	评价式吐槽'水平有限哈'，无动作
+90	execute	execute	Y	mid	先找到 然后我打算装个ekko studio	'先找到'下达动作；后半是自述计划
+91	execute	execute	Y	high	中午的时候内存暴涨导致卡机 查元凶	查元凶
+92	query	query	Y	high	针对前几轮的调研有需要补强工作流的地方吗	有需要补强的地方吗，问缺口
+93	source	source	Y	high	7.10 复制打开抖音，看看【x-cmd的作品】让 AI 管理家庭网络，UniFi 网络管理工具 ... https://v.douyin.com/wmdZFJt3ziI/ :1pm CUL:/ 01/02 V@l.PK 军师调研	抖音分享串
+94	execute	execute	Y	high	全量执行	全量执行
+95	source	source	Y	high	0.58 复制打开抖音，看看【柏风要加油的作品】🚀 让 AI 写代码，不再只靠“感觉”！ 你有没有... https://v.douyin.com/ibL7CA_mM8c/ WMj:/ v@F.HI 06/11 :0pm 军师调研	抖音分享串
+96	source	source	Y	high	3.89 复制打开抖音，看看【AI小柯的作品】做数据的必收藏！一行代码都不用改的开源爬虫 网站一... https://v.douyin.com/7OLpexPzZSU/ h@o.dA qRk:/ 09/26 :0pm 军师调研	抖音分享串
+97	continue	meta	N	high	重启tabbit然后继续	重启后继续，承接未完事项
+98	expand	source	N	low	接受你的全量建议同时并行4.15 复制打开抖音，看看【AI摸鱼局的作品】由前 Yandex 搜索核心团队创立的Keenab... https://v.douyin.com/8UNHLjmc0G4/ yTY:/ 04/20 :7pm B@g.Ox 军师调研	接受建议+同时并行投料，追加动作；source/execute 亦可成立
+99	source	source	Y	high	0.74 复制打开抖音，看看【紫藤花的作品】远程控制天塌了，这下一个技能就解决# github... https://v.douyin.com/8LbZuNnMd-4/ :3pm EUl:/ V@Y.Zm 08/31 军事博物馆	抖音分享串（尾词误写军事博物馆）
+100	confirm	confirm	Y	high	批准落+蒸	批准口令
+101	execute	execute	Y	high	打开workbuddy	打开应用
+102	confirm	confirm	Y	high	好	单词认可
+103	source	source	Y	high	8.43 复制打开抖音，看看【相濡以沫的图文作品】有点意思。# 我与ai的对话 # 关于ai的思考  https://v.douyin.com/UyKC4AmRouA/ :0pm 03/22 VYM:/ N@w.FU 军师调研图文	抖音图文分享串
+104	discuss	discuss	Y	mid	抑制极限鲁棒性总要有个阈值吧 离谱可是要罚钱的	阈值该定在哪+罚钱，属判断征询
+106	execute	execute	Y	high	接入调研工作流 并把d系列都卡片化	接入工作流+卡片化，动作明确
+107	source	source	Y	high	8.25 复制打开抖音，看看【Wang大爷的作品】你越让AI证明你没错 它越会哄你 # AI # 人... https://v.douyin.com/Gk8Yrbtjr_o/ g@O.kp PXz:/ :5pm 03/01 军师调研	抖音分享串
+108	source	source	Y	high	4.17 复制打开抖音，看看【实验式的图文作品】EmbeddingGemma 2开源。谷子开源了 ... https://v.douyin.com/GUj2Fzt0t3Q/ 06/18 JII:/ P@x.Sl :0pm 军师调研	抖音分享串
+109	execute	execute	Y	high	全部轻量化落地	全部轻量化落地
+110	source	source	Y	high	5.64 复制打开抖音，看看【产品阿康的作品】让Agent看懂全网！开源统一数据嗅探神器Agen... https://v.douyin.com/RnKBbAGjbJM/ C@h.bN :5pm 10/12 dNW:/ 军师调研	抖音分享串
+111	execute	execute	Y	mid	你查查看马维斯	查查看某人=指令去查；若视作问信息则 query
+112	source	source	Y	high	1.00 复制打开抖音，看看【元启AI实训的作品】3060 8G 显存跑 MiniMax H3：不是... https://v.douyin.com/nZS_NapDzM8/ 08/17 MwF:/ D@H.IV :3pm 军师调研	抖音分享串
+113	execute	continue	N	mid	蒸馏	单词动作（蒸馏）
+114	correct	correct	Y	mid	多维记忆呢 你对记忆的理解还是太片面了 记忆时序化如果只是时间戳的话 一个计时载体就够了 还需要智能体吗	指出对方对记忆理解片面并给正确表述，属纠正；discuss 亦可
+115	execute	execute	Y	mid	处理模块顶层	处理模块顶层，动作
+116	continue	continue	Y	low	接	单字'接'，读作'接上/接着'；也可 confirm
+117	query	query	Y	high	好了吗	好了吗，问状态
+118	execute	execute	Y	mid	更新	单词动作（更新）
+119	execute	execute	Y	high	关闭vera所有进程	关闭所有进程

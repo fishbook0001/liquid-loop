@@ -9,8 +9,10 @@
 
 from __future__ import annotations
 
-import numpy as np
 import pytest
+
+# numpy 为实验线性头 / 本测试样本生成的可选依赖；缺失时整模块跳过，不阻断其余测试收集。
+np = pytest.importorskip("numpy")
 
 from liquid_loop.intent import head
 from liquid_loop.intent.conformal import (
@@ -84,7 +86,7 @@ def test_predict_set_sorted_desc():
 
 
 def test_decide_boundaries():
-    assert decide(()) == "reject"
+    assert decide(()) == "ask"
     assert decide(("a",)) == "act"
     assert decide(("a", "b", "c")) == "ask"
     assert decide(tuple("abcdef")) == "reject"

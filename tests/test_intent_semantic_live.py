@@ -4,14 +4,24 @@
 被判重（28.79%），全部因为模型在比 `[蒸馏 junshi_xxx · 源军师调研 …]` 前缀。
 """
 
+import pytest
+
 from liquid_loop.intent.semantic import (
     SemanticMatcher,
     _prep,
+    semantic_available,
     strip_boilerplate,
     strip_evidence_header,
 )
 
 RULE_BODY = "上线流程：先在预发布环境跑全量测试，通过后才允许标记版本。"
+
+
+@pytest.fixture
+def matcher_guard():
+    available, reason = semantic_available()
+    if not available:
+        pytest.skip(reason)
 
 
 def test_strip_short_header():
@@ -57,20 +67,20 @@ def test_prep_combines():
     assert RULE_BODY in out
 
 
-def test_judge_empty_new_not_supersede():
+def test_judge_empty_new_not_supersede(matcher_guard):
     """正文无效时宁可 append。覆写不可逆，漏判只多留一条。"""
     m = SemanticMatcher()
     got, score, target = m.judge("[蒸馏 q_x · 源军师调研]", [RULE_BODY])
     assert got is False and score == 0.0 and target is None
 
 
-def test_judge_skips_empty_old():
+def test_judge_skips_empty_old(matcher_guard):
     m = SemanticMatcher()
     got, score, target = m.judge(RULE_BODY, ["[蒸馏 q_x · 源军师调研]"])
     assert got is False
 
 
-def test_judge_same_rule_across_header():
+def test_judge_same_rule_across_header(matcher_guard):
     """同一规则换了出处前缀，仍应判同一条。"""
     m = SemanticMatcher()
     new = "[蒸馏 junshi_20261211_02 · 源军师调研] " + RULE_BODY

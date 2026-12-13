@@ -6,6 +6,7 @@ import pytest
 
 from liquid_loop import WorkspaceState
 from liquid_loop.intent import shadow
+from liquid_loop.intent.semantic import semantic_available
 
 OLD = "上线流程：先在预发布环境跑全量测试，通过后才允许标记版本"
 NEW = "发布前必须先在 staging 跑一遍完整用例，全部通过才允许打 tag"
@@ -19,6 +20,13 @@ def log(tmp_path, monkeypatch):
     return p
 
 
+@pytest.fixture
+def matcher_guard():
+    available, reason = semantic_available()
+    if not available:
+        pytest.skip(reason)
+
+
 def test_disabled_writes_nothing(tmp_path, monkeypatch):
     p = tmp_path / "off.jsonl"
     # 默认是开启的（见 shadow.enabled），要关必须显式设 0
@@ -28,7 +36,7 @@ def test_disabled_writes_nothing(tmp_path, monkeypatch):
     assert not p.exists()
 
 
-def test_observe_supersede(log):
+def test_observe_supersede(log, matcher_guard):
     rec = shadow.observe("a", NEW, [("e1", OLD)])
     assert rec["act"] == "supersede" and rec["score"] >= 0.9 and rec["target"] == "e1"
     assert len(log.read_text(encoding="utf-8").strip().splitlines()) == 1
@@ -51,7 +59,7 @@ def test_observe_swallows_error(log, monkeypatch):
     assert shadow.observe("a", NEW, [("e1", OLD)]) is None
 
 
-def test_stats(log):
+def test_stats(log, matcher_guard):
     shadow.observe("a", NEW, [("e1", OLD)])
     shadow.observe("a", "邮件签名统一加职务行", [("e1", OLD)])
     s = shadow.stats(str(log))
@@ -59,7 +67,7 @@ def test_stats(log):
     assert sum(s["acts"].values()) == 2
 
 
-def test_scoped_to_same_anchor(log):
+def test_scoped_to_same_anchor(log, matcher_guard):
     """跨 anchor 不参与判定：平行知识不是同一条规则的新版本。
 
     同一句在 a1 里跟它的旧规则判 supersede，在 a2 里看不见 a1 的规则就不判。

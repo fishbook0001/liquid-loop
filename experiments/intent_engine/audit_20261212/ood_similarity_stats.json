@@ -1,0 +1,84 @@
+{
+  "id": {
+    "n": 106,
+    "min": 0.471,
+    "p25": 0.5826,
+    "median": 0.6448,
+    "p75": 0.6792,
+    "max": 0.7977,
+    "per_label": {
+      "confirm": {
+        "n": 5,
+        "min": 0.5383,
+        "median": 0.6361,
+        "max": 0.7977
+      },
+      "continue": {
+        "n": 4,
+        "min": 0.5011,
+        "median": 0.6239,
+        "max": 0.7311
+      },
+      "correct": {
+        "n": 10,
+        "min": 0.5756,
+        "median": 0.6494,
+        "max": 0.7058
+      },
+      "discuss": {
+        "n": 5,
+        "min": 0.5807,
+        "median": 0.6069,
+        "max": 0.6528
+      },
+      "execute": {
+        "n": 39,
+        "min": 0.4732,
+        "median": 0.5971,
+        "max": 0.7465
+      },
+      "expand": {
+        "n": 3,
+        "min": 0.631,
+        "median": 0.6786,
+        "max": 0.7045
+      },
+      "meta": {
+        "n": 1,
+        "min": 0.6112,
+        "median": 0.6112,
+        "max": 0.6112
+      },
+      "query": {
+        "n": 10,
+        "min": 0.471,
+        "median": 0.585,
+        "max": 0.7481
+      },
+      "source": {
+        "n": 29,
+        "min": 0.6184,
+        "median": 0.6751,
+        "max": 0.7056
+      }
+    }
+  },
+  "ood": {
+    "n": 24,
+    "min": 0.2533,
+    "p25": 0.3869,
+    "median": 0.4213,
+    "p75": 0.4367,
+    "max": 0.4845,
+    "per_label": {
+      "_unlabeled": {
+        "n": 24,
+        "min": 0.2533,
+        "median": 0.4213,
+        "max": 0.4845
+      }
+    }
+  },
+  "note": "OOD 为离线合成探针，只用于分布对照，不代表真实运行环境；不得据此回填生产 `OOD_MIN_SIMILARITY`，阈值仍需真实分离 OOD 样本复核。",
+  "ood_source": "experiments/intent_engine/audit_20261212/ood_probes_synthetic.jsonl"
+}

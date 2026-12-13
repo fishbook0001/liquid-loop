@@ -22,6 +22,17 @@ from .sdd import SddDrive, SddStage
 from .acceptance import AcceptanceGate, AcceptanceReport
 from .memory_action import MemoryActionDispatcher, ActionResult
 from .orchestrator import OrchestratorCore, OrchestratorTask, TASK_STATUS
+from .progress_guard import (
+    GuardAction,
+    GuardReport,
+    GuardRisk,
+    ProgressState,
+    postcheck_result,
+    precheck_action,
+)
+
+# intent_plan 为子模块（模块名与包内函数别名保持分离，避免函数遮蔽子模块导致
+# monkeypatch / 直接导入解析到函数对象；需要时从 liquid_loop_orchestrator.intent_plan 导入）。
 
 __version__ = "0.1.0"
 __all__ = [
@@ -32,4 +43,6 @@ __all__ = [
     "AcceptanceGate", "AcceptanceReport",
     "MemoryActionDispatcher", "ActionResult",
     "OrchestratorCore", "OrchestratorTask", "TASK_STATUS",
+    "GuardAction", "GuardReport", "GuardRisk", "ProgressState",
+    "postcheck_result", "precheck_action",
 ]

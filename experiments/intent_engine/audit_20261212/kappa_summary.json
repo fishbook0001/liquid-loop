@@ -1,0 +1,105 @@
+{
+  "n": 118,
+  "po": 0.8644,
+  "kappa": 0.8304,
+  "kappa_ci95_bootstrap": [
+    0.7502,
+    0.902
+  ],
+  "pabak": 0.7288,
+  "disagree_n": 16,
+  "pairs": {
+    "correct~discuss": 3,
+    "execute~expand": 3,
+    "discuss~query": 2,
+    "correct~meta": 2,
+    "continue~execute": 2,
+    "execute~source": 1,
+    "confirm~continue": 1,
+    "continue~meta": 1,
+    "expand~source": 1
+  },
+  "per_class": {
+    "execute": {
+      "mine": 38,
+      "orig": 40,
+      "agree": 36,
+      "dice": 0.9230769230769231
+    },
+    "continue": {
+      "mine": 3,
+      "orig": 5,
+      "agree": 2,
+      "dice": 0.5
+    },
+    "confirm": {
+      "mine": 14,
+      "orig": 13,
+      "agree": 13,
+      "dice": 0.9629629629629629
+    },
+    "correct": {
+      "mine": 6,
+      "orig": 11,
+      "agree": 6,
+      "dice": 0.7058823529411765
+    },
+    "expand": {
+      "mine": 7,
+      "orig": 3,
+      "agree": 3,
+      "dice": 0.6
+    },
+    "query": {
+      "mine": 10,
+      "orig": 10,
+      "agree": 9,
+      "dice": 0.9
+    },
+    "discuss": {
+      "mine": 8,
+      "orig": 5,
+      "agree": 4,
+      "dice": 0.6153846153846154
+    },
+    "reset": {
+      "mine": 0,
+      "orig": 0,
+      "agree": 0,
+      "dice": null
+    },
+    "meta": {
+      "mine": 3,
+      "orig": 2,
+      "agree": 1,
+      "dice": 0.4
+    },
+    "source": {
+      "mine": 29,
+      "orig": 29,
+      "agree": 28,
+      "dice": 0.9655172413793104
+    }
+  },
+  "exemplar_overlap_idx": [
+    0,
+    18,
+    19,
+    28,
+    37,
+    46,
+    77,
+    100,
+    102
+  ],
+  "exemplar_overlap_n": 9,
+  "kappa_excl_exemplar": 0.8115,
+  "kappa_excl_source": 0.7765,
+  "dup_texts": {
+    "好": 3,
+    "落+蒸": 2,
+    "调研一下": 2,
+    "批准落+蒸": 3,
+    "蒸馏": 2
+  }
+}

@@ -158,6 +158,21 @@ def classify(text: str, matcher=None) -> dict:
     return {k: e / z for k, e in ex.items()}
 
 
+def prototype_similarity(text: str, matcher=None) -> dict[str, float]:
+    """语句与各原型的余弦相似度（softmax 之前的原始分数），供 OOD 判定使用。
+
+    只返回相似度，不做温度缩放；排序与阈值裁定由调用方完成。
+    """
+    if matcher is None:
+        from .context import _MATCHER_POOL
+
+        matcher = _MATCHER_POOL.get()
+
+    p = prototypes(matcher)
+    v = matcher.embed(text)
+    return {k: float(v @ pv) for k, pv in p.items()}
+
+
 def label_of(text: str) -> str:
     """人读用的中文名，只用于报告，不参与计算。"""
     return {

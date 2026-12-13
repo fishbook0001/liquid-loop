@@ -1,0 +1,222 @@
+{
+  "cleaning": {
+    "raw_lines": 18569,
+    "drop_non_user_role_assistant": 8434,
+    "role_user": 2266,
+    "after_harness_strip": 2245,
+    "kept": 2204,
+    "drop_non_user_role_tool": 7869,
+    "user_with_harness_block": 379,
+    "drop_harness_residual_empty": 21,
+    "drop_assistant_narration": 40,
+    "retained_from_harness_block": 358,
+    "drop_config_attachment_placeholder": 1
+  },
+  "n_turns": 2204,
+  "n_clusters": 1524,
+  "n_unique_templates": 1524,
+  "top20": [
+    {
+      "cluster_id": 0,
+      "template": "<douyin>军师调研",
+      "count": 368,
+      "share_round": 0.166969,
+      "cluster_type": "投料型"
+    },
+    {
+      "cluster_id": 1,
+      "template": "好",
+      "count": 28,
+      "share_round": 0.012704,
+      "cluster_type": "确认型"
+    },
+    {
+      "cluster_id": 2,
+      "template": "好的",
+      "count": 26,
+      "share_round": 0.011797,
+      "cluster_type": "确认型"
+    },
+    {
+      "cluster_id": 3,
+      "template": "深度打扫战场",
+      "count": 20,
+      "share_round": 0.009074,
+      "cluster_type": "其他"
+    },
+    {
+      "cluster_id": 4,
+      "template": "进度",
+      "count": 20,
+      "share_round": 0.009074,
+      "cluster_type": "其他"
+    },
+    {
+      "cluster_id": 5,
+      "template": "<douyin>军师调研图文",
+      "count": 17,
+      "share_round": 0.007713,
+      "cluster_type": "投料型"
+    },
+    {
+      "cluster_id": 6,
+      "template": "继续",
+      "count": 15,
+      "share_round": 0.006806,
+      "cluster_type": "单动词指令型"
+    },
+    {
+      "cluster_id": 7,
+      "template": "批准落蒸",
+      "count": 14,
+      "share_round": 0.006352,
+      "cluster_type": "单动词指令型"
+    },
+    {
+      "cluster_id": 8,
+      "template": "落地",
+      "count": 14,
+      "share_round": 0.006352,
+      "cluster_type": "单动词指令型"
+    },
+    {
+      "cluster_id": 9,
+      "template": "关闭屏幕",
+      "count": 13,
+      "share_round": 0.005898,
+      "cluster_type": "单动词指令型"
+    },
+    {
+      "cluster_id": 10,
+      "template": "执行",
+      "count": 13,
+      "share_round": 0.005898,
+      "cluster_type": "单动词指令型"
+    },
+    {
+      "cluster_id": 11,
+      "template": "调研一下",
+      "count": 13,
+      "share_round": 0.005898,
+      "cluster_type": "单动词指令型"
+    },
+    {
+      "cluster_id": 12,
+      "template": "蒸馏",
+      "count": 10,
+      "share_round": 0.004537,
+      "cluster_type": "单动词指令型"
+    },
+    {
+      "cluster_id": 13,
+      "template": "<num>",
+      "count": 9,
+      "share_round": 0.004083,
+      "cluster_type": "纯标点或空"
+    },
+    {
+      "cluster_id": 14,
+      "template": "执行蒸馏并行调研<douyin>军师调研",
+      "count": 8,
+      "share_round": 0.00363,
+      "cluster_type": "投料型"
+    },
+    {
+      "cluster_id": 15,
+      "template": "落蒸",
+      "count": 8,
+      "share_round": 0.00363,
+      "cluster_type": "单动词指令型"
+    },
+    {
+      "cluster_id": 16,
+      "template": "蒸馏并行调研<douyin>军师调研",
+      "count": 8,
+      "share_round": 0.00363,
+      "cluster_type": "投料型"
+    },
+    {
+      "cluster_id": 17,
+      "template": "进展",
+      "count": 6,
+      "share_round": 0.002722,
+      "cluster_type": "其他"
+    },
+    {
+      "cluster_id": 18,
+      "template": "<EMPTY>",
+      "count": 5,
+      "share_round": 0.002269,
+      "cluster_type": "纯标点或空"
+    },
+    {
+      "cluster_id": 19,
+      "template": "接受你的建议",
+      "count": 5,
+      "share_round": 0.002269,
+      "cluster_type": "确认型"
+    }
+  ],
+  "longtail": {
+    "n_clusters_count1": 1453,
+    "share_of_templates": 0.953412,
+    "turns": 1453,
+    "share_of_rounds": 0.659256
+  },
+  "homogeneous": {
+    "definition": "簇 size>=5，且簇内成员遮蔽归一后骨架完全相同（本表按精确骨架聚类，簇内天然同构）",
+    "size_threshold": 5,
+    "n_homo_clusters": 22,
+    "share_of_templates": 0.014436,
+    "homo_turns": 630,
+    "share_of_rounds": 0.285844
+  },
+  "structure": {
+    "其他": {
+      "count": 1352,
+      "share": 0.61343
+    },
+    "投料型": {
+      "count": 499,
+      "share": 0.226407
+    },
+    "单动词指令型": {
+      "count": 237,
+      "share": 0.107532
+    },
+    "确认型": {
+      "count": 70,
+      "share": 0.03176
+    },
+    "长论述型": {
+      "count": 26,
+      "share": 0.011797
+    },
+    "纯标点或空": {
+      "count": 20,
+      "share": 0.009074
+    }
+  },
+  "coverage": {
+    "top50_turns": 709,
+    "top50_share_rounds": 0.321688,
+    "templates_for_50pct": 422,
+    "templates_for_80pct": 1084
+  },
+  "image_attachment_turns": 23,
+  "missing_evidence": {
+    "negation_correct": 83,
+    "question": 431,
+    "contains_english_word": 721,
+    "pure_english": 1,
+    "slot_booking": 9,
+    "third_party_address": 62,
+    "greeting_smalltalk": 21,
+    "long_discourse": 523,
+    "long_nonslot": 26,
+    "slot_number": 641,
+    "paste_code": 1,
+    "context_ellipsis": 75,
+    "n_turns": 2204
+  }
+}

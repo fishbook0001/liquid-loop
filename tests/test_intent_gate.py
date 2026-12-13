@@ -18,6 +18,10 @@ from liquid_loop.intent.gate import (
     is_append,
     structural_diff,
 )
+from liquid_loop.intent.semantic import semantic_available
+
+_CASE_AVAILABLE, _CASE_REASON = semantic_available()
+pytestmark = pytest.mark.skipif(not _CASE_AVAILABLE, reason=_CASE_REASON)
 
 CASES = Path(__file__).parent.parent / "experiments" / "rule_supersession" / "cases.json"
 

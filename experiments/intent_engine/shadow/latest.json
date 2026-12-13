@@ -1,5 +1,5 @@
 {
- "ts": "2026-12-11T23:51:28",
+ "ts": "2026-12-13T04:00:05",
  "regression": {
   "total": 18,
   "analyze": {
@@ -39,12 +39,12 @@
  "library": {
   "evidences": 46,
   "alive": 46,
-  "memories": 4,
+  "memories": 6,
   "superseded": 0,
   "ruleish": 12,
   "hollow": 0,
   "hollow_ratio": 0.0,
-  "updated_at": "2026-12-11T15:49:27.345240+00:00"
+  "updated_at": "2026-12-12T19:52:03.661668+00:00"
  },
  "live": {
   "rules": 43,

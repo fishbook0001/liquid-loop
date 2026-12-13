@@ -1,0 +1,22 @@
+[
+  {
+    "tag": "train=orig",
+    "acc_self": 0.7203,
+    "coverage": 0.8983,
+    "mean_set": 2.339,
+    "act": 0.4576,
+    "ask": 0.4153,
+    "reject": 0.1271,
+    "classidx": "orig"
+  },
+  {
+    "tag": "train=mine",
+    "acc_self": 0.6695,
+    "coverage": 0.8983,
+    "mean_set": 3.636,
+    "act": 0.1695,
+    "ask": 0.4831,
+    "reject": 0.3475,
+    "classidx": "mine"
+  }
+]

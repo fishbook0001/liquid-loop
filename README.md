@@ -322,6 +322,13 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
+可选实验依赖（核心运行时不需要；缺失时相关测试自动跳过）：
+
+```bash
+pip install -e ".[semantic]"     # torch + transformers：bge 语义匹配器
+pip install -e ".[experiments]"  # numpy：实验线性头与保形数学测试
+```
+
 ---
 
 ## 路线图

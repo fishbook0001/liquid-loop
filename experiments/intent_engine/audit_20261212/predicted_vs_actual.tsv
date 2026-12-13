@@ -1,0 +1,27 @@
+n	text	pred_proto	actual_proto	proto_hit	pred_head	actual_head	head_hit	pred_action	actual_action	action_hit	proto_top3	head_top3	set_size	truth
+1	接着弄	continue	continue	Y	continue	execute	N	act	reject	N	continue:0.725/reset:0.119/confirm:0.075	execute:0.500/continue:0.175/confirm:0.172	0	continue
+2	收到，就这么办	confirm	continue	N	confirm	execute	N	act	act	Y	continue:0.241/confirm:0.190/reset:0.178	execute:0.549/confirm:0.183/continue:0.091	1	confirm
+3	别弄了 停一下	reset	reset	Y	execute	execute	Y	ask	reject	N	reset:0.815/correct:0.045/continue:0.035	execute:0.461/correct:0.209/confirm:0.121	0	reset
+4	这个方案我不太认同 换个思路	correct	discuss	N	correct	execute	N	act	reject	N	discuss:0.486/correct:0.178/expand:0.087	execute:0.411/correct:0.207/query:0.149	0	correct
+5	再补一条：把日志也接进来	expand	expand	Y	execute	execute	Y	ask	act	N	expand:0.320/continue:0.287/reset:0.079	execute:0.609/discuss:0.073/continue:0.064	1	expand
+6	上次那个卡顿问题现在怎么样了	query	query	Y	query	execute	N	act	reject	N	query:0.399/correct:0.103/expand:0.086	execute:0.519/query:0.141/correct:0.134	0	query
+7	你觉得先做A还是先做B	discuss	discuss	Y	discuss	execute	N	act	reject	N	discuss:0.242/continue:0.205/correct:0.125	execute:0.278/correct:0.209/confirm:0.174	0	discuss
+8	把 experiments 下的临时文件清掉	execute	execute	Y	execute	execute	Y	act	act	Y	execute:0.284/meta:0.172/reset:0.141	execute:0.924/query:0.014/correct:0.014	1	execute
+9	https://v.douyin.com/abc123/ 看看这个	source	source	Y	source	source	Y	act	act	Y	source:0.288/expand:0.253/reset:0.113	source:0.556/execute:0.211/correct:0.055	1	source
+10	3.14 复制打开抖音，看看【某某的作品】测试 https://v.douyin.com/xyz/ 军师调研	source	source	Y	source	source	Y	act	act	Y	source:0.592/expand:0.100/correct:0.056	source:0.889/execute:0.038/expand:0.025	1	source
+11	谢谢	confirm	confirm	Y	confirm	confirm	Y	ask	reject	N	confirm:0.302/continue:0.199/reset:0.132	confirm:0.331/execute:0.202/continue:0.137	0	confirm
+12	为什么又失败了	query	query	Y	query	execute	N	act	reject	N	query:0.553/reset:0.147/correct:0.095	execute:0.457/query:0.180/correct:0.095	0	query
+13	重跑一遍	execute	execute	Y	execute	execute	Y	act	act	Y	execute:0.242/continue:0.149/reset:0.147	execute:0.751/confirm:0.048/query:0.043	1	execute
+14	全部按你说的来	confirm	execute	N	execute	execute	Y	ask	reject	N	execute:0.289/continue:0.166/confirm:0.164	execute:0.347/continue:0.179/confirm:0.139	0	confirm
+15	不是这个意思 我说的是记忆层	correct	correct	Y	correct	correct	Y	act	reject	N	correct:0.673/reset:0.096/query:0.058	correct:0.532/execute:0.152/query:0.106	0	correct
+16	算了 不做了	reset	reset	Y	continue	execute	N	ask	reject	N	reset:0.839/correct:0.063/continue:0.037	execute:0.444/correct:0.202/query:0.143	0	reset
+17	记录一下这次教训 以后别再犯	meta	meta	Y	meta	execute	N	ask	act	N	meta:0.323/correct:0.171/expand:0.121	execute:0.693/correct:0.122/confirm:0.043	1	meta
+18	落地	execute	confirm	N	execute	execute	Y	ask	act	N	confirm:0.351/reset:0.286/continue:0.106	execute:0.822/confirm:0.101/correct:0.019	1	execute
+19	继续	continue	continue	Y	continue	continue	Y	act	reject	N	continue:0.947/reset:0.025/confirm:0.011	continue:0.420/confirm:0.260/correct:0.091	0	continue
+20	打扫一下战场	meta	meta	Y	meta	execute	N	act	act	Y	meta:0.667/reset:0.073/continue:0.066	execute:0.732/meta:0.123/continue:0.036	1	meta
+21	你这个判断有偏差	correct	correct	Y	correct	correct	Y	act	act	Y	correct:0.382/query:0.191/expand:0.115	correct:0.658/execute:0.138/query:0.064	1	correct
+22	好	confirm	confirm	Y	confirm	confirm	Y	act	act	Y	confirm:0.936/continue:0.028/reset:0.009	confirm:0.879/query:0.035/execute:0.024	1	confirm
+23	帮我看看这个报错	execute	source	N	execute	execute	Y	ask	act	N	source:0.228/correct:0.212/reset:0.137	execute:0.679/correct:0.079/query:0.054	1	execute
+24	能跑吗	query	discuss	N	discuss	query	N	ask	reject	N	discuss:0.281/reset:0.248/query:0.139	query:0.484/correct:0.137/confirm:0.124	0	query
+25	嗯	confirm	reset	N	confirm	confirm	Y	ask	reject	N	reset:0.395/continue:0.167/discuss:0.145	confirm:0.325/query:0.173/continue:0.155	0	confirm
+26	先把环境装好再谈优化	execute	execute	Y	execute	execute	Y	act	act	Y	execute:0.306/meta:0.210/expand:0.102	execute:0.762/query:0.058/confirm:0.041	1	execute
