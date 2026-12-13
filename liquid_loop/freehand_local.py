@@ -133,6 +133,15 @@ class LocalSession:
         """上游把 prompt.md 作为 system 注入；占位符换成真实 transcript 路径。"""
         return PROMPT.replace("{transcript_path}", str(self.transcript_path))
 
+    def _transcript_message_ok(self, message: dict) -> bool:
+        role = message.get("role")
+        content = message.get("content")
+        if not isinstance(role, str) or not isinstance(content, str):
+            return False
+        if role == "system" and content != self.system_prompt():
+            return False
+        return True
+
     def load_transcript(self) -> list[dict]:
         """外部编辑采纳：文件时间戳变了就重读；解析失败或结构不对 → 退回上一份好版本。"""
         if not self.transcript_path.exists():
@@ -142,7 +151,7 @@ class LocalSession:
         except (json.JSONDecodeError, OSError) as e:
             self.journal("transcript_rejected", error=str(e)[:300])
             return self._last_good or []
-        if not isinstance(data, list) or not all(isinstance(m, dict) and "role" in m for m in data):
+        if not isinstance(data, list) or not all(self._transcript_message_ok(m) for m in data):
             self.journal("transcript_rejected", error="not a message list")
             return self._last_good or []
         self._last_good = data
