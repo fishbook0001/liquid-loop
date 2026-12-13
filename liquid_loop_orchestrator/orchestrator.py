@@ -162,6 +162,7 @@ class OrchestratorCore:
             "fallback": plan.fallback,
             "needs_clarification": bool(plan.needs_clarification),
             "winner": plan.route.winner if getattr(plan, "route", None) else None,
+            "agent_id": getattr(plan, "agent_id", ""),
         }
         if plan.needs_clarification and task.status == "pending":
             task.status = "awaiting_confirm"

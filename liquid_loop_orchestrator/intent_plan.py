@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from liquid_loop.auction_route import Bid, RouteDecision, route
+from liquid_loop.identity import require_agent_id
 from liquid_loop.intent import conformal
 from .contract import TaskContract
 from .premise_guard import filter_premises
@@ -152,6 +153,7 @@ class IntentPlan:
     route: Optional[RouteDecision] = None
     contract: Optional[TaskContract] = None
     context: dict[str, Any] = field(default_factory=dict)
+    agent_id: str = ""
 
     def as_dict(self) -> dict:
         return {
@@ -167,6 +169,7 @@ class IntentPlan:
             "rationale": list(self.rationale),
             "candidates": list(self.candidates),
             "winner": self.route.winner if self.route else None,
+            "agent_id": self.agent_id,
             "contract": self.contract.to_dict() if self.contract else None,
             "context": dict(self.context),
         }
@@ -442,6 +445,7 @@ def plan(
     state: Any = None,
     qhat: Optional[float] = None,
     build_contract: bool = True,
+    agent_id: str = "",
 ) -> IntentPlan:
     """一轮语句 → IntentPlan。纯函数式编排，不触碰运行时状态。
 
@@ -453,7 +457,9 @@ def plan(
         state: 可选工作状态；只读抽取因果边、关系边与前提过滤审计信息。
         qhat: 保形预测校准分位数；None 表示无校准集，保形集合不启用。
         build_contract: 是否同时产出 TaskContract；False 时只给规划与出价。
+        agent_id: 规划调用方身份；显式传入并通过液环身份闸校验。
     """
+    who = require_agent_id(agent_id, where="intent_plan")
     raw = (text or "").strip()
     snapshot = _context_snapshot(context)
     target = snapshot["target"]
@@ -556,6 +562,7 @@ def plan(
         bids=bids,
         route=route_decision,
         context=snapshot,
+        agent_id=who,
     )
     plan_obj.context["route_mode"] = _request_route_mode(label)
     plan_obj.context["ambiguity"] = ambiguity
@@ -563,6 +570,7 @@ def plan(
     plan_obj.context["ood"] = ood
     plan_obj.context["causal_anchors"] = causal_anchors
     plan_obj.context["missing_task_object"] = missing_task_object
+    plan_obj.context["agent_id"] = who
     clauses = _split_clauses(raw)
     if len(clauses) > 1:
         plan_obj.context["clauses"] = clauses
@@ -616,6 +624,7 @@ def to_contract(
         "context_target": plan_obj.context.get("target", ""),
         "context_pending": list(plan_obj.context.get("pending", [])),
         "missing_task_object": bool(plan_obj.context.get("missing_task_object", False)),
+        "agent_id": plan_obj.agent_id,
     }
     return TaskContract(
         goal=(goal or plan_obj.text)[:500],

@@ -82,7 +82,7 @@ def test_plan_records_prototype_label_and_clarifies_on_low_confidence():
 
     这是规划层现有守卫的现状锁定，不是对标签正确性的背书。
     """
-    plan = intent_plan.plan("帮我看看这个报错", cards=[])
+    plan = intent_plan.plan("帮我看看这个报错", cards=[], agent_id="doubao")
     assert plan.label == "source"
     assert plan.confidence < intent_plan.CLARIFY_CONFIDENCE
     assert plan.needs_clarification is True
@@ -148,7 +148,7 @@ def test_plan_uncalibrated_records_status_without_set(monkeypatch):
         "liquid_loop_orchestrator.intent_plan.classify_turn",
         lambda text, matcher=None, context=None: ("execute", 0.85, probs),
     )
-    plan = intent_plan.plan("调研论文并汇总", cards=[])
+    plan = intent_plan.plan("调研论文并汇总", cards=[], agent_id="doubao")
     conformal_ctx = plan.context["conformal"]
     assert conformal_ctx["status"] == "uncalibrated"
     assert "set" not in conformal_ctx
@@ -172,7 +172,7 @@ def test_plan_ood_scores_recorded_but_threshold_does_not_trigger(monkeypatch):
         "liquid_loop.intent.userintent.prototype_similarity",
         lambda text, matcher=None: {"execute": 0.2, "query": 0.15},
     )
-    plan = intent_plan.plan("完全不在意图池内的一句话", matcher=object())
+    plan = intent_plan.plan("完全不在意图池内的一句话", matcher=object(), agent_id="doubao")
     ood = plan.context["ood"]
     assert ood["top_label"] == "execute"
     assert ood["max_similarity"] == pytest.approx(0.2)
@@ -182,5 +182,5 @@ def test_plan_ood_scores_recorded_but_threshold_does_not_trigger(monkeypatch):
 
 def test_plan_ood_block_empty_when_matcher_absent():
     """matcher 缺失时不计算相似度，ood 上下文为空字典（不报错、不猜分数）。"""
-    plan = intent_plan.plan("现在什么进度", cards=[])
+    plan = intent_plan.plan("现在什么进度", cards=[], agent_id="doubao")
     assert plan.context["ood"] == {}

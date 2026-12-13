@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.5.3 (2026-12-13) — 意图规划调用方身份认证
+
+### 意图规划
+- `intent_plan.plan` 新增显式 `agent_id` 入参，复用 `require_agent_id` 校验；缺失、空白、保留身份或非法格式抛出 `MissingAgentId`。
+- 合法调用方身份写入 `IntentPlan.agent_id`、`context["agent_id"]`、`TaskContract.metadata["agent_id"]` 与编排入队簿记；卡片出价代理 `Bid.agent_id` 保持独立，不替代调用方身份。
+- 回归：意图规划 + OOD 失败模式 57 passed；core 全量 **708 passed, 3 xfailed, 0 failed**；junshi registry 闸门 7 passed。
+
+### 版本统一
+`pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 · `junshi/feed_junshi.py::LIQUIDLOOP_CLIENT_VERSION` → **2.5.3**。运行态 8790 本轮未重启，版本以重启后 `/health` 实读为准。
+
 ## v2.5.2 (2026-12-13) — 模糊指令缺失任务对象澄清标记
 
 ### 意图规划

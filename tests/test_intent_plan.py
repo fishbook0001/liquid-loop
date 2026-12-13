@@ -13,6 +13,7 @@ from liquid_loop_orchestrator.contract import validate_contract
 from liquid_loop_orchestrator.orchestrator import OrchestratorCore
 from liquid_loop.intent.context import Context
 from liquid_loop.intent import conformal
+from liquid_loop.identity import MissingAgentId
 
 
 def _cards() -> list[dict]:
@@ -29,9 +30,33 @@ def _patch_classifier(monkeypatch, label: str, conf: float) -> None:
     )
 
 
+def _plan(text: str, **kwargs):
+    kwargs.setdefault("agent_id", "doubao")
+    return plan(text, **kwargs)
+
+
+def test_plan_rejects_missing_or_reserved_agent_id(monkeypatch):
+    _patch_classifier(monkeypatch, "query", 0.9)
+    with pytest.raises(MissingAgentId):
+        plan("现在什么进度", cards=[])
+    for bad in ("", "   ", "anonymous", "unknown", "system", "default"):
+        with pytest.raises(MissingAgentId):
+            plan("现在什么进度", cards=[], agent_id=bad)
+
+
+def test_plan_carries_valid_caller_agent_id(monkeypatch):
+    _patch_classifier(monkeypatch, "query", 0.9)
+    p = plan("现在什么进度", cards=[], agent_id="vera")
+
+    assert p.agent_id == "vera"
+    assert p.context["agent_id"] == "vera"
+    assert p.contract.metadata["agent_id"] == "vera"
+    assert validate_contract(p.contract).ok
+
+
 def test_query_policy_read_main_direct(monkeypatch):
     _patch_classifier(monkeypatch, "query", 0.9)
-    p = plan("现在什么进度", cards=_cards())
+    p = _plan("现在什么进度", cards=_cards())
     assert p.auth_level == "read"
     assert p.fallback == "main_direct"
     assert p.needs_clarification is False
@@ -41,7 +66,7 @@ def test_query_policy_read_main_direct(monkeypatch):
 
 def test_research_delegate_bid_winner(monkeypatch):
     _patch_classifier(monkeypatch, "execute", 0.8)
-    p = plan("调研这份 arxiv 论文", cards=_cards())
+    p = _plan("调研这份 arxiv 论文", cards=_cards())
     assert p.capability == "junshi-research"
     assert p.auth_level == "local-write"
     assert len(p.bids) == 1
@@ -52,7 +77,7 @@ def test_research_delegate_bid_winner(monkeypatch):
 
 def test_reset_irreversible_clarify(monkeypatch):
     _patch_classifier(monkeypatch, "reset", 0.9)
-    p = plan("算了，删除这条记忆", cards=_cards())
+    p = _plan("算了，删除这条记忆", cards=_cards())
     assert p.auth_level == "irreversible"
     assert p.needs_clarification
     assert p.fallback == "clarify"
@@ -62,7 +87,7 @@ def test_reset_irreversible_clarify(monkeypatch):
 
 def test_external_clarify(monkeypatch):
     _patch_classifier(monkeypatch, "execute", 0.8)
-    p = plan("把报告推送到外部群", cards=[])
+    p = _plan("把报告推送到外部群", cards=[])
     assert p.auth_level == "external"
     assert p.needs_clarification and p.fallback == "clarify"
     assert validate_contract(p.contract).ok
@@ -70,7 +95,7 @@ def test_external_clarify(monkeypatch):
 
 def test_contract_metadata_and_boundaries(monkeypatch):
     _patch_classifier(monkeypatch, "query", 0.9)
-    p = plan("进度如何", cards=[])
+    p = _plan("进度如何", cards=[])
     c = p.contract
     assert c.metadata["required_capability"] == p.capability
     assert c.metadata["intent_label"] == "query"
@@ -80,13 +105,13 @@ def test_contract_metadata_and_boundaries(monkeypatch):
 
 def test_unmatched_card_excluded_from_bids(monkeypatch):
     _patch_classifier(monkeypatch, "execute", 0.8)
-    p = plan("调研论文", cards=_cards())
+    p = _plan("调研论文", cards=_cards())
     agent_ids = [b.agent_id for b in p.bids]
     assert agent_ids == ["doubao"]
 
 
 def test_real_classifier_smoke():
-    p = plan("继续", cards=[])
+    p = _plan("继续", cards=[])
     assert isinstance(p.probs, dict)
     assert p.fallback in ("main_direct", "clarify", "delegate")
     assert p.contract is not None
@@ -94,19 +119,19 @@ def test_real_classifier_smoke():
 
 def test_route_mode_marks_evidence_request(monkeypatch):
     _patch_classifier(monkeypatch, "source", 0.9)
-    p = plan("这个链接怎么处理", cards=[])
+    p = _plan("这个链接怎么处理", cards=[])
     assert p.context["route_mode"] == "evidence"
 
 
 def test_route_mode_marks_action_request(monkeypatch):
     _patch_classifier(monkeypatch, "execute", 0.9)
-    p = plan("全量执行", cards=[])
+    p = _plan("全量执行", cards=[])
     assert p.context["route_mode"] == "action"
 
 
 def test_route_mode_marks_governance_request(monkeypatch):
     _patch_classifier(monkeypatch, "correct", 0.9)
-    p = plan("修正：不要动策略表", cards=[])
+    p = _plan("修正：不要动策略表", cards=[])
     assert p.context["route_mode"] == "governance"
 
 
@@ -128,7 +153,7 @@ def test_plan_records_causal_anchor_snapshot_when_state_provided(monkeypatch):
         anchors=[anchor], evidences=[active, stale], memories=[],
         relations=[relation], unresolved_ids=[],
     )
-    p = plan("调研论文并核对前提", cards=[], state=state)
+    p = _plan("调研论文并核对前提", cards=[], state=state)
     anchors = p.context["causal_anchors"]
     assert anchors["available"] is True
     assert anchors["premises"]["retained"] == 1
@@ -143,7 +168,7 @@ def test_plan_records_causal_anchor_snapshot_when_state_provided(monkeypatch):
 
 def test_plan_records_empty_causal_anchor_snapshot_without_state(monkeypatch):
     _patch_classifier(monkeypatch, "query", 0.9)
-    p = plan("现在什么进度", cards=[])
+    p = _plan("现在什么进度", cards=[])
     anchors = p.context["causal_anchors"]
     assert anchors["available"] is False
     assert anchors["premises"] == {"retained": 0, "excluded": []}
@@ -160,7 +185,7 @@ def _pending_context(task: str) -> Context:
 
 def test_continue_phrase_binds_to_pending_task():
     ctx = _pending_context("调研 E5-Mistral 论文并生成报告")
-    p = plan("继续", cards=[], context=ctx)
+    p = _plan("继续", cards=[], context=ctx)
     assert p.label == "continue"
     assert p.confidence >= CLARIFY_CONFIDENCE
     assert p.capability == "junshi-research"
@@ -170,21 +195,21 @@ def test_continue_phrase_binds_to_pending_task():
 
 def test_expand_phrase_uses_pending_context():
     ctx = _pending_context("完善意图识别上下文匹配规则")
-    p = plan("补充", cards=[], context=ctx)
+    p = _plan("补充", cards=[], context=ctx)
     assert p.label == "expand"
     assert p.contract.metadata["context_target"] == "完善意图识别上下文匹配规则"
 
 
 def test_confirm_phrase_binds_to_pending_approval():
     ctx = _pending_context("批准落+蒸并写入台账")
-    p = plan("好", cards=[], context=ctx)
+    p = _plan("好", cards=[], context=ctx)
     assert p.label == "confirm"
     assert p.auth_level == "read"
 
 
 def test_continue_does_not_inherit_pending_delete_authorization():
     ctx = _pending_context("删除旧的实验记忆并清理台账")
-    p = plan("继续", cards=[], context=ctx)
+    p = _plan("继续", cards=[], context=ctx)
     assert p.label == "continue"
     assert p.auth_level != "irreversible"
     assert p.contract.metadata["context_target"] == "删除旧的实验记忆并清理台账"
@@ -192,7 +217,7 @@ def test_continue_does_not_inherit_pending_delete_authorization():
 
 def test_missing_task_object_marks_clarify_without_inventing_target(monkeypatch):
     _patch_classifier(monkeypatch, "execute", 0.9)
-    p = plan("帮我处理下", cards=[])
+    p = _plan("帮我处理下", cards=[])
 
     assert p.needs_clarification
     assert p.fallback == "clarify"
@@ -207,7 +232,7 @@ def test_missing_task_object_marks_clarify_without_inventing_target(monkeypatch)
 def test_missing_task_object_not_marked_when_pending_target_exists(monkeypatch):
     ctx = _pending_context("调研 E5-Mistral 论文并生成报告")
     _patch_classifier(monkeypatch, "continue", 0.9)
-    p = plan("帮我处理下", cards=[], context=ctx)
+    p = _plan("帮我处理下", cards=[], context=ctx)
 
     assert p.context.get("missing_task_object") is False
     assert not any("missing_task_object" in reason for reason in p.rationale)
@@ -216,13 +241,13 @@ def test_missing_task_object_not_marked_when_pending_target_exists(monkeypatch):
 
 def test_confirm_does_not_inherit_pending_external_authorization():
     ctx = _pending_context("把报告推送到外部群并发布")
-    p = plan("好", cards=[], context=ctx)
+    p = _plan("好", cards=[], context=ctx)
     assert p.label == "confirm"
     assert p.auth_level != "external"
 
 
 def test_delete_synonym_requires_confirmation():
-    p = plan("删掉旧的实验记忆", cards=[])
+    p = _plan("删掉旧的实验记忆", cards=[])
     assert p.auth_level == "irreversible"
     assert p.needs_clarification and p.contract.stop
     assert validate_contract(p.contract).ok
@@ -230,11 +255,12 @@ def test_delete_synonym_requires_confirmation():
 
 def test_enqueue_plan_delegate_routes(monkeypatch):
     _patch_classifier(monkeypatch, "execute", 0.8)
-    p = plan("调研论文", cards=_cards())
+    p = _plan("调研论文", cards=_cards())
     oc = OrchestratorCore()
     t = oc.enqueue_plan(p)
     assert t.status == "pending"
     assert t.decision["intent"]["winner"] == "doubao"
+    assert t.decision["intent"]["agent_id"] == "doubao"
     oc.dispatch(t.task_id)
     done = oc.get(t.task_id)
     assert done.status == "assigned"
@@ -243,7 +269,7 @@ def test_enqueue_plan_delegate_routes(monkeypatch):
 
 def test_enqueue_plan_clarify_holds_before_confirm(monkeypatch):
     _patch_classifier(monkeypatch, "reset", 0.9)
-    p = plan("删除旧记忆", cards=[])
+    p = _plan("删除旧记忆", cards=[])
     oc = OrchestratorCore()
     t = oc.enqueue_plan(p)
     assert t.status == "awaiting_confirm"
@@ -256,7 +282,7 @@ def test_low_margin_triggers_clarify(monkeypatch):
         "liquid_loop_orchestrator.intent_plan.classify_turn",
         lambda text, matcher=None, context=None: ("execute", 0.52, probs),
     )
-    p = plan("调研论文并补充结论", cards=[])
+    p = _plan("调研论文并补充结论", cards=[])
     assert p.needs_clarification
     assert p.fallback == "clarify"
     assert p.context["ambiguity"]["margin"] < CLARIFY_MARGIN
@@ -268,7 +294,7 @@ def test_high_entropy_triggers_clarify(monkeypatch):
         "liquid_loop_orchestrator.intent_plan.classify_turn",
         lambda text, matcher=None, context=None: ("execute", 0.52, probs),
     )
-    p = plan("记录这次教训并继续推进", cards=[])
+    p = _plan("记录这次教训并继续推进", cards=[])
     assert p.needs_clarification
     assert p.fallback == "clarify"
     assert p.context["ambiguity"]["entropy"] >= 0.80
@@ -280,7 +306,7 @@ def test_high_confidence_clear_second_keeps_direct(monkeypatch):
         "liquid_loop_orchestrator.intent_plan.classify_turn",
         lambda text, matcher=None, context=None: ("execute", 0.85, probs),
     )
-    p = plan("调研论文并汇总", cards=[])
+    p = _plan("调研论文并汇总", cards=[])
     assert p.needs_clarification is False
     assert p.fallback == "main_direct"
     assert p.context["ambiguity"]["margin"] >= CLARIFY_MARGIN
@@ -294,7 +320,7 @@ def test_conformal_single_set_keeps_direct(monkeypatch):
         lambda text, matcher=None, context=None: ("execute", 0.85, probs),
     )
     monkeypatch.setattr(conformal, "predict_set", lambda p, qhat, adaptive=False: ("execute",))
-    p = plan("调研论文并汇总", cards=[], qhat=0.5)
+    p = _plan("调研论文并汇总", cards=[], qhat=0.5)
     assert p.context["conformal"]["set"] == ["execute"]
     assert p.context["conformal"]["decision"] == "act"
     assert p.context["ambiguity"]["margin"] >= CLARIFY_MARGIN
@@ -312,7 +338,7 @@ def test_conformal_multi_set_triggers_clarify(monkeypatch):
     monkeypatch.setattr(
         conformal, "predict_set", lambda p, qhat, adaptive=False: ("execute", "continue")
     )
-    p = plan("调研论文并补充结论", cards=[], qhat=0.5)
+    p = _plan("调研论文并补充结论", cards=[], qhat=0.5)
     assert p.context["conformal"]["decision"] == "ask"
     assert p.needs_clarification
     assert p.fallback == "clarify"
@@ -326,7 +352,7 @@ def test_conformal_empty_set_clarifies_not_reject(monkeypatch):
         lambda text, matcher=None, context=None: ("query", 0.4, probs),
     )
     monkeypatch.setattr(conformal, "predict_set", lambda p, qhat, adaptive=False: ())
-    p = plan("这个方案要不要再对齐", cards=[], qhat=0.5)
+    p = _plan("这个方案要不要再对齐", cards=[], qhat=0.5)
     assert p.context["conformal"]["decision"] == "ask"
     assert p.needs_clarification
     assert p.fallback == "clarify"
@@ -339,7 +365,7 @@ def test_conformal_no_qhat_records_uncalibrated(monkeypatch):
         "liquid_loop_orchestrator.intent_plan.classify_turn",
         lambda text, matcher=None, context=None: ("execute", 0.85, probs),
     )
-    p = plan("调研论文并汇总", cards=[])
+    p = _plan("调研论文并汇总", cards=[])
     assert p.context["conformal"]["status"] == "uncalibrated"
     assert "set" not in p.context["conformal"]
     assert p.needs_clarification is False
@@ -360,23 +386,23 @@ def test_plan_records_clause_candidates(monkeypatch):
         "liquid_loop_orchestrator.intent_plan.classify_turn",
         lambda text, matcher=None, context=None: ("source", 0.6, probs),
     )
-    p = plan("复制打开抖音链接，另外调研长期记忆机制", cards=[])
+    p = _plan("复制打开抖音链接，另外调研长期记忆机制", cards=[])
     assert p.context["clauses"] == ["复制打开抖音链接", "调研长期记忆机制"]
 
 
 def test_plan_default_acceptance_required(monkeypatch):
     _patch_classifier(monkeypatch, "query", 0.9)
-    p_read = plan("现在什么进度", cards=[])
+    p_read = _plan("现在什么进度", cards=[])
     assert p_read.contract.acceptance == ["truthy"]
     _patch_classifier(monkeypatch, "execute", 0.8)
-    p_write = plan("调研论文并汇总", cards=[])
+    p_write = _plan("调研论文并汇总", cards=[])
     assert "truthy" in p_write.contract.acceptance
     assert "length>=10" in p_write.contract.acceptance
 
 
 def test_complete_keeps_prior_failed(monkeypatch):
     _patch_classifier(monkeypatch, "execute", 0.8)
-    p = plan("调研论文", cards=[])  # 无卡片 → 空出价
+    p = _plan("调研论文", cards=[])  # 无卡片 → 空出价
     oc = OrchestratorCore()
     t = oc.enqueue_plan(p)
     oc.dispatch(t.task_id)
@@ -388,7 +414,7 @@ def test_complete_keeps_prior_failed(monkeypatch):
 
 def test_complete_refuses_done_without_acceptance(monkeypatch):
     _patch_classifier(monkeypatch, "query", 0.9)
-    p = plan("进度如何", cards=[])
+    p = _plan("进度如何", cards=[])
     p.contract.acceptance = []  # 模拟契约被清空
     oc = OrchestratorCore()
     t = oc.enqueue_plan(p)
@@ -404,7 +430,7 @@ def test_ood_low_similarity_triggers_clarify(monkeypatch):
         "liquid_loop.intent.userintent.prototype_similarity",
         lambda text, matcher=None: {"execute": 0.2, "query": 0.15},
     )
-    p = plan("完全不在意图池内的一句话", matcher=object())
+    p = _plan("完全不在意图池内的一句话", matcher=object())
     assert p.needs_clarification is True
     assert "ood_similarity" in p.rationale[-1]
     assert p.context["ood"]["max_similarity"] == pytest.approx(0.2)
@@ -413,5 +439,5 @@ def test_ood_low_similarity_triggers_clarify(monkeypatch):
 
 def test_ood_empty_when_matcher_absent(monkeypatch):
     _patch_classifier(monkeypatch, "query", 0.9)
-    p = plan("现在什么进度")
+    p = _plan("现在什么进度")
     assert p.context["ood"] == {}

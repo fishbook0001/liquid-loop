@@ -140,7 +140,8 @@
   ↓
 L0 主会话构造 Context（pending + recent，有界快照）
   ↓
-intent_plan.plan(text, cards, context)
+intent_plan.plan(text, cards, context, agent_id)
+  ├─ require_agent_id: 校验规划调用方身份
   ├─ classify_turn: label / confidence / probs
   ├─ _refine_capability: 能力标签
   ├─ _escalate_auth: 当前语句授权级别
