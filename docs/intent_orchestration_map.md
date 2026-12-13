@@ -38,7 +38,8 @@
 | `_refine_capability(text, context_target, base)` | 按当前语句与 pending 目标细化能力标签 | 能力字符串 |
 | `_escalate_auth(text, context_target, base)` | 授权升级；只扫描当前语句的不可逆/对外动词，pending 目标不继承删除、推送级别 | `read` / `local-write` / `irreversible` / `external` |
 | `_cards_to_bids(cards, capability, confidence)` | 按能力声明生成代理出价 | `bids`, `candidates` |
-| `plan(...)` | 一轮语句 → `IntentPlan`；纯函数，不触碰运行时状态 | `IntentPlan` |
+| `_causal_anchor_snapshot(state)` | 只读汇总 `causal` 边、`AnchorRelation` 关系边与前提保留/排除审计；不参与裁定、不写记忆 | `context["causal_anchors"]` |
+| `plan(...)` | 一轮语句 → `IntentPlan`；纯函数，`state` 仅用于只读锚点快照 | `IntentPlan` |
 | `to_contract(plan_obj, ...)` | 规划结果落成可派发契约 | `TaskContract` |
 
 **`IntentPlan` 关键字段**：`text`, `label`, `label_zh`, `confidence`, `probs`, `capability`, `auth_level`, `needs_clarification`, `fallback`, `rationale`, `candidates`, `bids`, `route`, `contract`, `context`。

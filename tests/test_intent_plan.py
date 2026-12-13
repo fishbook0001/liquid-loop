@@ -4,6 +4,8 @@
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from liquid_loop_orchestrator.intent_plan import CLARIFY_CONFIDENCE, CLARIFY_MARGIN, plan
@@ -106,6 +108,48 @@ def test_route_mode_marks_governance_request(monkeypatch):
     _patch_classifier(monkeypatch, "correct", 0.9)
     p = plan("修正：不要动策略表", cards=[])
     assert p.context["route_mode"] == "governance"
+
+
+def test_plan_records_causal_anchor_snapshot_when_state_provided(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.9)
+    active = SimpleNamespace(
+        id="e1", archived=False, superseded_by="", invalidated_at="",
+        evolve_status="", causal={"caused_by": ["a1"]},
+    )
+    stale = SimpleNamespace(
+        id="e2", archived=True, superseded_by="", invalidated_at="",
+        evolve_status="", causal={},
+    )
+    anchor = SimpleNamespace(id="a1", causal={"enables": ["e1"]})
+    relation = SimpleNamespace(
+        source_id="a1", target_id="e1", relation_type="depends_on", weight=0.8,
+    )
+    state = SimpleNamespace(
+        anchors=[anchor], evidences=[active, stale], memories=[],
+        relations=[relation], unresolved_ids=[],
+    )
+    p = plan("调研论文并核对前提", cards=[], state=state)
+    anchors = p.context["causal_anchors"]
+    assert anchors["available"] is True
+    assert anchors["premises"]["retained"] == 1
+    assert anchors["premises"]["excluded"] == [{"memory_id": "e2", "reason": "archived"}]
+    assert anchors["relation_types"] == {"depends_on": 1}
+    assert anchors["causal_edge_types"] == {"caused_by": 1, "enables": 1}
+    assert anchors["relations"] == [{
+        "source_id": "a1", "target_id": "e1",
+        "relation_type": "depends_on", "weight": 0.8,
+    }]
+
+
+def test_plan_records_empty_causal_anchor_snapshot_without_state(monkeypatch):
+    _patch_classifier(monkeypatch, "query", 0.9)
+    p = plan("现在什么进度", cards=[])
+    anchors = p.context["causal_anchors"]
+    assert anchors["available"] is False
+    assert anchors["premises"] == {"retained": 0, "excluded": []}
+    assert anchors["relation_types"] == {}
+    assert anchors["causal_edge_types"] == {}
+    assert anchors["relations"] == []
 
 
 def _pending_context(task: str) -> Context:

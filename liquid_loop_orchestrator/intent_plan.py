@@ -30,6 +30,7 @@ from typing import Any, Optional
 from liquid_loop.auction_route import Bid, RouteDecision, route
 from liquid_loop.intent import conformal
 from .contract import TaskContract
+from .premise_guard import filter_premises
 
 # ── 分类置信度低于此值 → 交回主会话澄清（与 safety 低置信红线 0.5 对齐）──
 CLARIFY_CONFIDENCE = 0.5
@@ -180,6 +181,77 @@ def _context_snapshot(context: Any) -> dict[str, Any]:
         "target": str(pending[0]) if pending else "",
         "pending": [str(item) for item in pending[:3]],
         "recent": recent,
+    }
+
+
+def _state_list(state: Any, name: str) -> list[Any]:
+    value = getattr(state, name, None) if state is not None else None
+    if isinstance(value, dict):
+        return list(value.values())
+    return list(value or [])
+
+
+def _node_causal(node: Any) -> dict[str, list[str]]:
+    causal = node.get("causal") if isinstance(node, dict) else getattr(node, "causal", None)
+    if not isinstance(causal, dict):
+        return {}
+    return {
+        str(edge): [str(node_id) for node_id in ids]
+        for edge, ids in causal.items()
+        if isinstance(ids, list)
+    }
+
+
+def _relation_dict(rel: Any) -> dict[str, Any]:
+    if isinstance(rel, dict):
+        return {
+            "source_id": str(rel.get("source_id") or ""),
+            "target_id": str(rel.get("target_id") or ""),
+            "relation_type": str(rel.get("relation_type") or "relates_to"),
+            "weight": float(rel.get("weight", 1.0)),
+        }
+    return {
+        "source_id": str(getattr(rel, "source_id", "") or ""),
+        "target_id": str(getattr(rel, "target_id", "") or ""),
+        "relation_type": str(getattr(rel, "relation_type", "relates_to")),
+        "weight": float(getattr(rel, "weight", 1.0)),
+    }
+
+
+def _causal_anchor_snapshot(state: Any) -> dict[str, Any]:
+    """只读抽取现有因果 / 关系 / 前提锚点；不写记忆，不参与标签裁定。"""
+    empty = {
+        "available": False,
+        "premises": {"retained": 0, "excluded": []},
+        "relation_types": {},
+        "causal_edge_types": {},
+        "relations": [],
+    }
+    if state is None:
+        return empty
+
+    evidences = _state_list(state, "evidences")
+    unresolved = getattr(state, "unresolved_ids", None)
+    premise = filter_premises(evidences, unresolved_ids=unresolved)
+    relations = [_relation_dict(rel) for rel in _state_list(state, "relations")]
+
+    relation_types: dict[str, int] = {}
+    for rel in relations:
+        rtype = rel["relation_type"].lower()
+        relation_types[rtype] = relation_types.get(rtype, 0) + 1
+
+    causal_edge_types: dict[str, int] = {}
+    for node in _state_list(state, "anchors") + evidences + _state_list(state, "memories"):
+        for edge, ids in _node_causal(node).items():
+            if ids:
+                causal_edge_types[edge] = causal_edge_types.get(edge, 0) + 1
+
+    return {
+        "available": True,
+        "premises": {"retained": len(premise.retained), "excluded": list(premise.excluded)},
+        "relation_types": relation_types,
+        "causal_edge_types": causal_edge_types,
+        "relations": relations,
     }
 
 
@@ -358,6 +430,7 @@ def plan(
     matcher: Any = None,
     *,
     context: Any = None,
+    state: Any = None,
     qhat: Optional[float] = None,
     build_contract: bool = True,
 ) -> IntentPlan:
@@ -368,6 +441,7 @@ def plan(
         cards: 可选代理卡片字典列表（memory schema 或 core AgentCard dict 均可）。
         matcher: 可选语义匹配器；缺省由 intent 包惰性池提供。
         context: 可选对话上下文；pending 开放任务用于零指代短语定类。
+        state: 可选工作状态；只读抽取因果边、关系边与前提过滤审计信息。
         qhat: 保形预测校准分位数；None 表示无校准集，保形集合不启用。
         build_contract: 是否同时产出 TaskContract；False 时只给规划与出价。
     """
@@ -436,6 +510,7 @@ def plan(
         )
 
     bids, candidates = _cards_to_bids(cards, capability, confidence)
+    causal_anchors = _causal_anchor_snapshot(state)
 
     route_decision: Optional[RouteDecision] = None
     if bids:
@@ -473,6 +548,7 @@ def plan(
     plan_obj.context["ambiguity"] = ambiguity
     plan_obj.context["conformal"] = conformal_decision
     plan_obj.context["ood"] = ood
+    plan_obj.context["causal_anchors"] = causal_anchors
     clauses = _split_clauses(raw)
     if len(clauses) > 1:
         plan_obj.context["clauses"] = clauses

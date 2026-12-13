@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.5.1 (2026-12-13) — 意图规划因果锚点只读审计快照
+
+### 意图规划
+- `intent_plan.plan(..., state=...)` 新增可选工作状态入参；`context["causal_anchors"]` 只读汇总节点 `causal` 边、`AnchorRelation` 关系边与 `filter_premises` 前提保留/排除审计信息。
+- 快照不参与标签、授权、出价或派发裁定；不新建因果边、不写共享记忆。
+- 回归：`tests/test_intent_plan.py` 34 passed；core 全量 **704 passed, 3 xfailed, 0 failed**。
+
+### 版本统一
+`pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 · `junshi/feed_junshi.py::LIQUIDLOOP_CLIENT_VERSION` → **2.5.1**。运行态 8790 本轮未重启，版本以重启后 `/health` 实读为准。
+
 ## v2.5.0 (2026-12-08) — 召回分层 + 自适应判决 + 记忆授权闸 + FreeHand（2.4.0→2.5.0 minor）
 
 本轮 21 个提交（含版本统一），前 20 个自 2026-12-02 起累积在本地未推，远端 CI 首次见到这批代码。
