@@ -44,6 +44,7 @@
 - 基线：`test_intent_plan.py`、`test_intent_boundary_rules.py`、`test_intent_context.py` 89 passed。
 - 新增夹具测试后：`test_intent_synthetic_fixtures.py` 等 94 passed。
 - 夹具字段、标签合法性、ID/文本唯一、隔离标记、外部链接缺失和少数类覆盖由测试锁定。
+- 离线回放：`docs/intent_audit/synthetic_fixture_replay_20261213.md` 与 `experiments/intent_engine/audit_20261213/fixture_replay.jsonl`；41 条记录 top1、置信度、margin、熵和预期标签对比。
 
 ## 6. 下一步可执行选项
 
