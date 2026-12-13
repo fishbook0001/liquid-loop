@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from liquid_loop_orchestrator.intent_plan import CLARIFY_CONFIDENCE, CLARIFY_MARGIN, plan
+from liquid_loop_orchestrator import card_schema
 from liquid_loop_orchestrator.contract import validate_contract
 from liquid_loop_orchestrator.orchestrator import OrchestratorCore
 from liquid_loop.intent.context import Context
@@ -388,6 +389,19 @@ def test_plan_records_clause_candidates(monkeypatch):
     )
     p = _plan("复制打开抖音链接，另外调研长期记忆机制", cards=[])
     assert p.context["clauses"] == ["复制打开抖音链接", "调研长期记忆机制"]
+
+
+def test_invalid_card_schema_excluded_from_bids(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.8)
+    cards = [
+        {"agent_id": "valid", "capabilities": ["junshi-research 主力蒸馏"], "trust_level": 2},
+        {"agent_id": "bad", "capabilities": "not-list", "trust_level": 2},
+    ]
+    p = _plan("调研论文", cards=cards)
+
+    assert [bid.agent_id for bid in p.bids] == ["valid"]
+    assert p.bids[0].metadata["eligible_actions"] == []
+    assert card_schema.validate_card_schema(cards[1]).ok is False
 
 
 def test_plan_default_acceptance_required(monkeypatch):

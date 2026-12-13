@@ -30,6 +30,7 @@ from typing import Any, Optional
 from liquid_loop.auction_route import Bid, RouteDecision, route
 from liquid_loop.identity import require_agent_id
 from liquid_loop.intent import conformal
+from . import card_schema
 from .contract import TaskContract
 from .premise_guard import filter_premises
 
@@ -445,16 +446,30 @@ def _cards_to_bids(cards: Optional[list[dict]], capability: str,
         reason = f"capability={capability}" + ("; matched" if matched else "; unmatched")
         if not matched:
             continue
+        schema_report = card_schema.validate_card_schema(card)
+        if not schema_report.ok:
+            continue
+        eligible_actions = card_schema.eligible_actions(card, capability)
         bid = Bid(
             agent_id=agent_id,
             declared_capability=capability,
             confidence=confidence,
             bid_value=confidence,
             trust_level=int(card.get("trust_level", 2)),
-            metadata={"card_version": card.get("card_version", ""), "reason": reason},
+            metadata={
+                "card_version": card.get("card_version", ""),
+                "reason": reason,
+                "eligible_actions": eligible_actions,
+                "schema_invalid_fields": list(schema_report.invalid_fields),
+            },
         )
         bids.append(bid)
-        candidates.append({"agent_id": agent_id, "confidence": confidence, "reason": reason})
+        candidates.append({
+            "agent_id": agent_id,
+            "confidence": confidence,
+            "reason": reason,
+            "eligible_actions": eligible_actions,
+        })
     return bids, candidates
 
 
