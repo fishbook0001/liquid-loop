@@ -112,6 +112,8 @@ _CONTEXT_CONFIDENCE = 0.82
 _VAGUE_TASK_OBJECT_PHRASES = frozenset({
     "帮我处理下", "帮忙处理下", "处理下", "处理一下", "弄一下", "搞定一下",
 })
+# ASR 文本层常见句尾语气填充词；只清理决策文本，不改写原始语句审计记录。
+_ASR_TRAILING_FILLERS = "嗯呃啊哦呀呢吧"
 
 # 粗粒度请求路径：evidence 需要上下文 / 召回；action 进入执行；ack 只确认；
 # governance 处理规则、记忆或流程状态。该映射只做路由标签，不改变策略授权。
@@ -352,6 +354,12 @@ def _escalate_auth(text: str, context_target: str, base: str) -> str:
     return base
 
 
+def _normalize_asr_text(text: str) -> str:
+    """清理 ASR 文本层的空白与句尾填充词；不做同音词猜测，也不接入音频链路。"""
+    raw = re.sub(r"\s+", "", text or "").strip()
+    return re.sub(rf"[{_ASR_TRAILING_FILLERS}]+$", "", raw).strip()
+
+
 def _missing_task_object(text: str, target: str) -> bool:
     """裸句缺少可执行对象时返回 True；pending 目标存在时不补造或覆盖对象。"""
     return bool(not target and text in _VAGUE_TASK_OBJECT_PHRASES)
@@ -461,13 +469,14 @@ def plan(
     """
     who = require_agent_id(agent_id, where="intent_plan")
     raw = (text or "").strip()
+    decision_text = _normalize_asr_text(raw)
     snapshot = _context_snapshot(context)
     target = snapshot["target"]
-    missing_task_object = _missing_task_object(raw, target)
-    label, confidence, probs = classify_turn(raw, matcher=matcher, context=context)
+    missing_task_object = _missing_task_object(decision_text, target)
+    label, confidence, probs = classify_turn(decision_text, matcher=matcher, context=context)
     base_capability, base_auth, delegate_ok = _POLICY.get(label, ("general-execute", "local-write", True))
-    capability = _refine_capability(raw, target, base_capability)
-    auth_level = _escalate_auth(raw, target, base_auth)
+    capability = _refine_capability(decision_text, target, base_capability)
+    auth_level = _escalate_auth(decision_text, target, base_auth)
 
     rationale: list[str] = [f"intent={label}", f"auth={auth_level}", f"capability={capability}"]
     if target:
@@ -485,7 +494,7 @@ def plan(
         try:
             from liquid_loop.intent import userintent
 
-            sims = userintent.prototype_similarity(raw, matcher)
+            sims = userintent.prototype_similarity(decision_text, matcher)
             top_label = max(sims, key=lambda k: sims[k])
             ood = {
                 "top_label": top_label,
@@ -571,7 +580,7 @@ def plan(
     plan_obj.context["causal_anchors"] = causal_anchors
     plan_obj.context["missing_task_object"] = missing_task_object
     plan_obj.context["agent_id"] = who
-    clauses = _split_clauses(raw)
+    clauses = _split_clauses(decision_text)
     if len(clauses) > 1:
         plan_obj.context["clauses"] = clauses
 
