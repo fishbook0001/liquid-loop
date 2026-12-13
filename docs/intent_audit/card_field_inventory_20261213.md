@@ -2,9 +2,9 @@
 
 ## 结论
 
-本次只盘点 core 现有源码、测试字典与离线夹具中真实出现过的卡片字段；未观察到运行期真实代理卡片样例。清单不反推视频概念，也不把未观察到的字段写入生产 schema。
+本次只盘点 core 现有源码、测试字典与离线夹具中真实出现过的卡片字段；未观察到运行期 planner Bid 卡片样例。遗留 memory 卡片在 `legacy_memory_card_inventory.json` 单独盘点，清单不反推视频概念，也不把未观察到的字段写入生产 schema。
 
-机器可读证据：`experiments/intent_engine/audit_20261213/card_field_inventory.json`。
+机器可读证据：`experiments/intent_engine/audit_20261213/card_field_inventory.json`；历史台账与旧卡片报告：`docs/intent_audit/history_conflict_and_legacy_cards_20261213.md`。
 
 ## 字段状态
 

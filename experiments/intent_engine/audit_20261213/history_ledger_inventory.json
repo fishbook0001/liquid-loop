@@ -1,0 +1,205 @@
+{
+  "inventory_id": "history-ledger-conflict-inventory-20261213",
+  "boundary": "只读盘点液环状态台账与旧备份目录；只提取场景类别、处置结果和失败原因标签，不读取 chain_store 记忆库正文，不改写、不删除备份。台账记录不是外部文本样本，不得进入训练、校准、类别平衡、阈值标定或线上指标。",
+  "excluded_personal_assets": [
+    "liquidloop-state/memory/chain_store.db",
+    "liquidloop-state/memory/trust.json 及历史备份"
+  ],
+  "sources": [
+    {
+      "path": "liquidloop-state/intent_shadow.jsonl",
+      "records": 12,
+      "available_fields": [
+        "act",
+        "agent_id",
+        "anchor_id",
+        "decision",
+        "engine",
+        "gate_detail",
+        "log_id",
+        "new_head",
+        "outcome",
+        "score",
+        "target",
+        "ts"
+      ],
+      "counts": {
+        "decision": {
+          "disjoint": 11,
+          "duplicate": 1
+        },
+        "outcome": {
+          "": 12
+        },
+        "engine": {
+          "gate": 12
+        }
+      },
+      "text_sample_present": false,
+      "usable_for": [
+        {
+          "debt": "17",
+          "use": "重叠/重复类评估元数据；不能形成意图文本样本或准确率分母。"
+        }
+      ]
+    },
+    {
+      "path": "liquidloop-state/orchestration_dispatch.jsonl",
+      "records": 1,
+      "available_fields": [
+        "event_type",
+        "rationale",
+        "rejected",
+        "runner_up",
+        "source_agent",
+        "task",
+        "timestamp",
+        "winner"
+      ],
+      "counts": {
+        "event_type": {
+          "task-request": 1
+        },
+        "rejected": {
+          "[]": 1
+        },
+        "winner": {
+          "液环": 1
+        }
+      },
+      "text_sample_present": false,
+      "usable_for": [
+        {
+          "debt": "18",
+          "use": "派发胜负与拒绝元数据线索；不含工具清单或动作授权映射。"
+        }
+      ]
+    },
+    {
+      "path": "liquidloop-state/improvement_tracker/records.json",
+      "records": 500,
+      "available_fields": [
+        "after_metrics",
+        "before_metrics",
+        "effective",
+        "mechanism",
+        "result",
+        "timestamp"
+      ],
+      "counts": {
+        "effective_verdict": {
+          "unjudgeable": 207,
+          "unmeasured": 176,
+          "effective": 117
+        }
+      },
+      "text_sample_present": false,
+      "usable_for": [
+        {
+          "debt": "17",
+          "use": "有效性 / 过度执行线索；缺预期意图、实际意图和夹具 ID，不能直接计数。"
+        }
+      ]
+    },
+    {
+      "path": "liquidloop-state/improvement_tracker/loop_decisions.json",
+      "records": 500,
+      "available_fields": [
+        "narrowed_scopes",
+        "needs_human_review",
+        "operators",
+        "policy_source",
+        "predicted_outcome",
+        "rationale",
+        "reframe_kinds",
+        "reframes_applied",
+        "suppressed",
+        "timestamp",
+        "verdict",
+        "verifier_mean_divergence",
+        "verifier_triggered",
+        "verifier_votes"
+      ],
+      "counts": {
+        "verdict": {
+          "needs_human_review": 500
+        },
+        "needs_human_review": {
+          "True": 500
+        },
+        "verifier_triggered": {
+          "False": 500
+        }
+      },
+      "text_sample_present": false,
+      "usable_for": [
+        {
+          "debt": "15",
+          "use": "人工复核 / 澄清场景元数据线索；不提供话术。"
+        },
+        {
+          "debt": "16",
+          "use": "待授权边界线索；不构成硬禁止条件。"
+        }
+      ]
+    },
+    {
+      "path": "liquidloop-state/rule_selfcorrection/corrections.json",
+      "records": 500,
+      "available_fields": [
+        "action",
+        "auto_applied",
+        "created_at",
+        "proposal_id",
+        "rationale",
+        "source_issue",
+        "status"
+      ],
+      "counts": {
+        "status": {
+          "proposed": 500
+        },
+        "auto_applied": {
+          "False": 500
+        },
+        "action": {
+          "split_or_guard": 500
+        }
+      },
+      "text_sample_present": false,
+      "usable_for": [
+        {
+          "debt": "15",
+          "use": "纠正意图场景元数据；需人工转写为离线夹具后才可回归。"
+        }
+      ]
+    },
+    {
+      "path": "liquidloop-state/metrics/ledger.jsonl",
+      "records": 3,
+      "available_fields": [
+        "alerts",
+        "combined",
+        "combined_level",
+        "dims",
+        "dims_flag",
+        "structural_level",
+        "ts"
+      ],
+      "counts": {},
+      "text_sample_present": false,
+      "usable_for": []
+    }
+  ],
+  "findings": {
+    "textual_intent_samples": 0,
+    "direct_fixture_candidates": "当前台账只含处理状态与元数据；没有可直接进入意图夹具的输入文本、预期标签或动作边界。",
+    "legacy_card_evidence": "真实旧卡片字段差距见 legacy_memory_card_inventory.json；该证据只服务债务 18 的卡片契约盘点。"
+  },
+  "isolated": {
+    "external_sample": false,
+    "train_eligible": false,
+    "source": "history_ledger_readonly_inventory",
+    "split": "fixture"
+  }
+}

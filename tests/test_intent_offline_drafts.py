@@ -14,6 +14,8 @@ from liquid_loop_orchestrator.intent_plan import _POLICY
 REPO_ROOT = Path(__file__).resolve().parents[1]
 AUDIT_DIR = REPO_ROOT / "experiments/intent_engine/audit_20261213"
 INVENTORY = AUDIT_DIR / "card_field_inventory.json"
+LEGACY_CARD_INVENTORY = AUDIT_DIR / "legacy_memory_card_inventory.json"
+HISTORY_LEDGER_INVENTORY = AUDIT_DIR / "history_ledger_inventory.json"
 POLICY_DRAFT = AUDIT_DIR / "policy_metadata_draft.json"
 REFUSE_DRAFT = AUDIT_DIR / "refuse_condition_ledger_draft.json"
 METRIC_DRAFT = AUDIT_DIR / "intent_eval_metric_draft.json"
@@ -28,7 +30,8 @@ def _load(path: Path) -> dict:
 
 def test_card_inventory_records_only_observed_or_schema_supported_fields() -> None:
     inventory = _load(INVENTORY)
-    assert inventory["runtime_card_sample_observed"] is False
+    assert inventory["runtime_bid_card_sample_observed"] is False
+    assert inventory["legacy_memory_card_sample_observed"] is True
     assert inventory["isolated"]["external_sample"] is False
     assert inventory["isolated"]["train_eligible"] is False
     for source in inventory["sources"]:
@@ -54,6 +57,28 @@ def test_card_inventory_records_only_observed_or_schema_supported_fields() -> No
 
     skill_fields = {row["field"] for row in inventory["skill_fields"]}
     assert skill_fields == {"skills[].id", "skills[].name", "skills[].min_trust"}
+
+
+def test_legacy_card_inventory_records_schema_gap_without_planner_wiring() -> None:
+    inventory = _load(LEGACY_CARD_INVENTORY)
+    assert inventory["isolated"]["external_sample"] is False
+    assert inventory["isolated"]["train_eligible"] is False
+    assert len(inventory["cards"]) == 8
+    assert all(card["has_skills"] is False for card in inventory["cards"])
+
+    mismatches = {row["field"]: row for row in inventory["schema_mismatches"]}
+    assert mismatches["trust_level"]["debt"] == "18"
+    assert mismatches["skills"]["debt"] == "18"
+    assert mismatches["endpoints"]["debt"] == "18"
+
+
+def test_history_ledger_inventory_has_no_direct_textual_fixture_samples() -> None:
+    inventory = _load(HISTORY_LEDGER_INVENTORY)
+    assert inventory["isolated"]["external_sample"] is False
+    assert inventory["isolated"]["train_eligible"] is False
+    assert len(inventory["sources"]) == 6
+    assert inventory["findings"]["textual_intent_samples"] == 0
+    assert all(source["text_sample_present"] is False for source in inventory["sources"])
 
 
 def test_policy_draft_covers_labels_and_keeps_calibration_blank() -> None:

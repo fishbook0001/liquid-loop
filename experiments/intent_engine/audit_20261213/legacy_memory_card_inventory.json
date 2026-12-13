@@ -1,0 +1,358 @@
+{
+  "inventory_id": "legacy-memory-cards-20261213",
+  "boundary": "只读盘点 memory agent_cards 与 20261019 备份；旧卡片属于遗留 memory 卡片格式，不等于 intent planner Bid 卡片或 AgentCardRegistry A2A 卡片；不接入 planner schema 决策，不迁移个人记忆正文。",
+  "source_roots": [
+    "liquidloop-memory/agent_cards",
+    "backups_marvis_memory_20261019/agent_cards"
+  ],
+  "cards": [
+    {
+      "file": "liquidloop-memory/agent_cards/doubao.json",
+      "agent_id": "doubao",
+      "name": "豆包（状态盲盒机）",
+      "role": "reasoning_node",
+      "top_level_keys": [
+        "agent_id",
+        "capabilities",
+        "card_version",
+        "endpoints",
+        "evidence_count",
+        "memory_count",
+        "name",
+        "nickname",
+        "note",
+        "personality",
+        "role",
+        "spec",
+        "status",
+        "updated"
+      ],
+      "capabilities_count": 9,
+      "has_skills": false,
+      "skill_keys": [],
+      "trust_location": "absent",
+      "spec_keys": [
+        "denied_anchors",
+        "output_discipline",
+        "recall_default",
+        "resource",
+        "scope",
+        "zero_llm"
+      ],
+      "endpoints_type": "dict",
+      "card_version": "1.4",
+      "status": "active"
+    },
+    {
+      "file": "liquidloop-memory/agent_cards/doubao.json.bak_20261124",
+      "agent_id": "doubao",
+      "name": "豆包（状态盲盒机）",
+      "role": "reasoning_node",
+      "top_level_keys": [
+        "agent_id",
+        "capabilities",
+        "card_version",
+        "endpoints",
+        "evidence_count",
+        "name",
+        "nickname",
+        "note",
+        "personality",
+        "role",
+        "spec",
+        "status",
+        "updated"
+      ],
+      "capabilities_count": 7,
+      "has_skills": false,
+      "skill_keys": [],
+      "trust_location": "absent",
+      "spec_keys": [
+        "denied_anchors",
+        "output_discipline",
+        "recall_default",
+        "resource",
+        "scope",
+        "zero_llm"
+      ],
+      "endpoints_type": "dict",
+      "card_version": "1.1",
+      "status": "active"
+    },
+    {
+      "file": "liquidloop-memory/agent_cards/liquid_pro.json",
+      "agent_id": "liquid_pro",
+      "name": "液环pro",
+      "role": "编排调度",
+      "top_level_keys": [
+        "agent_id",
+        "capabilities",
+        "card_version",
+        "endpoints",
+        "evidence_count",
+        "name",
+        "note",
+        "personality",
+        "process_count",
+        "role",
+        "spec",
+        "status",
+        "updated"
+      ],
+      "capabilities_count": 4,
+      "has_skills": false,
+      "skill_keys": [],
+      "trust_location": "absent",
+      "spec_keys": [
+        "default_mode",
+        "layer",
+        "model",
+        "protocol",
+        "safety"
+      ],
+      "endpoints_type": "dict",
+      "card_version": "1.0",
+      "status": "active"
+    },
+    {
+      "file": "liquidloop-memory/agent_cards/marvis.json",
+      "agent_id": "marvis",
+      "name": "Marvis",
+      "role": "核心",
+      "top_level_keys": [
+        "agent_id",
+        "capabilities",
+        "card_version",
+        "endpoints",
+        "evidence_count",
+        "name",
+        "note",
+        "personality",
+        "process_count",
+        "re_enabled_at",
+        "role",
+        "spec",
+        "status",
+        "updated"
+      ],
+      "capabilities_count": 5,
+      "has_skills": false,
+      "skill_keys": [],
+      "trust_location": "absent",
+      "spec_keys": [
+        "inter_subjectivity",
+        "junshi_naming",
+        "junshi_output",
+        "junshi_persist",
+        "junshi_rating",
+        "junshi_verify",
+        "liquid_loop_write"
+      ],
+      "endpoints_type": "dict",
+      "card_version": "1.4",
+      "status": "active"
+    },
+    {
+      "file": "liquidloop-memory/agent_cards/miaoshou.json",
+      "agent_id": "miaoshou",
+      "name": "妙手 CatPaw",
+      "role": "admin / 调研执行 / 跨 agent 对账",
+      "top_level_keys": [
+        "agent_id",
+        "capabilities",
+        "card_version",
+        "endpoints",
+        "evidence_count",
+        "name",
+        "note",
+        "personality",
+        "role",
+        "spec",
+        "status",
+        "updated"
+      ],
+      "capabilities_count": 9,
+      "has_skills": false,
+      "skill_keys": [],
+      "trust_location": "spec.trust_level:'admin'",
+      "spec_keys": [
+        "admin_scope",
+        "allowed_anchors",
+        "consensus_weight",
+        "denied_anchors",
+        "junshi_naming",
+        "output_discipline",
+        "rtk_protocol",
+        "trust_level"
+      ],
+      "endpoints_type": "dict",
+      "card_version": "1.0",
+      "status": "active"
+    },
+    {
+      "file": "liquidloop-memory/agent_cards/vera.json",
+      "agent_id": "vera",
+      "name": "Vera",
+      "role": "核心",
+      "top_level_keys": [
+        "agent_id",
+        "capabilities",
+        "card_version",
+        "endpoints",
+        "evidence_count",
+        "name",
+        "personality",
+        "role",
+        "status",
+        "updated"
+      ],
+      "capabilities_count": 4,
+      "has_skills": false,
+      "skill_keys": [],
+      "trust_location": "absent",
+      "spec_keys": [],
+      "endpoints_type": "dict",
+      "card_version": "1.0",
+      "status": "active"
+    },
+    {
+      "file": "backups_marvis_memory_20261019/agent_cards/marvis.json.bak_20260925",
+      "agent_id": "marvis",
+      "name": "Marvis",
+      "role": "核心",
+      "top_level_keys": [
+        "agent_id",
+        "capabilities",
+        "card_version",
+        "endpoints",
+        "evidence_count",
+        "name",
+        "personality",
+        "process_count",
+        "role",
+        "spec",
+        "status",
+        "updated"
+      ],
+      "capabilities_count": 4,
+      "has_skills": false,
+      "skill_keys": [],
+      "trust_location": "absent",
+      "spec_keys": [
+        "inter_subjectivity",
+        "junshi_naming",
+        "junshi_output",
+        "junshi_persist",
+        "junshi_rating",
+        "junshi_verify",
+        "liquid_loop_write"
+      ],
+      "endpoints_type": "dict",
+      "card_version": "1.2",
+      "status": "active"
+    },
+    {
+      "file": "backups_marvis_memory_20261019/agent_cards/marvis.json.bak_20261001",
+      "agent_id": "marvis",
+      "name": "Marvis",
+      "role": "核心",
+      "top_level_keys": [
+        "agent_id",
+        "capabilities",
+        "card_version",
+        "cleaned_at",
+        "endpoints",
+        "evidence_count",
+        "name",
+        "note",
+        "personality",
+        "process_count",
+        "role",
+        "spec",
+        "status",
+        "updated"
+      ],
+      "capabilities_count": 4,
+      "has_skills": false,
+      "skill_keys": [],
+      "trust_location": "absent",
+      "spec_keys": [
+        "inter_subjectivity",
+        "junshi_naming",
+        "junshi_output",
+        "junshi_persist",
+        "junshi_rating",
+        "junshi_verify",
+        "liquid_loop_write"
+      ],
+      "endpoints_type": "dict",
+      "card_version": "1.2",
+      "status": "cleaned"
+    }
+  ],
+  "observed_top_level_key_counts": {
+    "agent_id": 8,
+    "name": 8,
+    "role": 8,
+    "personality": 8,
+    "capabilities": 8,
+    "endpoints": 8,
+    "evidence_count": 8,
+    "status": 8,
+    "card_version": 8,
+    "updated": 8,
+    "spec": 7,
+    "note": 6,
+    "process_count": 4,
+    "nickname": 2,
+    "memory_count": 1,
+    "re_enabled_at": 1,
+    "cleaned_at": 1
+  },
+  "schema_mismatches": [
+    {
+      "field": "trust_level",
+      "observation": "8 张卡片均无顶层 trust_level；miaoshou 在 spec.trust_level 存放字符串 admin；intent planner 缺失顶层 trust 时 Bid 默认 2，card_schema 只校验顶层整数 0/1/2。",
+      "debt": "18"
+    },
+    {
+      "field": "skills",
+      "observation": "8 张遗留卡片均无 skills 结构化动作声明；capabilities 为自由文本能力列表。",
+      "debt": "18"
+    },
+    {
+      "field": "endpoints",
+      "observation": "endpoints 为 dict；planner card_schema 当前不读取、不校验该字段。",
+      "debt": "18"
+    },
+    {
+      "field": "legacy_metadata_fields",
+      "observation": "personality、status、updated、note、process_count、evidence_count、memory_count、nickname、re_enabled_at、cleaned_at 为旧卡片展示/治理元数据；planner 动作授权映射尚未区分。",
+      "debt": "18"
+    }
+  ],
+  "usable_for": [
+    {
+      "debt": "18",
+      "use": "盘点旧真实卡片字段、动作声明缺口、授权字段位置与 planner schema 差距。"
+    },
+    {
+      "debt": "15",
+      "use": "只能提供管理边界元数据线索，不能替代澄清话术或护栏话术样本。"
+    },
+    {
+      "debt": "16",
+      "use": "只能提供角色/范围边界线索，不能判定硬禁止条件。"
+    },
+    {
+      "debt": "17",
+      "use": "不能提供文本意图样本、指标分子分母或负向样例。"
+    }
+  ],
+  "isolated": {
+    "external_sample": false,
+    "train_eligible": false,
+    "source": "legacy_memory_card_readonly_inventory",
+    "split": "fixture"
+  }
+}

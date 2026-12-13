@@ -1,7 +1,10 @@
 {
   "inventory_id": "card-field-inventory-20261213",
-  "boundary": "只盘点 core 现有源码、测试字典与离线夹具中出现过的卡片字段；未观察到的真实卡片字段不补入 schema，不代表运行期卡片契约。",
-  "runtime_card_sample_observed": false,
+  "boundary": "只盘点 core 现有源码、测试字典与离线夹具中出现过的卡片字段；未观察到的真实卡片字段不补入 schema，不代表运行期卡片契约。遗留 memory 卡片单独在 legacy_memory_card_inventory.json 盘点，不等于 planner Bid 卡片。",
+  "runtime_bid_card_sample_observed": false,
+  "legacy_memory_card_sample_observed": true,
+  "legacy_memory_card_inventory": "experiments/intent_engine/audit_20261213/legacy_memory_card_inventory.json",
+  "history_ledger_inventory": "experiments/intent_engine/audit_20261213/history_ledger_inventory.json",
   "sources": [
     "tests/test_intent_plan.py",
     "liquid_loop_orchestrator/selfcheck.py",
