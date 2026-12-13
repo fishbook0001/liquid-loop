@@ -8,7 +8,8 @@
 - 债务 18：卡片 schema 校验接入出价前边界；schema 非法卡片不生成 Bid，合法卡片 Bid metadata 携带 `eligible_actions`，未声明 / 越界动作不进入动作列表；接线不改变意图标签、授权级别、fallback、置信度或能力匹配。
 - 债务 15 / 16 / 17 / 18 离线模板与卡片字段盘点：策略元数据空口径模板、refuse 分类台账模板、评估指标空定义模板、卡片字段静态清单与 `tests/test_intent_offline_drafts.py` 4 项回归；材料保持 `external_sample=false`、`train_eligible=false`，不接生产路由、训练样本流或线上指标采集。
 - 历史台账与遗留卡片只读盘点：8 张旧 memory 卡片字段差距清单、6 类状态台账源元数据清单；台账 `textual_intent_samples=0`，旧卡片不等于 planner Bid 或 A2A 卡片；未读取记忆库正文或 trust 备份授权内容，不删除备份。
-- 回归：本轮离线模板与台账盘点回归后 `tests/test_intent_offline_drafts.py` 6 项；core 全量 **743 passed, 3 xfailed, 0 failed**；junshi registry 闸门 7 passed；8790 health `2.5.5 / ok / ok`。
+- 本机残留样本只读盘点：core 既有语料、agent / Catpaw / Claude / 拦截日志、注册表与复核队列、Vera 备份镜像、OpenMausBot 与 ECC 夹具按 schema 和记录数分类；新增意图标注样本与动作授权映射样本均为 0，第三方夹具仅作离线结构类比。
+- 回归：本轮离线模板、台账与残留盘点回归后 `tests/test_intent_offline_drafts.py` 7 项；core 全量 **744 passed, 3 xfailed, 0 failed**；junshi registry 闸门 7 passed；8790 health `2.5.5 / ok / ok`。
 
 ### 版本统一
 `pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 · `junshi/feed_junshi.py::LIQUIDLOOP_CLIENT_VERSION` → **2.5.5**。本轮未改运行时生产代码；收口时重启 8790，`/health` 实读 `version=2.5.5`、`handler_health=ok`、`handler_selfcheck=ok`。

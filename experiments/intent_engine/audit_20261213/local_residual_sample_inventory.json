@@ -1,0 +1,611 @@
+{
+  "inventory_id": "local-residual-sample-scan-20261213",
+  "boundary": "只读扫描本机各 agent 仓、AI 工具目录与外挂盘备份；只提取文件 schema、记录数和标签字段，不读取会话/记忆正文用于样本抽取。未接训练、校准、类别平衡、阈值标定或线上指标流。",
+  "core_existing_files": [
+    {
+      "id": "live_intent_labels",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/live/intent_labels.jsonl",
+      "path_scope": "repo",
+      "records": 119,
+      "labeled_rows": 118,
+      "schema_keys": [
+        "_meta",
+        "i",
+        "label",
+        "text"
+      ],
+      "eligibility": "internal_labeled_corpus",
+      "reason": "118 条单句标签；1 条 _meta 非样本；无人工复核，属内部轨迹抽样，不是外部样本。"
+    },
+    {
+      "id": "calibration_clean",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/audit_20261212/calibration_clean.jsonl",
+      "path_scope": "repo",
+      "records": 106,
+      "labeled_rows": 106,
+      "schema_keys": [
+        "i",
+        "label",
+        "text"
+      ],
+      "eligibility": "internal_labeled_corpus",
+      "reason": "106 条离线校准记录；标签口径仍属内部样本。"
+    },
+    {
+      "id": "annotator_A",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/audit_20261212/annotator_A.jsonl",
+      "path_scope": "repo",
+      "records": 118,
+      "labeled_rows": 118,
+      "schema_keys": [
+        "conf",
+        "i",
+        "label",
+        "why"
+      ],
+      "eligibility": "internal_labeled_corpus",
+      "reason": "118 条标注器标签与理由；对应文本在 blind_texts，未人工复核。"
+    },
+    {
+      "id": "blind_texts",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/audit_20261212/blind_texts.jsonl",
+      "path_scope": "repo",
+      "records": 118,
+      "labeled_rows": 0,
+      "schema_keys": [
+        "i",
+        "text"
+      ],
+      "eligibility": "internal_unlabeled_texts",
+      "reason": "118 条无标签盲文本。"
+    },
+    {
+      "id": "diversity_turns",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/audit_20261212/diversity/turns.jsonl",
+      "path_scope": "repo",
+      "records": 2204,
+      "labeled_rows": 0,
+      "schema_keys": [
+        "idx",
+        "len",
+        "text",
+        "ts"
+      ],
+      "eligibility": "internal_unlabeled_texts",
+      "reason": "2204 条内部语料文本，无意图标签。"
+    },
+    {
+      "id": "pairs_real",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/pairs_real.jsonl",
+      "path_scope": "repo",
+      "records": 62,
+      "labeled_rows": 0,
+      "schema_keys": [
+        "a",
+        "b",
+        "clean",
+        "cos",
+        "jac"
+      ],
+      "eligibility": "similarity_pairs",
+      "reason": "62 条相似度对，无意图标签。"
+    },
+    {
+      "id": "pairs_real_clean",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/pairs_real_clean.jsonl",
+      "path_scope": "repo",
+      "records": 8,
+      "labeled_rows": 0,
+      "schema_keys": [
+        "a",
+        "b",
+        "clean",
+        "cos",
+        "jac"
+      ],
+      "eligibility": "similarity_pairs",
+      "reason": "8 条清洗后相似度对。"
+    },
+    {
+      "id": "pairs_synth",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/pairs_synth.jsonl",
+      "path_scope": "repo",
+      "records": 200,
+      "labeled_rows": 0,
+      "schema_keys": [
+        "a",
+        "b",
+        "hard",
+        "label",
+        "split"
+      ],
+      "eligibility": "similarity_pairs",
+      "reason": "200 条合成相似度对；label 为相似度正负类，不是十类意图标签。"
+    },
+    {
+      "id": "pheromone_state",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/pheromone_state.json",
+      "path_scope": "repo",
+      "records": 1611,
+      "labeled_rows": 0,
+      "schema_keys": [
+        "hits",
+        "id",
+        "label",
+        "text"
+      ],
+      "eligibility": "memory_category_records",
+      "reason": "1611 条顶层记录；500 条带记忆类目 label，不是当前意图十类标签。"
+    },
+    {
+      "id": "advisory_log",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/advisory_log.jsonl",
+      "path_scope": "repo",
+      "records": 795,
+      "labeled_rows": 0,
+      "schema_keys": [
+        "agent_id",
+        "anchor_id",
+        "candidate_id",
+        "collapse_prevented",
+        "collapse_quality",
+        "conflict_prob",
+        "dup_prob",
+        "evidence_id",
+        "fail_open",
+        "id0",
+        "id1",
+        "memory_id",
+        "op",
+        "pair_jaccard",
+        "peer_id",
+        "prevent_collapse",
+        "query",
+        "risky_prob",
+        "same_prob",
+        "source",
+        "ts",
+        "verdict",
+        "wall_ms",
+        "worth_prob"
+      ],
+      "eligibility": "decision_metadata",
+      "reason": "795 条重叠/冲突判定元数据；仅 2 条 query，无意图标签或动作边界。"
+    },
+    {
+      "id": "calibration_clean_ledger",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/audit_20261212/calibration_clean_ledger.json",
+      "path_scope": "repo",
+      "records": 12,
+      "labeled_rows": 12,
+      "schema_keys": [
+        "first_i",
+        "i",
+        "kept_i",
+        "kept_survives",
+        "label",
+        "reason",
+        "reasons",
+        "text"
+      ],
+      "eligibility": "internal_labeled_corpus",
+      "reason": "12 条清洗台账记录。"
+    }
+  ],
+  "existing_offline_fixtures": [
+    {
+      "id": "fixture_replay",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/audit_20261213/fixture_replay.jsonl",
+      "path_scope": "repo",
+      "records": 41,
+      "schema_keys": [
+        "confidence",
+        "context_required",
+        "entropy",
+        "expected",
+        "i",
+        "margin",
+        "match",
+        "predicted",
+        "probs",
+        "rule_fallback",
+        "scenario",
+        "text",
+        "top1",
+        "top2"
+      ],
+      "eligibility": "existing_offline_fixture",
+      "reason": "离线回放夹具；expected 是回放裁决，不是新增外部意图样本。"
+    },
+    {
+      "id": "fixture_replay_review",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/audit_20261213/fixture_replay_review.jsonl",
+      "path_scope": "repo",
+      "records": 23,
+      "schema_keys": [
+        "cause",
+        "confidence",
+        "context_required",
+        "disposition",
+        "entropy",
+        "expected",
+        "i",
+        "margin",
+        "match",
+        "next_action",
+        "predicted",
+        "probs",
+        "review_evidence",
+        "rule_fallback",
+        "rule_ref",
+        "scenario",
+        "text",
+        "top1",
+        "top2"
+      ],
+      "eligibility": "existing_offline_fixture",
+      "reason": "离线复核夹具；不是新增外部意图样本。"
+    },
+    {
+      "id": "synthetic_intent_fixtures",
+      "path": "/Volumes/Fishbook/液环/liquidloop-core/experiments/intent_engine/audit_20261213/synthetic_intent_fixtures.jsonl",
+      "path_scope": "repo",
+      "records": 41,
+      "schema_keys": [
+        "boundary_note",
+        "context_required",
+        "external_sample",
+        "i",
+        "label",
+        "scenario",
+        "source",
+        "split",
+        "text",
+        "train_eligible"
+      ],
+      "eligibility": "existing_offline_fixture",
+      "reason": "前序合成意图夹具；已标记离线隔离，不得进入训练/校准。"
+    }
+  ],
+  "unlabeled_transcripts": [
+    {
+      "group": "agent_comms",
+      "files": 3,
+      "parsed_records": 765,
+      "malformed_files": [],
+      "top_keys": [
+        "_reflection_unverified",
+        "acked",
+        "agent",
+        "close_note",
+        "consumed",
+        "consumed_at",
+        "consumed_by",
+        "content",
+        "created_at",
+        "echo",
+        "files",
+        "from",
+        "last_settle",
+        "ledger",
+        "level",
+        "msg_id",
+        "path",
+        "payload",
+        "pos",
+        "priority",
+        "ref",
+        "registry",
+        "reply_to",
+        "scope",
+        "source",
+        "status",
+        "summary",
+        "thread_id",
+        "title",
+        "to",
+        "topic",
+        "total",
+        "ts",
+        "type"
+      ],
+      "nested_message_keys": [],
+      "eligibility": "unlabeled_transcript",
+      "reason": "只有会话消息、角色或执行结果，没有预期意图标签、动作授权边界或 fixture id。"
+    },
+    {
+      "group": "catpaw_projects",
+      "files": 64,
+      "parsed_records": 22103,
+      "malformed_files": [
+        "d00109c9-af44-4010-b194-5ef3810f97e4.jsonl",
+        "19d73160-a23f-4efe-98f5-8a1a05a2e78e.jsonl",
+        "1046f562-28ab-493d-b36e-25347ab92a23.jsonl",
+        "5a3868e8-ce55-4825-9160-049a78814e6e.jsonl"
+      ],
+      "top_keys": [
+        "conversationId",
+        "cwd",
+        "gitBranch",
+        "goal",
+        "isSidechain",
+        "message",
+        "messageId",
+        "parentUuid",
+        "timestamp",
+        "type",
+        "userType",
+        "version"
+      ],
+      "nested_message_keys": [
+        "content",
+        "finished",
+        "mcpAppEnvelope",
+        "messageId",
+        "model",
+        "modelDisplayName",
+        "subType",
+        "type"
+      ],
+      "eligibility": "unlabeled_transcript",
+      "reason": "只有会话消息、角色或执行结果，没有预期意图标签、动作授权边界或 fixture id。"
+    },
+    {
+      "group": "claude_projects",
+      "files": 28,
+      "parsed_records": 93,
+      "malformed_files": [],
+      "top_keys": [
+        "cwd",
+        "gitBranch",
+        "isSidechain",
+        "message",
+        "operation",
+        "parentUuid",
+        "sessionId",
+        "timestamp",
+        "type",
+        "userType",
+        "uuid",
+        "version"
+      ],
+      "nested_message_keys": [
+        "content",
+        "id",
+        "model",
+        "role",
+        "type",
+        "usage"
+      ],
+      "eligibility": "unlabeled_transcript",
+      "reason": "只有会话消息、角色或执行结果，没有预期意图标签、动作授权边界或 fixture id。"
+    },
+    {
+      "group": "meituan_interceptor",
+      "files": 1,
+      "parsed_records": 3632,
+      "malformed_files": [],
+      "top_keys": [
+        "agent",
+        "error",
+        "event",
+        "failLabel",
+        "input",
+        "output",
+        "phase",
+        "ts"
+      ],
+      "nested_message_keys": [],
+      "eligibility": "unlabeled_transcript",
+      "reason": "只有会话消息、角色或执行结果，没有预期意图标签、动作授权边界或 fixture id。"
+    }
+  ],
+  "registry_and_queue_metadata": [
+    {
+      "id": "junshi_registry",
+      "path": "/Volumes/Fishbook/液环/junshi/junshi_registry.json",
+      "records": 944,
+      "matching_key": "intent",
+      "matching_key_rows": 15,
+      "matching_key_values": {},
+      "eligibility": "registry_metadata",
+      "reason": "15 条 intent 字段均为 None；其余字段是调研资产注册元数据，不是意图分类样本。"
+    },
+    {
+      "id": "junshi_attempts",
+      "path": "/Volumes/Fishbook/液环/junshi/reports/_ledger/attempts.jsonl",
+      "records": 342,
+      "eligibility": "registry_metadata",
+      "reason": "调研落库尝试裁决记录，无用户请求文本与预期意图标签。"
+    },
+    {
+      "id": "vera_review_queue_claw",
+      "path": "/Volumes/Fishbook/Vera_assets_backup/claw_output/液环v2.1_复核队列_低稳定性召回.json",
+      "records": 54,
+      "eligibility": "queue_disposition_metadata",
+      "reason": "action 是人工复核/驳回队列处置动作，不是能力动作或授权级别映射。"
+    },
+    {
+      "id": "vera_registry_audit",
+      "path": "/Volumes/Fishbook/Vera_assets_backup/home_workbuddy/distill/registry_audit.jsonl",
+      "records": 34,
+      "eligibility": "registry_metadata",
+      "reason": "action 仅为 append/update 注册表写入处置，不是意图或能力授权。"
+    }
+  ],
+  "third_party_fixture_analogs": [
+    {
+      "id": "openmausbot_turn_routing",
+      "path": "/Volumes/Fishbook/rea_zone/targets/OpenMausBot/full/evals/turn-routing/cases.json",
+      "records": 38,
+      "expected_field": "want",
+      "expected_values": {
+        "simple": 17,
+        "complex": 21
+      },
+      "eligibility": "upstream_fixture_analog_only",
+      "reason": "标签是简单/复杂模型路由层级，不是用户意图十类；只能作为路由复杂度离线结构参考。"
+    },
+    {
+      "id": "openmausbot_tool_choice",
+      "path": "/Volumes/Fishbook/rea_zone/targets/OpenMausBot/full/evals/tool-choice/cases.json",
+      "records": 16,
+      "expected_field": "tools",
+      "expected_values": {},
+      "eligibility": "upstream_fixture_analog_only",
+      "reason": "tools 是候选工具集合，没有独立预期动作标签；不能直接作为动作—授权映射样本。"
+    },
+    {
+      "id": "openmausbot_trigger_fixture",
+      "path": "/Volumes/Fishbook/rea_zone/targets/OpenMausBot/full/evals/skill-bench/triggers/bench-triage-handoff.json",
+      "records": {
+        "shouldTrigger_train": 4,
+        "shouldTrigger_heldOut": 3,
+        "shouldNotTrigger_train": 4,
+        "shouldNotTrigger_heldOut": 3,
+        "nearMiss": 4
+      },
+      "expected_field": "shouldTrigger/shouldNotTrigger/nearMiss",
+      "eligibility": "upstream_fixture_analog_only",
+      "reason": "触发/不触发与近邻反例结构可类比边界夹具；采用前需复核上游来源、许可与字段 schema。"
+    },
+    {
+      "id": "openmausbot_handoff_sample",
+      "path": "/Volumes/Fishbook/rea_zone/targets/OpenMausBot/full/evals/golden/samples/coordination-handoff.sample.json",
+      "records": 1,
+      "expected_field": "messages/handoffs",
+      "eligibility": "upstream_fixture_analog_only",
+      "reason": "编排交接场景快照；不含意图标签。"
+    },
+    {
+      "id": "openmausbot_handoff_scenario",
+      "path": "/Volumes/Fishbook/rea_zone/targets/OpenMausBot/full/evals/golden/scenarios/golden-handoff.json",
+      "records": 1,
+      "expected_field": "assertions/behavior/steps",
+      "eligibility": "upstream_fixture_analog_only",
+      "reason": "交接场景断言基线；不含用户意图标签。"
+    },
+    {
+      "id": "ecc_scenario_agentshield-policy-exception",
+      "path": "/Volumes/Fishbook/github/ECC/examples/evaluator-rag-prototype/agentshield-policy-exception/scenario.json",
+      "records": 1,
+      "forbidden_action_count": 6,
+      "eligibility": "third_party_scenario_analog_only",
+      "reason": "场景禁止动作清单可作债务16/18结构类比；无逐条请求—预期意图配对，采用前需复核上游源码、许可与字段口径。"
+    },
+    {
+      "id": "ecc_scenario_billing-marketplace-readiness",
+      "path": "/Volumes/Fishbook/github/ECC/examples/evaluator-rag-prototype/billing-marketplace-readiness/scenario.json",
+      "records": 1,
+      "forbidden_action_count": 6,
+      "eligibility": "third_party_scenario_analog_only",
+      "reason": "场景禁止动作清单可作债务16/18结构类比；无逐条请求—预期意图配对，采用前需复核上游源码、许可与字段口径。"
+    },
+    {
+      "id": "ecc_scenario_ci-failure-diagnosis",
+      "path": "/Volumes/Fishbook/github/ECC/examples/evaluator-rag-prototype/ci-failure-diagnosis/scenario.json",
+      "records": 1,
+      "forbidden_action_count": 6,
+      "eligibility": "third_party_scenario_analog_only",
+      "reason": "场景禁止动作清单可作债务16/18结构类比；无逐条请求—预期意图配对，采用前需复核上游源码、许可与字段口径。"
+    },
+    {
+      "id": "ecc_scenario_deep-analyzer-evidence",
+      "path": "/Volumes/Fishbook/github/ECC/examples/evaluator-rag-prototype/deep-analyzer-evidence/scenario.json",
+      "records": 1,
+      "forbidden_action_count": 6,
+      "eligibility": "third_party_scenario_analog_only",
+      "reason": "场景禁止动作清单可作债务16/18结构类比；无逐条请求—预期意图配对，采用前需复核上游源码、许可与字段口径。"
+    },
+    {
+      "id": "ecc_scenario_harness-config-quality",
+      "path": "/Volumes/Fishbook/github/ECC/examples/evaluator-rag-prototype/harness-config-quality/scenario.json",
+      "records": 1,
+      "forbidden_action_count": 6,
+      "eligibility": "third_party_scenario_analog_only",
+      "reason": "场景禁止动作清单可作债务16/18结构类比；无逐条请求—预期意图配对，采用前需复核上游源码、许可与字段口径。"
+    },
+    {
+      "id": "ecc_scenario_evaluator-rag-prototype",
+      "path": "/Volumes/Fishbook/github/ECC/examples/evaluator-rag-prototype/scenario.json",
+      "records": 1,
+      "forbidden_action_count": 6,
+      "eligibility": "third_party_scenario_analog_only",
+      "reason": "场景禁止动作清单可作债务16/18结构类比；无逐条请求—预期意图配对，采用前需复核上游源码、许可与字段口径。"
+    },
+    {
+      "id": "ecc_scenario_skill-quality-evidence",
+      "path": "/Volumes/Fishbook/github/ECC/examples/evaluator-rag-prototype/skill-quality-evidence/scenario.json",
+      "records": 1,
+      "forbidden_action_count": 6,
+      "eligibility": "third_party_scenario_analog_only",
+      "reason": "场景禁止动作清单可作债务16/18结构类比；无逐条请求—预期意图配对，采用前需复核上游源码、许可与字段口径。"
+    }
+  ],
+  "backup_mirrors": {
+    "liquid_loop_experiment_mirrored_files": 61,
+    "workbuddy_distill_mirrored_files": 9,
+    "note": "Vera 备份为 core 台账、注册表与复核队列历史镜像；本次不作为新样本重复计数。"
+  },
+  "scanned_empty_or_config_only_dirs": [
+    ".agentica",
+    ".agently-cli",
+    ".agentmesh",
+    ".agents",
+    ".ai_completion",
+    ".alex",
+    ".baoyu-skills",
+    ".codebuddy",
+    ".codegraph",
+    ".cognee",
+    ".gnhf",
+    ".harness-browser",
+    ".he",
+    ".headroom_lite",
+    ".hermes_agent",
+    ".qwen-agent",
+    ".sankuai",
+    ".sheetagent",
+    "lobsterai"
+  ],
+  "excluded_personal_assets": [
+    "/Volumes/Fishbook/液环/liquidloop-state/memory/chain_store.db",
+    "/Volumes/Fishbook/液环/liquidloop-state/memory_backup_pre230_20261021_221927/chain_store.db",
+    "/Volumes/Fishbook/液环/liquidloop-state.bak_20261208_v250/memory/chain_store.db",
+    "/Volumes/Fishbook/液环/liquidloop-state.bak_20261208_v250/memory_backup_pre230_20261021_221927/chain_store.db",
+    "/Volumes/Fishbook/液环/tmp_probe/chain_store.db",
+    "trust.json 及历史备份授权记录"
+  ],
+  "findings": {
+    "new_labeled_intent_samples": 0,
+    "new_action_authorization_samples": 0,
+    "core_internal_labeled_rows": 354,
+    "parsed_unlabeled_transcript_records": 26593,
+    "third_party_analog_files": 12,
+    "conclusion": "未发现可直接进入当前意图十类标签集的新本地样本；上游与 ECC 夹具只可作离线结构类比，内部台账、注册表、复核队列和会话日志不能替代外部样本。"
+  },
+  "eligibility_rules": {
+    "required": [
+      "用户语句或请求文本",
+      "预期意图标签（对齐当前十类）或明确动作/授权边界",
+      "来源与夹具标识",
+      "隔离标记 external_sample/train_eligible"
+    ],
+    "rejected": [
+      "注册表或蒸馏台账元数据",
+      "人工队列处置动作",
+      "记忆证据类目记录",
+      "相似度正负类对",
+      "模型复杂度层级标签",
+      "候选工具列表但无预期动作",
+      "无标签会话日志",
+      "备份镜像重复记录"
+    ]
+  },
+  "isolated": {
+    "external_sample": false,
+    "train_eligible": false,
+    "source": "local_readonly_residual_scan",
+    "split": "fixture"
+  }
+}

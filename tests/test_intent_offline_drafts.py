@@ -19,6 +19,7 @@ HISTORY_LEDGER_INVENTORY = AUDIT_DIR / "history_ledger_inventory.json"
 POLICY_DRAFT = AUDIT_DIR / "policy_metadata_draft.json"
 REFUSE_DRAFT = AUDIT_DIR / "refuse_condition_ledger_draft.json"
 METRIC_DRAFT = AUDIT_DIR / "intent_eval_metric_draft.json"
+RESIDUAL_INVENTORY = AUDIT_DIR / "local_residual_sample_inventory.json"
 
 SCHEMA_STATUSES = {"validated", "schema-supported-unobserved", "blob-only"}
 
@@ -145,3 +146,38 @@ def test_metric_draft_leaves_definition_and_samples_unfrozen() -> None:
         assert metric["denominator"] is None
         assert metric["negative_sample_id"] is None
         assert metric["status"] == "awaiting_definition"
+
+
+def test_residual_inventory_finds_no_new_intent_or_action_samples() -> None:
+    inventory = _load(RESIDUAL_INVENTORY)
+    assert inventory["isolated"]["external_sample"] is False
+    assert inventory["isolated"]["train_eligible"] is False
+    findings = inventory["findings"]
+    assert findings["new_labeled_intent_samples"] == 0
+    assert findings["new_action_authorization_samples"] == 0
+    assert findings["core_internal_labeled_rows"] == 354
+    assert findings["parsed_unlabeled_transcript_records"] == 26_593
+    assert findings["third_party_analog_files"] == 12
+
+    for transcript in inventory["unlabeled_transcripts"]:
+        assert transcript["eligibility"] == "unlabeled_transcript"
+        assert transcript["parsed_records"] >= 0
+
+    rejected_metadata = {
+        row["eligibility"] for row in inventory["registry_and_queue_metadata"]
+    }
+    assert rejected_metadata <= {
+        "registry_metadata",
+        "queue_disposition_metadata",
+    }
+
+    for analog in inventory["third_party_fixture_analogs"]:
+        assert analog["eligibility"] in {
+            "upstream_fixture_analog_only",
+            "third_party_scenario_analog_only",
+        }
+        assert Path(analog["path"]).exists()
+
+    for fixture in inventory["existing_offline_fixtures"]:
+        assert fixture["eligibility"] == "existing_offline_fixture"
+        assert (REPO_ROOT / fixture["path"]).exists()
