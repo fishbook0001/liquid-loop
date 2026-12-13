@@ -8,7 +8,7 @@
 - 回归：候选 / ASR 夹具 / 合成夹具 13 passed；core 全量 **716 passed, 3 xfailed, 0 failed**。
 
 ### 版本统一
-`pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 · `junshi/feed_junshi.py::LIQUIDLOOP_CLIENT_VERSION` → **2.5.5**。本轮未改运行时生产代码；8790 运行态版本以 `/health` 实读为准。
+`pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 · `junshi/feed_junshi.py::LIQUIDLOOP_CLIENT_VERSION` → **2.5.5**。本轮未改运行时生产代码；收口时重启 8790，`/health` 实读 `version=2.5.5`、`handler_health=ok`、`handler_selfcheck=ok`。
 
 ## v2.5.4 (2026-12-13) — ASR 文本噪声离线夹具与填充词归一
 
