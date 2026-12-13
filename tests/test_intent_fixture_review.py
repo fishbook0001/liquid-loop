@@ -35,6 +35,7 @@ def test_review_fields_are_valid(review_rows: list[dict]) -> None:
     for row in review_rows:
         assert row["cause"] in CAUSES
         assert row["disposition"] in DISPOSITIONS
+        assert isinstance(row["rule_ref"], str) and row["rule_ref"].strip()
         assert row["review_evidence"].strip()
         assert row["next_action"].strip()
         assert row["expected"] == row["expected"]
