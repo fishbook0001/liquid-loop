@@ -53,6 +53,42 @@ _POLICY: dict[str, tuple[str, str, bool]] = {
     "source": ("research-ingest", "read", True),
 }
 
+# 策略元数据（只读展示 / 护栏说明）：与 _POLICY 三元组分离存放。
+# 字段缺省为空串 / 空列表；不参与 label、auth_level、delegate_ok、fallback、出价或置信度裁定。
+# 各稳定意图的话术边界、允许动作与禁止动作待人工口径冻结（债务 15）；冻结前保持空缺省。
+_POLICY_METADATA: dict[str, dict[str, Any]] = {
+    label: {
+        "clarify_text": "",
+        "guardrail_text": "",
+        "allowed_actions": [],
+        "forbidden_actions": [],
+    }
+    for label in _POLICY
+}
+
+_EMPTY_METADATA: dict[str, Any] = {
+    "clarify_text": "",
+    "guardrail_text": "",
+    "allowed_actions": [],
+    "forbidden_actions": [],
+}
+
+
+def policy_metadata(label: str) -> dict[str, Any]:
+    """返回意图的话术 / 动作边界元数据只读副本。
+
+    边界：元数据只承担展示与护栏说明；不得改变路由、授权级别、候选出价、置信度或 fallback。
+    未知标签返回空缺省快照；调用方修改返回值不会泄漏回策略表。
+    """
+    base = _POLICY_METADATA.get(label, _EMPTY_METADATA)
+    return {
+        "clarify_text": str(base["clarify_text"]),
+        "guardrail_text": str(base["guardrail_text"]),
+        "allowed_actions": list(base["allowed_actions"]),
+        "forbidden_actions": list(base["forbidden_actions"]),
+    }
+
+
 # 能力细化关键词：命中即覆盖策略默认能力（按顺序，先命中先定）。
 _CAPABILITY_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("junshi-research", ("调研", "搜索", "论文", "arxiv", "抖音", "视频", "报告", "research", "arxiv.org")),
