@@ -190,6 +190,30 @@ def test_continue_does_not_inherit_pending_delete_authorization():
     assert p.contract.metadata["context_target"] == "删除旧的实验记忆并清理台账"
 
 
+def test_missing_task_object_marks_clarify_without_inventing_target(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.9)
+    p = plan("帮我处理下", cards=[])
+
+    assert p.needs_clarification
+    assert p.fallback == "clarify"
+    assert any("missing_task_object" in reason for reason in p.rationale)
+    assert p.context["missing_task_object"] is True
+    assert p.contract.metadata["missing_task_object"] is True
+    assert p.contract.inputs == ["缺少处理对象：当前语句与 pending 均未声明任务对象"]
+    assert p.contract.goal == "帮我处理下"
+    assert validate_contract(p.contract).ok
+
+
+def test_missing_task_object_not_marked_when_pending_target_exists(monkeypatch):
+    ctx = _pending_context("调研 E5-Mistral 论文并生成报告")
+    _patch_classifier(monkeypatch, "continue", 0.9)
+    p = plan("帮我处理下", cards=[], context=ctx)
+
+    assert p.context.get("missing_task_object") is False
+    assert not any("missing_task_object" in reason for reason in p.rationale)
+    assert p.contract.metadata["context_target"] == "调研 E5-Mistral 论文并生成报告"
+
+
 def test_confirm_does_not_inherit_pending_external_authorization():
     ctx = _pending_context("把报告推送到外部群并发布")
     p = plan("好", cards=[], context=ctx)

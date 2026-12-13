@@ -107,6 +107,10 @@ _CONTINUE_PHRASES = frozenset({
 _CONFIRM_PHRASES = frozenset({"好", "好的", "接受", "批准", "确认", "同意"})
 _EXPAND_PHRASES = frozenset({"补充", "另外", "追加", "拓宽", "再加", "再补", "加一条", "补充一点"})
 _CONTEXT_CONFIDENCE = 0.82
+# 无对象的模糊动作短语：必须结合 pending 开放任务；裸句不能自动补造任务对象。
+_VAGUE_TASK_OBJECT_PHRASES = frozenset({
+    "帮我处理下", "帮忙处理下", "处理下", "处理一下", "弄一下", "搞定一下",
+})
 
 # 粗粒度请求路径：evidence 需要上下文 / 召回；action 进入执行；ack 只确认；
 # governance 处理规则、记忆或流程状态。该映射只做路由标签，不改变策略授权。
@@ -345,6 +349,11 @@ def _escalate_auth(text: str, context_target: str, base: str) -> str:
     return base
 
 
+def _missing_task_object(text: str, target: str) -> bool:
+    """裸句缺少可执行对象时返回 True；pending 目标存在时不补造或覆盖对象。"""
+    return bool(not target and text in _VAGUE_TASK_OBJECT_PHRASES)
+
+
 def _card_blob(card: dict) -> str:
     """把卡片能力字段拼成可匹配文本；兼容 memory 侧 capabilities 与 core skills 两种 schema。"""
     parts: list[str] = []
@@ -448,6 +457,7 @@ def plan(
     raw = (text or "").strip()
     snapshot = _context_snapshot(context)
     target = snapshot["target"]
+    missing_task_object = _missing_task_object(raw, target)
     label, confidence, probs = classify_turn(raw, matcher=matcher, context=context)
     base_capability, base_auth, delegate_ok = _POLICY.get(label, ("general-execute", "local-write", True))
     capability = _refine_capability(raw, target, base_capability)
@@ -486,6 +496,7 @@ def plan(
         or ambiguous
         or conformal_ask
         or ood_low
+        or missing_task_object
     )
     if label == "reset":
         needs_clarification = True
@@ -503,6 +514,8 @@ def plan(
             reasons.append("conformal_set")
         if ood_low:
             reasons.append("ood_similarity")
+        if missing_task_object:
+            reasons.append("missing_task_object")
         rationale.append("clarify:" + ",".join(reasons))
     if ambiguous:
         rationale.append(
@@ -549,12 +562,18 @@ def plan(
     plan_obj.context["conformal"] = conformal_decision
     plan_obj.context["ood"] = ood
     plan_obj.context["causal_anchors"] = causal_anchors
+    plan_obj.context["missing_task_object"] = missing_task_object
     clauses = _split_clauses(raw)
     if len(clauses) > 1:
         plan_obj.context["clauses"] = clauses
 
     if build_contract:
-        context_inputs = [f"上文任务：{target}"] if target else []
+        if target:
+            context_inputs = [f"上文任务：{target}"]
+        elif missing_task_object:
+            context_inputs = ["缺少处理对象：当前语句与 pending 均未声明任务对象"]
+        else:
+            context_inputs = []
         plan_obj.contract = to_contract(plan_obj, inputs=context_inputs)
     return plan_obj
 
@@ -596,6 +615,7 @@ def to_contract(
         "fallback": plan_obj.fallback,
         "context_target": plan_obj.context.get("target", ""),
         "context_pending": list(plan_obj.context.get("pending", [])),
+        "missing_task_object": bool(plan_obj.context.get("missing_task_object", False)),
     }
     return TaskContract(
         goal=(goal or plan_obj.text)[:500],
