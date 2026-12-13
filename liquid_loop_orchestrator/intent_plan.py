@@ -30,7 +30,7 @@ from typing import Any, Optional
 from liquid_loop.auction_route import Bid, RouteDecision, route
 from liquid_loop.identity import require_agent_id
 from liquid_loop.intent import conformal
-from . import card_schema
+from . import card_schema, intent_candidates
 from .contract import TaskContract
 from .premise_guard import filter_premises
 
@@ -188,6 +188,7 @@ class IntentPlan:
     fallback: str = "main_direct"          # main_direct | clarify | delegate
     rationale: list[str] = field(default_factory=list)
     candidates: list[dict] = field(default_factory=list)
+    intent_candidates: list[dict] = field(default_factory=list)
     bids: list[Bid] = field(default_factory=list)
     route: Optional[RouteDecision] = None
     contract: Optional[TaskContract] = None
@@ -207,6 +208,7 @@ class IntentPlan:
             "fallback": self.fallback,
             "rationale": list(self.rationale),
             "candidates": list(self.candidates),
+            "intent_candidates": list(self.intent_candidates),
             "winner": self.route.winner if self.route else None,
             "agent_id": self.agent_id,
             "contract": self.contract.to_dict() if self.contract else None,
@@ -402,6 +404,50 @@ def _missing_task_object(text: str, target: str) -> bool:
     return bool(not target and text in _VAGUE_TASK_OBJECT_PHRASES)
 
 
+def _normalize_feedback(feedback: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    """把外部反馈整理为隔离簿记；不赋予训练样本资格。"""
+
+    if feedback is None:
+        return None
+    if not isinstance(feedback, dict):
+        raise TypeError("feedback 必须是 dict")
+    kind = str(feedback.get("kind") or "unknown")
+    if kind not in ("reject", "correct", "supplement"):
+        kind = "unknown"
+    return {
+        "kind": kind,
+        "rejected_label": str(feedback.get("rejected_label") or ""),
+        "note": str(feedback.get("note") or ""),
+        "external_sample": False,
+        "train_eligible": False,
+    }
+
+
+def _resolved_references(context: Any, text: str) -> list[dict[str, Any]]:
+    """只读记录上下文解指结果；弱推断保持弱标记，不提升为强对象。"""
+
+    if context is None:
+        return []
+    try:
+        from liquid_loop.intent.perception import perceive_turn
+
+        signals = perceive_turn(text, context, semantic=False)
+        resolved = getattr(signals, "resolved", ()) or ()
+        references: list[dict[str, Any]] = []
+        for ref in resolved:
+            if not isinstance(ref, dict):
+                continue
+            references.append({
+                "marker": str(ref.get("marker") or ""),
+                "kind": str(ref.get("kind") or ""),
+                "target": str(ref.get("target") or ""),
+                "weak": bool(ref.get("weak", False)),
+            })
+        return references
+    except (ImportError, AttributeError, TypeError, ValueError):
+        return []
+
+
 def _card_blob(card: dict) -> str:
     """把卡片能力字段拼成可匹配文本；兼容 memory 侧 capabilities 与 core skills 两种 schema。"""
     parts: list[str] = []
@@ -505,6 +551,7 @@ def plan(
     qhat: Optional[float] = None,
     build_contract: bool = True,
     agent_id: str = "",
+    feedback: Optional[dict[str, Any]] = None,
 ) -> IntentPlan:
     """一轮语句 → IntentPlan。纯函数式编排，不触碰运行时状态。
 
@@ -517,10 +564,12 @@ def plan(
         qhat: 保形预测校准分位数；None 表示无校准集，保形集合不启用。
         build_contract: 是否同时产出 TaskContract；False 时只给规划与出价。
         agent_id: 规划调用方身份；显式传入并通过液环身份闸校验。
+        feedback: 可选外部反馈簿记；隔离保存，不进入训练、校准或阈值标定。
     """
     who = require_agent_id(agent_id, where="intent_plan")
     raw = (text or "").strip()
     decision_text = _normalize_asr_text(raw)
+    feedback_record = _normalize_feedback(feedback)
     snapshot = _context_snapshot(context)
     target = snapshot["target"]
     missing_task_object = _missing_task_object(decision_text, target)
@@ -588,8 +637,19 @@ def plan(
             f"ambiguity:margin={ambiguity['margin']:.3f};entropy={ambiguity['entropy']:.3f}"
         )
 
-    bids, candidates = _cards_to_bids(cards, capability, confidence)
     causal_anchors = _causal_anchor_snapshot(state)
+    intent_candidate_objs = intent_candidates.build_intent_candidates(
+        probs=probs,
+        policy=_POLICY,
+        route_modes=_REQUEST_ROUTE_MODES,
+        label_zh=_LABEL_ZH,
+        target=target,
+        premise_report=causal_anchors,
+    )
+    intent_candidate_dicts = [item.to_dict() for item in intent_candidate_objs]
+    resolved_references = _resolved_references(context, decision_text)
+
+    bids, candidates = _cards_to_bids(cards, capability, confidence)
 
     route_decision: Optional[RouteDecision] = None
     if bids:
@@ -619,6 +679,7 @@ def plan(
         fallback=fallback,
         rationale=rationale,
         candidates=candidates,
+        intent_candidates=intent_candidate_dicts,
         bids=bids,
         route=route_decision,
         context=snapshot,
@@ -630,6 +691,10 @@ def plan(
     plan_obj.context["ood"] = ood
     plan_obj.context["causal_anchors"] = causal_anchors
     plan_obj.context["missing_task_object"] = missing_task_object
+    plan_obj.context["intent_candidates"] = intent_candidate_dicts
+    plan_obj.context["resolved_references"] = resolved_references
+    if feedback_record is not None:
+        plan_obj.context["feedback"] = feedback_record
     plan_obj.context["agent_id"] = who
     clauses = _split_clauses(decision_text)
     if len(clauses) > 1:
@@ -684,6 +749,10 @@ def to_contract(
         "context_target": plan_obj.context.get("target", ""),
         "context_pending": list(plan_obj.context.get("pending", [])),
         "missing_task_object": bool(plan_obj.context.get("missing_task_object", False)),
+        "intent_candidate_count": len(plan_obj.intent_candidates),
+        "top_intent_candidate": plan_obj.label,
+        "resolved_reference_count": len(plan_obj.context.get("resolved_references", [])),
+        "feedback": plan_obj.context.get("feedback"),
         "agent_id": plan_obj.agent_id,
     }
     return TaskContract(

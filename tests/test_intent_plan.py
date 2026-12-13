@@ -12,7 +12,7 @@ from liquid_loop_orchestrator.intent_plan import CLARIFY_CONFIDENCE, CLARIFY_MAR
 from liquid_loop_orchestrator import card_schema
 from liquid_loop_orchestrator.contract import validate_contract
 from liquid_loop_orchestrator.orchestrator import OrchestratorCore
-from liquid_loop.intent.context import Context
+from liquid_loop.intent.context import Context, Turn
 from liquid_loop.intent import conformal
 from liquid_loop.identity import MissingAgentId
 
@@ -455,3 +455,69 @@ def test_ood_empty_when_matcher_absent(monkeypatch):
     _patch_classifier(monkeypatch, "query", 0.9)
     p = _plan("现在什么进度")
     assert p.context["ood"] == {}
+
+
+def test_plan_builds_structured_intent_candidates_without_routing_change(monkeypatch):
+    probs = {"execute": 0.72, "query": 0.18, "continue": 0.10}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("execute", 0.72, probs),
+    )
+    active = SimpleNamespace(
+        id="e1", archived=False, superseded_by="", invalidated_at="",
+        evolve_status="", causal={"caused_by": ["a1"]},
+    )
+    stale = SimpleNamespace(
+        id="e2", archived=True, superseded_by="", invalidated_at="",
+        evolve_status="", causal={},
+    )
+    state = SimpleNamespace(anchors=[], evidences=[active, stale], memories=[],
+                            relations=[], unresolved_ids=[])
+    p = _plan("调研论文并补充结论", cards=[], state=state)
+
+    candidates = p.context["intent_candidates"]
+    assert [c["label"] for c in candidates] == ["execute", "query", "continue"]
+    top = candidates[0]
+    assert top["action"] == "action"
+    assert top["auth_level"] == "local-write"
+    assert top["delegate_ok"] is True
+    assert top["source"] == "planner_policy"
+    assert top["evidence"]["probability"] == pytest.approx(0.72)
+
+    premise = next(item for item in top["prerequisites"] if item["name"] == "premise")
+    assert premise["satisfied"] is False
+    assert premise["retained"] == 1
+    assert premise["excluded"] == [{"memory_id": "e2", "reason": "archived"}]
+
+    assert p.label == "execute"
+    assert p.auth_level == "local-write"
+    assert p.contract.metadata["intent_candidate_count"] == 3
+    assert p.contract.metadata["top_intent_candidate"] == "execute"
+
+
+def test_plan_records_resolved_references_without_promoting_weak_binding(monkeypatch):
+    _patch_classifier(monkeypatch, "query", 0.9)
+    ctx = Context()
+    ctx.add(Turn(role="user", text="E5 论文调研", act="source", entities=("E5",), done=True))
+
+    p = _plan("这个怎么处理", cards=[], context=ctx)
+    refs = p.context["resolved_references"]
+    assert refs
+    assert refs[0]["marker"] == "这个"
+    assert refs[0]["target"] == "E5"
+    assert refs[0]["weak"] is True
+    assert p.contract.metadata["resolved_reference_count"] == 1
+
+
+def test_plan_keeps_feedback_isolated_from_training_fields(monkeypatch):
+    _patch_classifier(monkeypatch, "query", 0.9)
+    feedback = {"kind": "reject", "rejected_label": "continue", "note": "上一轮不是继续"}
+
+    p = _plan("现在什么进度", cards=[], feedback=feedback)
+
+    recorded = p.context["feedback"]
+    assert recorded["kind"] == "reject"
+    assert recorded["rejected_label"] == "continue"
+    assert recorded["external_sample"] is False
+    assert recorded["train_eligible"] is False
+    assert p.contract.metadata["feedback"] == recorded
