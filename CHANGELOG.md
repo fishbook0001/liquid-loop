@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.5.4 (2026-12-13) — ASR 文本噪声离线夹具与填充词归一
+
+### 意图规划
+- `intent_plan._normalize_asr_text` 只清理决策文本中的多余空白与句尾填充词；原始 `raw` 语句仍写入 `IntentPlan.text` 供审计。
+- 新增 8 条隔离 ASR 文本噪声夹具与 4 项回归，覆盖同音误写、句尾填充词、漏词与上下文继续句；同音误写不做猜测还原，夹具不进入训练或校准。
+- 回归：ASR 夹具测试 4 passed；定向意图回归 62 passed；core 全量 **712 passed, 3 xfailed, 0 failed**。
+
+### 版本统一
+`pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 · `junshi/feed_junshi.py::LIQUIDLOOP_CLIENT_VERSION` → **2.5.4**。运行态 8790 重启后版本以 `/health` 实读为准。
+
 ## v2.5.3 (2026-12-13) — 意图规划调用方身份认证
 
 ### 意图规划
