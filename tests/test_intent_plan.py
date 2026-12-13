@@ -90,6 +90,24 @@ def test_real_classifier_smoke():
     assert p.contract is not None
 
 
+def test_route_mode_marks_evidence_request(monkeypatch):
+    _patch_classifier(monkeypatch, "source", 0.9)
+    p = plan("这个链接怎么处理", cards=[])
+    assert p.context["route_mode"] == "evidence"
+
+
+def test_route_mode_marks_action_request(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.9)
+    p = plan("全量执行", cards=[])
+    assert p.context["route_mode"] == "action"
+
+
+def test_route_mode_marks_governance_request(monkeypatch):
+    _patch_classifier(monkeypatch, "correct", 0.9)
+    p = plan("修正：不要动策略表", cards=[])
+    assert p.context["route_mode"] == "governance"
+
+
 def _pending_context(task: str) -> Context:
     ctx = Context()
     ctx.pending = [task]

@@ -107,6 +107,26 @@ _CONFIRM_PHRASES = frozenset({"好", "好的", "接受", "批准", "确认", "�
 _EXPAND_PHRASES = frozenset({"补充", "另外", "追加", "拓宽", "再加", "再补", "加一条", "补充一点"})
 _CONTEXT_CONFIDENCE = 0.82
 
+# 粗粒度请求路径：evidence 需要上下文 / 召回；action 进入执行；ack 只确认；
+# governance 处理规则、记忆或流程状态。该映射只做路由标签，不改变策略授权。
+_REQUEST_ROUTE_MODES: dict[str, str] = {
+    "query": "evidence",
+    "discuss": "evidence",
+    "source": "evidence",
+    "execute": "action",
+    "continue": "action",
+    "expand": "action",
+    "confirm": "ack",
+    "correct": "governance",
+    "reset": "governance",
+    "meta": "governance",
+}
+
+
+def _request_route_mode(label: str) -> str:
+    """把十类意图折叠为粗粒度处理路径；未知标签保守落 action。"""
+    return _REQUEST_ROUTE_MODES.get(label, "action")
+
 
 @dataclass
 class IntentPlan:
@@ -449,6 +469,7 @@ def plan(
         route=route_decision,
         context=snapshot,
     )
+    plan_obj.context["route_mode"] = _request_route_mode(label)
     plan_obj.context["ambiguity"] = ambiguity
     plan_obj.context["conformal"] = conformal_decision
     plan_obj.context["ood"] = ood
