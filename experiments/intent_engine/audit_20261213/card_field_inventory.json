@@ -1,0 +1,130 @@
+{
+  "inventory_id": "card-field-inventory-20261213",
+  "boundary": "只盘点 core 现有源码、测试字典与离线夹具中出现过的卡片字段；未观察到的真实卡片字段不补入 schema，不代表运行期卡片契约。",
+  "runtime_card_sample_observed": false,
+  "sources": [
+    "tests/test_intent_plan.py",
+    "liquid_loop_orchestrator/selfcheck.py",
+    "liquid_loop_orchestrator/intent_plan.py",
+    "liquid_loop_orchestrator/card_schema.py",
+    "experiments/intent_engine/audit_20261213/card_schema_fixtures.jsonl"
+  ],
+  "card_fields": [
+    {
+      "field": "agent_id",
+      "kind": "card_identity",
+      "observed_in": [
+        "tests/test_intent_plan.py",
+        "liquid_loop_orchestrator/selfcheck.py",
+        "experiments/intent_engine/audit_20261213/card_schema_fixtures.jsonl"
+      ],
+      "observed_form": "字典字符串；卡片身份首选 agent_id，缺失时回退 name。",
+      "schema_status": "validated",
+      "schema_check": "agent_id/name 同时缺失时记入 missing_identity；非法卡片不生成 Bid。",
+      "gap": "无字段级授权映射；动作—授权级别对应关系待真实卡片证据。"
+    },
+    {
+      "field": "name",
+      "kind": "card_identity",
+      "observed_in": [],
+      "observed_form": "card_schema 与 intent_plan 均支持作为 agent_id 的回退身份；现有测试字典未直接出现 name 卡片字段。",
+      "schema_status": "schema-supported-unobserved",
+      "schema_check": "与 agent_id 共用同一身份缺失报告。",
+      "gap": "缺真实样例时不新增必填或别名规则。"
+    },
+    {
+      "field": "capabilities",
+      "kind": "declared_capability",
+      "observed_in": [
+        "tests/test_intent_plan.py",
+        "liquid_loop_orchestrator/selfcheck.py",
+        "experiments/intent_engine/audit_20261213/card_schema_fixtures.jsonl"
+      ],
+      "observed_form": "字符串列表；当前由 _card_blob 拼成能力匹配文本。",
+      "schema_status": "validated",
+      "schema_check": "非列表时记入 invalid_fields；非法卡片不进入出价。",
+      "gap": "能力文本与结构化工具/动作清单尚未分离；真实能力—授权兼容映射待盘点。"
+    },
+    {
+      "field": "skills",
+      "kind": "declared_actions",
+      "observed_in": [
+        "experiments/intent_engine/audit_20261213/card_schema_fixtures.jsonl"
+      ],
+      "observed_form": "动作字典列表；动作标识取 skill.id 或 skill.name。",
+      "schema_status": "validated",
+      "schema_check": "非列表时记入 invalid_fields；合法卡片的未声明/越界动作不进入 eligible_actions。",
+      "gap": "Bid 与 TaskContract 尚无独立动作级选择字段；当前动作清单只写入 Bid metadata。"
+    },
+    {
+      "field": "trust_level",
+      "kind": "trust_bound",
+      "observed_in": [
+        "tests/test_intent_plan.py",
+        "liquid_loop_orchestrator/selfcheck.py",
+        "experiments/intent_engine/audit_20261213/card_schema_fixtures.jsonl"
+      ],
+      "observed_form": "整数信任级别 0/1/2；缺省由 Bid/校验路径按 2 处理。",
+      "schema_status": "validated",
+      "schema_check": "布尔、非整数或不在 0/1/2 时记入 invalid_fields。",
+      "gap": "信任级别与意图授权级别的兼容规则尚未冻结。"
+    },
+    {
+      "field": "card_version",
+      "kind": "card_version",
+      "observed_in": [
+        "experiments/intent_engine/audit_20261213/card_schema_fixtures.jsonl"
+      ],
+      "observed_form": "可选字符串版本号；进入 Bid metadata.card_version。",
+      "schema_status": "validated",
+      "schema_check": "非字符串时记入 invalid_fields。",
+      "gap": "缺真实版本演进样例；不推断版本兼容性规则。"
+    },
+    {
+      "field": "metadata",
+      "kind": "card_metadata",
+      "observed_in": [],
+      "observed_form": "card_schema 支持 Mapping 类型；现有测试字典与离线夹具未出现卡片级 metadata。",
+      "schema_status": "schema-supported-unobserved",
+      "schema_check": "非 Mapping 时记入 invalid_fields。",
+      "gap": "字段内容、用途和边界待真实卡片样例确认。"
+    },
+    {
+      "field": "role",
+      "kind": "blob_capability_text",
+      "observed_in": [
+        "liquid_loop_orchestrator/intent_plan.py"
+      ],
+      "observed_form": "_card_blob 读取 card.get('role') 拼入能力匹配文本；当前 schema 不校验该字段类型或取值。",
+      "schema_status": "blob-only",
+      "schema_check": "无类型、必填或枚举规则；不影响 schema 合法性判定。",
+      "gap": "需先取得真实卡片样例，再决定 role 是否进入结构化 schema 及其取值边界。"
+    }
+  ],
+  "skill_fields": [
+    {
+      "field": "skills[].id",
+      "schema_status": "validated",
+      "observed_in": ["experiments/intent_engine/audit_20261213/card_schema_fixtures.jsonl"],
+      "note": "动作标识首选 id；缺失时回退 name。"
+    },
+    {
+      "field": "skills[].name",
+      "schema_status": "validated",
+      "observed_in": ["experiments/intent_engine/audit_20261213/card_schema_fixtures.jsonl"],
+      "note": "动作标识回退字段；同时被能力 blob 使用。"
+    },
+    {
+      "field": "skills[].min_trust",
+      "schema_status": "validated",
+      "observed_in": ["experiments/intent_engine/audit_20261213/card_schema_fixtures.jsonl"],
+      "note": "动作要求信任级别高于卡片 trust_level 时，该动作记入 undeclared_actions，不进入 eligible_actions。"
+    }
+  ],
+  "isolated": {
+    "external_sample": false,
+    "train_eligible": false,
+    "source": "synthetic_card_field_inventory",
+    "split": "fixture"
+  }
+}

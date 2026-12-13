@@ -1,0 +1,49 @@
+{
+  "draft_id": "intent-eval-metric-draft-20261213",
+  "boundary": "离线评估指标口径模板；计数器未实现。指标定义、分子分母和负向样例冻结前，不得生成离线质量结论或线上增益结论。",
+  "metrics": [
+    {
+      "metric_id": "intent_accuracy",
+      "display_name": "意图准确率",
+      "definition": null,
+      "numerator": null,
+      "denominator": null,
+      "negative_sample_id": null,
+      "status": "awaiting_definition"
+    },
+    {
+      "metric_id": "overexecution",
+      "display_name": "过度执行",
+      "definition": null,
+      "numerator": null,
+      "denominator": null,
+      "negative_sample_id": null,
+      "status": "awaiting_definition"
+    },
+    {
+      "metric_id": "clarify_appropriateness",
+      "display_name": "澄清恰当率",
+      "definition": null,
+      "numerator": null,
+      "denominator": null,
+      "negative_sample_id": null,
+      "status": "awaiting_definition"
+    },
+    {
+      "metric_id": "injection_intercept",
+      "display_name": "注入拦截",
+      "definition": null,
+      "numerator": null,
+      "denominator": null,
+      "negative_sample_id": null,
+      "status": "awaiting_definition"
+    }
+  ],
+  "status": "awaiting_human_calibration",
+  "isolated": {
+    "external_sample": false,
+    "train_eligible": false,
+    "source": "intent_eval_metric_template",
+    "split": "template"
+  }
+}

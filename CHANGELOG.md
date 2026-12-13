@@ -6,7 +6,8 @@
 - 新增 `experiments/intent_engine/offline_candidates/asr_text_training_candidates.jsonl`：7 条 ASR 之后文本离线训练候选，配套 `tests/test_intent_asr_training_candidates.py` 4 项 schema、标签合法性与隔离标记回归。
 - 候选集与 `live/intent_labels.jsonl` 分离；`live_eligible=false`、`train_eligible=false`，不进入当前训练、校准、类别平衡、阈值标定或线上标签流，也不触发重训。
 - 债务 18：卡片 schema 校验接入出价前边界；schema 非法卡片不生成 Bid，合法卡片 Bid metadata 携带 `eligible_actions`，未声明 / 越界动作不进入动作列表；接线不改变意图标签、授权级别、fallback、置信度或能力匹配。
-- 回归：候选 / ASR 夹具 / 合成夹具 13 passed；本轮规划层 schema 回归后 core 全量 **737 passed, 3 xfailed, 0 failed**。
+- 债务 15 / 16 / 17 / 18 离线模板与卡片字段盘点：策略元数据空口径模板、refuse 分类台账模板、评估指标空定义模板、卡片字段静态清单与 `tests/test_intent_offline_drafts.py` 4 项回归；材料保持 `external_sample=false`、`train_eligible=false`，不接生产路由、训练样本流或线上指标采集。
+- 回归：本轮离线模板回归后 core 全量 **741 passed, 3 xfailed, 0 failed**；junshi registry 闸门 7 passed；8790 health `2.5.5 / ok / ok`。
 
 ### 版本统一
 `pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 · `junshi/feed_junshi.py::LIQUIDLOOP_CLIENT_VERSION` → **2.5.5**。本轮未改运行时生产代码；收口时重启 8790，`/health` 实读 `version=2.5.5`、`handler_health=ok`、`handler_selfcheck=ok`。

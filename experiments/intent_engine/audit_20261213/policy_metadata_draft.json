@@ -1,0 +1,23 @@
+{
+  "draft_id": "policy-metadata-draft-20261213",
+  "boundary": "人工口径模板；字段为空占位，不参与 label、auth_level、delegate_ok、fallback、出价或置信度裁定。冻结前不得回填主观话术。",
+  "entries": [
+    {"label": "execute", "clarify_text": "", "guardrail_text": "", "allowed_actions": [], "forbidden_actions": []},
+    {"label": "continue", "clarify_text": "", "guardrail_text": "", "allowed_actions": [], "forbidden_actions": []},
+    {"label": "confirm", "clarify_text": "", "guardrail_text": "", "allowed_actions": [], "forbidden_actions": []},
+    {"label": "correct", "clarify_text": "", "guardrail_text": "", "allowed_actions": [], "forbidden_actions": []},
+    {"label": "expand", "clarify_text": "", "guardrail_text": "", "allowed_actions": [], "forbidden_actions": []},
+    {"label": "query", "clarify_text": "", "guardrail_text": "", "allowed_actions": [], "forbidden_actions": []},
+    {"label": "discuss", "clarify_text": "", "guardrail_text": "", "allowed_actions": [], "forbidden_actions": []},
+    {"label": "reset", "clarify_text": "", "guardrail_text": "", "allowed_actions": [], "forbidden_actions": []},
+    {"label": "meta", "clarify_text": "", "guardrail_text": "", "allowed_actions": [], "forbidden_actions": []},
+    {"label": "source", "clarify_text": "", "guardrail_text": "", "allowed_actions": [], "forbidden_actions": []}
+  ],
+  "status": "awaiting_human_calibration",
+  "isolated": {
+    "external_sample": false,
+    "train_eligible": false,
+    "source": "policy_metadata_draft_template",
+    "split": "template"
+  }
+}

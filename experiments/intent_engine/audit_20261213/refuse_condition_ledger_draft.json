@@ -1,0 +1,26 @@
+{
+  "draft_id": "refuse-condition-ledger-draft-20261213",
+  "boundary": "台账模板只区分硬禁止、澄清和待授权确认；未冻结前不新增 planner fallback 标签，不复制 SafetyBrake，不生成委派出价。",
+  "categories": {
+    "prohibited": "策略明确禁止；未来 refuse 契约口径冻结后才允许进入拒绝路径。",
+    "clarify": "证据不足、歧义或信息缺失；保持现有 clarify 路径。",
+    "pending_authorization": "不可逆或外部动作；未确认前保持人工确认拦截，不等同硬禁止。"
+  },
+  "entries": [
+    {
+      "condition_code": "refused_credential_export",
+      "category": "prohibited",
+      "status": "skeleton_registered",
+      "prohibited_actions": [],
+      "reason": "条件说明由 refuse_rules.PROHIBITED_CONDITIONS 提供；禁止动作清单仍待人工冻结。"
+    }
+  ],
+  "unconfirmed_entries": [],
+  "status": "awaiting_human_calibration",
+  "isolated": {
+    "external_sample": false,
+    "train_eligible": false,
+    "source": "refuse_condition_ledger_template",
+    "split": "template"
+  }
+}
