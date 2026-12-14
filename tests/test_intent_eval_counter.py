@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from liquid_loop_orchestrator import intent_eval
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -78,8 +80,5 @@ def test_draft_metric_ids_align_with_counter_registry() -> None:
 
 
 def test_unknown_metric_rejected_without_side_effects() -> None:
-    try:
+    with pytest.raises(ValueError, match="unknown metric"):
         intent_eval.evaluate_rows(_rows(), frozenset({"not_a_metric"}))
-        raise AssertionError("unknown metric should raise ValueError")
-    except ValueError:
-        pass
