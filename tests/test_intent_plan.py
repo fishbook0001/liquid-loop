@@ -173,9 +173,37 @@ def test_plan_records_empty_causal_anchor_snapshot_without_state(monkeypatch):
     anchors = p.context["causal_anchors"]
     assert anchors["available"] is False
     assert anchors["premises"] == {"retained": 0, "excluded": []}
-    assert anchors["relation_types"] == {}
-    assert anchors["causal_edge_types"] == {}
-    assert anchors["relations"] == []
+    assert anchors["conflicts"] == []
+
+
+def test_plan_snapshot_registers_real_workspace_conflicts_read_only(monkeypatch):
+    from liquid_loop.workspace_state import WorkspaceState
+    from liquid_loop.workspace_models import Anchor, Evidence, AnchorRelation, Conflict
+
+    _patch_classifier(monkeypatch, "query", 0.9)
+    state = WorkspaceState()
+    anchor = Anchor(name="锚点", causal={"enables": ["e1"]})
+    evidence = Evidence(content="证据", archived=False, causal={"caused_by": [anchor.id]})
+    relation = AnchorRelation(source_id=anchor.id, target_id=evidence.id, relation_type="depends_on", weight=0.8)
+    conflict = Conflict(anchor_a=anchor.id, anchor_b=evidence.id, description="口径冲突")
+    state.anchors.append(anchor)
+    state.evidences.append(evidence)
+    state.relations.append(relation)
+    state.conflicts.append(conflict)
+
+    p = _plan("调研论文并核对前提", cards=[], state=state)
+    anchors = p.context["causal_anchors"]
+    assert anchors["available"] is True
+    assert anchors["premises"]["retained"] == 1
+    assert anchors["conflicts"] == [
+        {"anchor_a": anchor.id, "anchor_b": evidence.id, "description": "口径冲突"}
+    ]
+    # 冲突只登记为审计簿记：不进入候选概率、授权或派发裁定。
+    assert "conflict_score" not in p.context
+    assert p.auth_level == "read"
+    assert anchors["relation_types"] == {"depends_on": 1}
+    assert anchors["causal_edge_types"] == {"enables": 1, "caused_by": 1}
+    assert len(anchors["relations"]) == 1
 
 
 def _pending_context(task: str) -> Context:

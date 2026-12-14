@@ -370,6 +370,29 @@ def _relation_dict(rel: Any) -> dict[str, Any]:
     }
 
 
+def _state_conflicts(state: Any) -> list[dict[str, str]]:
+    """只读登记既有冲突；冲突不进入置信、候选排序或前提打分。"""
+    conflicts: list[dict[str, str]] = []
+    for item in _state_list(state, "conflicts"):
+        if isinstance(item, dict):
+            conflicts.append(
+                {
+                    "anchor_a": str(item.get("anchor_a") or ""),
+                    "anchor_b": str(item.get("anchor_b") or ""),
+                    "description": str(item.get("description") or ""),
+                }
+            )
+        else:
+            conflicts.append(
+                {
+                    "anchor_a": str(getattr(item, "anchor_a", "") or ""),
+                    "anchor_b": str(getattr(item, "anchor_b", "") or ""),
+                    "description": str(getattr(item, "description", "") or ""),
+                }
+            )
+    return conflicts
+
+
 def _causal_anchor_snapshot(state: Any) -> dict[str, Any]:
     """只读抽取现有因果 / 关系 / 前提锚点；不写记忆，不参与标签裁定。"""
     empty = {
@@ -378,6 +401,7 @@ def _causal_anchor_snapshot(state: Any) -> dict[str, Any]:
         "relation_types": {},
         "causal_edge_types": {},
         "relations": [],
+        "conflicts": [],
     }
     if state is None:
         return empty
@@ -386,6 +410,7 @@ def _causal_anchor_snapshot(state: Any) -> dict[str, Any]:
     unresolved = getattr(state, "unresolved_ids", None)
     premise = filter_premises(evidences, unresolved_ids=unresolved)
     relations = [_relation_dict(rel) for rel in _state_list(state, "relations")]
+    conflicts = _state_conflicts(state)
 
     relation_types: dict[str, int] = {}
     for rel in relations:
@@ -404,6 +429,7 @@ def _causal_anchor_snapshot(state: Any) -> dict[str, Any]:
         "relation_types": relation_types,
         "causal_edge_types": causal_edge_types,
         "relations": relations,
+        "conflicts": conflicts,
     }
 
 
