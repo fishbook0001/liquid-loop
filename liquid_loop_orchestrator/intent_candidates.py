@@ -50,6 +50,16 @@ class IntentCandidate:
     evidence: dict[str, Any]
     source: str = "planner_policy"
 
+    @property
+    def blocked(self) -> bool:
+        """候选前提未满足时为 True；只影响候选簿记，不裁定选中标签。"""
+        return any(not item.satisfied for item in self.prerequisites)
+
+    @property
+    def blockers(self) -> tuple[str, ...]:
+        """未满足前提的稳定名称；按候选内顺序返回，不折算概率。"""
+        return tuple(item.name for item in self.prerequisites if not item.satisfied)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "label": self.label,
@@ -59,6 +69,8 @@ class IntentCandidate:
             "delegate_ok": self.delegate_ok,
             "confidence": round(float(self.confidence), 3),
             "target": self.target,
+            "blocked": self.blocked,
+            "blockers": list(self.blockers),
             "prerequisites": [item.to_dict() for item in self.prerequisites],
             "evidence": dict(self.evidence),
             "source": self.source,
