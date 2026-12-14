@@ -391,6 +391,20 @@ def test_plan_records_clause_candidates(monkeypatch):
     assert p.context["clauses"] == ["复制打开抖音链接", "调研长期记忆机制"]
 
 
+def test_clause_split_remains_text_only_without_labels(monkeypatch):
+    """P3 收口：从句级标签仲裁仍冻结在人工边界口径后，代码不补从句标签。"""
+    probs = {"source": 0.6, "expand": 0.3, "query": 0.1}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("source", 0.6, probs),
+    )
+    p = _plan("复制打开抖音链接，另外调研长期记忆机制", cards=[])
+
+    assert p.context["clauses"] == ["复制打开抖音链接", "调研长期记忆机制"]
+    assert "clause_labels" not in p.context
+    assert p.label == "source"
+
+
 def test_invalid_card_schema_excluded_from_bids(monkeypatch):
     _patch_classifier(monkeypatch, "execute", 0.8)
     cards = [
@@ -521,3 +535,106 @@ def test_plan_keeps_feedback_isolated_from_training_fields(monkeypatch):
     assert recorded["external_sample"] is False
     assert recorded["train_eligible"] is False
     assert p.contract.metadata["feedback"] == recorded
+
+
+def test_intent_candidates_record_blocked_prerequisites_without_routing_change(monkeypatch):
+    probs = {"execute": 0.72, "query": 0.18, "continue": 0.10}
+    monkeypatch.setattr(
+        "liquid_loop_orchestrator.intent_plan.classify_turn",
+        lambda text, matcher=None, context=None: ("execute", 0.72, probs),
+    )
+    p = _plan("帮我处理下", cards=[])
+
+    candidates = p.context["intent_candidates"]
+    top = candidates[0]
+    assert top["blocked"] is True
+    assert top["blockers"] == ["task_object"]
+    assert p.label == "execute"
+    assert p.auth_level == "local-write"
+    assert p.needs_clarification is True
+    assert p.fallback == "clarify"
+
+
+def test_principle_layers_record_goal_context_boundary_evidence_feedback(monkeypatch):
+    _patch_classifier(monkeypatch, "reset", 0.9)
+    feedback = {"kind": "correct", "rejected_label": "continue", "note": "方向已纠正"}
+    relation = {"relation": "conflict", "goal_id": "g1", "score": 0.31}
+
+    p = _plan("停止并取消旧方向", cards=[], feedback=feedback, goal_relation=relation)
+    layers = p.context["principle_layers"]
+
+    assert layers["goal"] == {"relation": "conflict", "goal_id": "g1", "attached": False}
+    assert layers["context"]["missing_task_object"] is False
+    assert layers["boundary"] == {"restricted_auth": True, "human_confirmation_required": True}
+    assert layers["evidence"]["available"] is False
+    assert layers["feedback"] == {
+        "recorded": True,
+        "kind": "correct",
+        "train_eligible": False,
+        "external_sample": False,
+    }
+    assert p.fallback == "clarify"
+
+
+def test_plan_arbitrates_continuation_goal_as_attached(monkeypatch):
+    _patch_classifier(monkeypatch, "continue", 0.9)
+    relation = {"relation": "continuation", "goal_id": "g1", "score": 0.72}
+
+    p = _plan("继续", cards=[], goal_relation=relation)
+
+    arbitration = p.context["arbitration"]
+    assert arbitration["action"] == "attach_existing_goal"
+    assert arbitration["attach"] is True
+    assert arbitration["goal_id"] == "g1"
+    assert arbitration["relation"] == "continuation"
+    assert "goal_continuation" in arbitration["reasons"]
+    assert p.context["goal_relation"] == relation
+
+
+def test_plan_arbitrates_conflict_goal_as_blocked(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.9)
+    relation = {"relation": "conflict", "goal_id": "g1", "score": 0.31}
+
+    p = _plan("停止并取消旧方向", cards=[], goal_relation=relation)
+
+    arbitration = p.context["arbitration"]
+    assert arbitration["action"] == "block_conflict"
+    assert arbitration["attach"] is False
+    assert arbitration["goal_id"] == "g1"
+    assert "goal_conflict" in arbitration["reasons"]
+    assert p.needs_clarification is True
+    assert p.fallback == "clarify"
+
+
+def test_plan_arbitrates_new_goal_without_attachment(monkeypatch):
+    _patch_classifier(monkeypatch, "execute", 0.9)
+    relation = {"relation": "new_goal", "goal_id": "", "score": 0.0}
+
+    p = _plan("调试独立的充电器问题", cards=[], goal_relation=relation)
+
+    arbitration = p.context["arbitration"]
+    assert arbitration["action"] == "start_new_goal"
+    assert arbitration["attach"] is False
+    assert arbitration["goal_id"] == ""
+    assert "goal_new_goal" in arbitration["reasons"]
+
+
+def test_intent_outcome_record_keeps_offline_training_isolation(monkeypatch):
+    from liquid_loop_orchestrator.intent_plan import build_intent_outcome
+
+    _patch_classifier(monkeypatch, "query", 0.9)
+    p = _plan("现在什么进度", cards=[])
+
+    record = build_intent_outcome(p, "corrected", note="标签纠正为 query")
+
+    assert record["record_kind"] == "intent_outcome"
+    assert record["outcome"] == "corrected"
+    assert record["label"] == "query"
+    assert record["fallback"] == p.fallback
+    assert record["route_mode"] == p.context["route_mode"]
+    assert record["external_sample"] is False
+    assert record["train_eligible"] is False
+    assert record["offline_only"] is True
+
+    unknown = build_intent_outcome(p, "not_a_real_status")
+    assert unknown["outcome"] == "unknown"

@@ -90,6 +90,18 @@ def policy_metadata(label: str) -> dict[str, Any]:
     }
 
 
+# P1 目标关系仲裁动作；只簿记规划结论，不反向改写策略、授权或出价。
+ARB_DIRECT_ACTION = "direct_action"
+ARB_DELEGATE = "delegate"
+ARB_CLARIFY = "clarify"
+ARB_BLOCK_CONFLICT = "block_conflict"
+ARB_ATTACH_EXISTING_GOAL = "attach_existing_goal"
+ARB_START_NEW_GOAL = "start_new_goal"
+
+# P2 离线结果状态；本记录不进入训练、校准或阈值标定。
+INTENT_OUTCOMES = frozenset({"executed", "clarified", "corrected", "rejected", "unknown"})
+
+
 # 能力细化关键词：命中即覆盖策略默认能力（按顺序，先命中先定）。
 _CAPABILITY_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("junshi-research", ("调研", "搜索", "论文", "arxiv", "抖音", "视频", "报告", "research", "arxiv.org")),
@@ -214,6 +226,98 @@ class IntentPlan:
             "contract": self.contract.to_dict() if self.contract else None,
             "context": dict(self.context),
         }
+
+
+@dataclass(frozen=True)
+class PlanArbitration:
+    """目标关系与规划 fallback 的确定性仲裁簿记结果。"""
+
+    action: str
+    goal_id: str
+    attach: bool
+    relation: str
+    reasons: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "action": self.action,
+            "goal_id": self.goal_id,
+            "attach": self.attach,
+            "relation": self.relation,
+            "reasons": list(self.reasons),
+        }
+
+
+def arbitrate_plan(plan_obj: IntentPlan, goal_relation: Optional[dict[str, Any]] = None) -> PlanArbitration:
+    """按目标关系生成仲裁动作；不修改 plan_obj 的标签、授权、出价或 fallback。
+
+    ``conflict`` 只阻断挂接到旧目标；既有澄清、授权与派发闸门仍由规划层原规则负责。
+    """
+    relation_data = goal_relation or {}
+    relation = str(relation_data.get("relation") or "")
+    goal_id = str(relation_data.get("goal_id") or "")
+    reasons: list[str] = []
+
+    if relation == "conflict":
+        action = ARB_BLOCK_CONFLICT
+        attach = False
+        reasons.append("goal_conflict")
+    elif relation in ("continuation", "strengthen"):
+        action = ARB_ATTACH_EXISTING_GOAL
+        attach = True
+        reasons.append(f"goal_{relation}")
+    elif relation == "new_goal":
+        action = ARB_START_NEW_GOAL
+        attach = False
+        reasons.append("goal_new_goal")
+    else:
+        attach = False
+        if plan_obj.needs_clarification:
+            action = ARB_CLARIFY
+        elif plan_obj.fallback == "delegate":
+            action = ARB_DELEGATE
+        else:
+            action = ARB_DIRECT_ACTION
+        reasons.append("no_goal_relation")
+
+    if plan_obj.needs_clarification:
+        reasons.append("clarification_required")
+
+    return PlanArbitration(
+        action=action,
+        goal_id=goal_id,
+        attach=attach,
+        relation=relation,
+        reasons=tuple(reasons),
+    )
+
+
+def build_intent_outcome(
+    plan_obj: IntentPlan,
+    outcome: str,
+    note: str = "",
+) -> dict[str, Any]:
+    """生成离线意图结果记录；仅审计簿记，不接训练、校准或阈值调整。"""
+    normalized = str(outcome or "unknown")
+    if normalized not in INTENT_OUTCOMES:
+        normalized = "unknown"
+    relation = plan_obj.context.get("goal_relation") or {}
+    return {
+        "record_kind": "intent_outcome",
+        "outcome": normalized,
+        "note": str(note or ""),
+        "label": plan_obj.label,
+        "confidence": round(float(plan_obj.confidence), 3),
+        "capability": plan_obj.capability,
+        "auth_level": plan_obj.auth_level,
+        "fallback": plan_obj.fallback,
+        "route_mode": str(plan_obj.context.get("route_mode") or ""),
+        "goal_id": str(relation.get("goal_id") or ""),
+        "goal_relation": str(relation.get("relation") or ""),
+        "external_sample": False,
+        "train_eligible": False,
+        "offline_only": True,
+    }
 
 
 def _context_snapshot(context: Any) -> dict[str, Any]:
@@ -423,6 +527,55 @@ def _normalize_feedback(feedback: Optional[dict[str, Any]]) -> Optional[dict[str
     }
 
 
+def _principle_layer_snapshot(
+    target: str,
+    missing_task_object: bool,
+    premise_report: Optional[dict[str, Any]],
+    feedback_record: Optional[dict[str, Any]],
+    goal_relation: Optional[dict[str, Any]],
+) -> dict[str, Any]:
+    """第一性原理五层约束只读快照；不改变标签、授权、出价、fallback 或概率排序。
+
+    - goal：长期目标与挂接关系，来自 goal_relation 簿记；
+    - context：pending 对象与缺失对象标记；
+    - boundary：授权级别由调用方策略表生成，这里只记录是否处于受限动作；
+    - evidence：前提保留 / 排除快照；
+    - feedback：隔离反馈簿记，不进入训练、校准或阈值流。
+    """
+    report = premise_report or {}
+    premises = report.get("premises") if isinstance(report, dict) else {}
+    relation = goal_relation or {}
+    feedback = feedback_record or {}
+    return {
+        "goal": {
+            "relation": str(relation.get("relation") or ""),
+            "goal_id": str(relation.get("goal_id") or ""),
+            "attached": bool(relation.get("attached", False)),
+        },
+        "context": {
+            "target": str(target or ""),
+            "missing_task_object": bool(missing_task_object),
+        },
+        "boundary": {
+            "restricted_auth": False,
+            "human_confirmation_required": False,
+        },
+        "evidence": {
+            "available": bool(report.get("available", False)),
+            "premises": {
+                "retained": int(premises.get("retained") or 0),
+                "excluded": list(premises.get("excluded") or []),
+            },
+        },
+        "feedback": {
+            "recorded": bool(feedback),
+            "kind": str(feedback.get("kind") or ""),
+            "train_eligible": bool(feedback.get("train_eligible", False)),
+            "external_sample": bool(feedback.get("external_sample", False)),
+        },
+    }
+
+
 def _resolved_references(context: Any, text: str) -> list[dict[str, Any]]:
     """只读记录上下文解指结果；弱推断保持弱标记，不提升为强对象。"""
 
@@ -552,6 +705,7 @@ def plan(
     build_contract: bool = True,
     agent_id: str = "",
     feedback: Optional[dict[str, Any]] = None,
+    goal_relation: Optional[dict[str, Any]] = None,
 ) -> IntentPlan:
     """一轮语句 → IntentPlan。纯函数式编排，不触碰运行时状态。
 
@@ -565,6 +719,7 @@ def plan(
         build_contract: 是否同时产出 TaskContract；False 时只给规划与出价。
         agent_id: 规划调用方身份；显式传入并通过液环身份闸校验。
         feedback: 可选外部反馈簿记；隔离保存，不进入训练、校准或阈值标定。
+        goal_relation: 可选目标关系簿记；只进入仲裁与审计上下文，不改写分类或授权。
     """
     who = require_agent_id(agent_id, where="intent_plan")
     raw = (text or "").strip()
@@ -649,6 +804,7 @@ def plan(
     intent_candidate_dicts = [item.to_dict() for item in intent_candidate_objs]
     resolved_references = _resolved_references(context, decision_text)
 
+    recorded_relation = dict(goal_relation or {})
     bids, candidates = _cards_to_bids(cards, capability, confidence)
 
     route_decision: Optional[RouteDecision] = None
@@ -692,6 +848,13 @@ def plan(
     plan_obj.context["causal_anchors"] = causal_anchors
     plan_obj.context["missing_task_object"] = missing_task_object
     plan_obj.context["intent_candidates"] = intent_candidate_dicts
+    plan_obj.context["principle_layers"] = _principle_layer_snapshot(
+        target=target,
+        missing_task_object=missing_task_object,
+        premise_report=causal_anchors,
+        feedback_record=feedback_record,
+        goal_relation=recorded_relation,
+    )
     plan_obj.context["resolved_references"] = resolved_references
     if feedback_record is not None:
         plan_obj.context["feedback"] = feedback_record
@@ -699,6 +862,23 @@ def plan(
     clauses = _split_clauses(decision_text)
     if len(clauses) > 1:
         plan_obj.context["clauses"] = clauses
+    arbitration = arbitrate_plan(plan_obj, recorded_relation).to_dict()
+    relation = recorded_relation
+    plan_obj.context["goal_relation"] = recorded_relation
+    plan_obj.context["arbitration"] = arbitration
+    plan_obj.context["principle_layers"]["goal"] = {
+        "relation": str(relation.get("relation") or ""),
+        "goal_id": str(relation.get("goal_id") or ""),
+        "attached": bool(arbitration["attach"]),
+    }
+    plan_obj.context["principle_layers"]["boundary"] = {
+        "restricted_auth": auth_level in ("irreversible", "external"),
+        "human_confirmation_required": auth_level in ("irreversible", "external"),
+    }
+    if arbitration["action"] == ARB_BLOCK_CONFLICT:
+        plan_obj.needs_clarification = True
+        plan_obj.fallback = "clarify"
+        plan_obj.rationale.append("goal_conflict_blocked")
 
     if build_contract:
         if target:
