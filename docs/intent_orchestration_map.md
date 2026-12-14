@@ -215,6 +215,9 @@ L0 收到结构化结果；失败/阻塞时重新规划或向用户澄清
 | 概率接近但 top1 仍可被直接派发 | `liquid_loop_orchestrator.intent_plan._ambiguity_metrics` | 计算 top1-top2 margin 与归一化熵；低 margin / 高熵进入 `clarify`，指标写入规划上下文 |
 | 保形预测集合未接入规划层 | `intent_plan._conformal_decision` + `plan(qhat=...)` | `probs → predict_set → decide`；空集合 / 多候选 → `ask`（澄清），单候选 → `act`；`decide` 的 `reject` 在规划层降级为 `ask`，不静默硬拒识；未传 `qhat` 时状态 `uncalibrated`，退回 margin/熵兜底 |
 | 多意图句缺候选拆分 | `intent_plan._split_clauses` | 规则切并列从句（逗号 / 分号 / 然后 / 另外 / 同时等），原文片段写入 `context["clauses"]`；不生成改写、不训练模型，不在本层压回单标签硬分类 |
+| 目标关系未进入规划仲裁簿记 | `intent_plan.arbitrate_plan` + `OrchestratorCore.enqueue_plan` | `continuation` / `strengthen` 标记挂接既有目标，`conflict` 阻断挂接，`new_goal` 标记新开目标；仲裁只写 `context["arbitration"]` 与 `decision.intent.arbitration`，不改写标签、授权、出价或 fallback |
+| 意图结果缺少离线审计记录骨架 | `intent_plan.build_intent_outcome` | 生成执行、澄清、纠正、拒绝、未知五类离线结果簿记；`external_sample=False`、`train_eligible=False`、`offline_only=True`；不接训练、校准或阈值调整 |
+| 从句级标签与策略话术边界冻结 | `_split_clauses` + `policy_metadata` | 从句只保留文本片段，不补从句标签；允许/禁止动作与澄清话术仍为人工草稿占位，代码不替规则裁判补语义 |
 | 标签边界与校准集泄漏未清点 | `scripts/build_label_ledger.py` → `docs/intent_audit/label_boundary_leakage.md` | 只读清点重复文本（118 / 唯一 111 / 重复 7）与原型 exemplar 原话泄漏（9 条）；记录四类待裁定标签边界；不生成新标签、不重训、不改校准集 |
 | 标签边界裁定缺可执行规则 | `docs/intent_audit/label_boundary_rules.md` + `tests/test_intent_boundary_rules.py` | R1 correct/meta/discuss、R2 execute/expand、R3 continue/execute 优先序 + R4 多意图单标签优先序；16 条裁定与审计 §2.4 对账（改判 6 / 维持 10）；不改策略分发 |
 | OOD 失效模式无目录与回归锚点 | `docs/intent_audit/ood_failure_modes.md` + `tests/test_intent_ood_failure_modes.py` | 10 条模式按原型/头/保形分类复核当前基线；锁定空集合/多候选 → ask、uncalibrated 兜底、OOD 阈值休眠现状；不新增派发护栏 |

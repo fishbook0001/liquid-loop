@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -279,6 +280,144 @@ GOAL_STATE_FLOW = {
     "cancelled": set(),
 }
 
+GOAL_OVERLAP_MIN = 0.20
+
+_GOAL_CONTINUE_MARKERS = frozenset("""
+继续 接着 下一步 推进 完成 执行 落地 收口 跟进 往下
+""".split())
+
+_GOAL_STRENGTHEN_MARKERS = frozenset("""
+补充 追加 完善 固化 纳入 加强 扩展 另外 此外 同时 并且 还需 增加
+""".split())
+
+_GOAL_CONFLICT_MARKERS = frozenset("""
+停止 放弃 撤回 取消 不要 不再 反对 推翻 作废 终止 中止
+""".split())
+
+_GOAL_STOP_TOKENS = frozenset("""
+的 了 是 在 要 把 被 后 并 和 与 或 但 而 就 都 一 个 次 做 有 仍 还 很 所
+每 条 这 那 其 之 也 又 该 此 等 及 以 于 对 从 到 为 着 过 地 得
+""".split())
+
+_GOAL_TOKEN_RE = re.compile(r"[a-z0-9]+|[\u4e00-\u9fff]")
+
+
+def _goal_tokens(text: str) -> frozenset[str]:
+    """抽取确定性词面标记：ASCII 标识 + 中文二元组。不做同义词或向量匹配。"""
+    chars: list[str] = []
+    tokens: list[str] = []
+    for match in _GOAL_TOKEN_RE.finditer((text or "").lower()):
+        token = match.group(0)
+        if re.fullmatch(r"[a-z0-9]+", token):
+            if len(token) >= 2:
+                tokens.append(token)
+        else:
+            chars.append(token)
+    if len(chars) == 1:
+        tokens.append(chars[0])
+    elif chars:
+        tokens.extend(a + b for a, b in zip(chars, chars[1:]))
+    return frozenset(t for t in tokens if t not in _GOAL_STOP_TOKENS)
+
+
+def _goal_markers(text: str, markers: frozenset[str]) -> list[str]:
+    return sorted(word for word in markers if word in (text or ""))
+
+
+def _history_text(item: object) -> str:
+    if isinstance(item, dict):
+        return str(item.get("content") or item.get("objective") or "")
+    return str(item)
+
+
+def _history_refs(history: list[object] | None) -> list[str]:
+    refs: list[str] = []
+    for item in history or []:
+        if isinstance(item, dict):
+            ref = str(item.get("id") or item.get("memory_id") or item.get("evidence_id") or "")
+        else:
+            ref = ""
+        if ref and ref not in refs:
+            refs.append(ref)
+    return refs
+
+
+def classify_goal_relation(
+    current: str,
+    existing: str | None = None,
+    *,
+    goal_id: str = "",
+    session_id: str = "",
+    state: str = "",
+    history: list[object] | None = None,
+) -> dict:
+    """判定当前请求与既有目标的关系：延续 / 强化 / 冲突 / 新目标。
+
+    只使用词面重叠、显式标记和目标状态；不加载模型、不访问外部记忆服务。
+    ``history`` 仅作为既有目标侧的上下文文本与审计留痕，不单独绑定目标。
+    """
+    history_refs = _history_refs(history)
+    if not existing:
+        return {
+            "relation": "new_goal",
+            "goal_id": "",
+            "session_id": session_id,
+            "state": state,
+            "score": 0.0,
+            "markers": [],
+            "scale": "goal",
+            "reason": ["no_active_goal"],
+            "history_count": len(history_refs),
+            "history_refs": history_refs,
+        }
+
+    current_tokens = _goal_tokens(current)
+    existing_tokens = _goal_tokens(existing) | _goal_tokens(
+        " ".join(_history_text(item) for item in history or [])
+    )
+    union = current_tokens | existing_tokens
+    score = len(current_tokens & existing_tokens) / len(union) if union else 0.0
+
+    conflict = _goal_markers(current, _GOAL_CONFLICT_MARKERS)
+    strengthen = _goal_markers(current, _GOAL_STRENGTHEN_MARKERS)
+    continue_marker = _goal_markers(current, _GOAL_CONTINUE_MARKERS)
+    markers = conflict + strengthen + continue_marker
+    reason: list[str] = []
+
+    if score < GOAL_OVERLAP_MIN:
+        relation = "new_goal"
+        reason.append("low_overlap")
+        bound_goal_id = ""
+    elif conflict:
+        relation = "conflict"
+        reason.append("conflict_marker")
+        bound_goal_id = goal_id
+    elif strengthen:
+        relation = "strengthen"
+        reason.append("strengthen_marker")
+        bound_goal_id = goal_id
+    elif continue_marker:
+        relation = "continuation"
+        reason.append("continue_marker")
+        bound_goal_id = goal_id
+    else:
+        relation = "continuation"
+        reason.append("token_overlap")
+        bound_goal_id = goal_id
+
+    return {
+        "relation": relation,
+        "goal_id": bound_goal_id,
+        "session_id": session_id,
+        "state": state,
+        "score": round(score, 3),
+        "markers": markers,
+        "scale": "step" if markers else "goal",
+        "reason": reason,
+        "history_count": len(history_refs),
+        "history_refs": history_refs,
+    }
+
 
 class GoalTracker:
     """per-session 目标状态追踪（today app goal control 落地，无 LLM，仅状态机）。"""
@@ -367,12 +506,82 @@ class GoalTracker:
     def complete(self, goal_id: str) -> dict:
         return self.transition(goal_id, "done")
 
+    def relate(
+        self,
+        session_id: str,
+        objective: str,
+        goal_id: str | None = None,
+        history: list[object] | None = None,
+    ) -> dict:
+        """把当前请求挂到既有 pending/active 目标上，输出确定性关系判定。"""
+        goal = self.get(goal_id) if goal_id else self.by_session(session_id)
+        if goal is not None and goal["state"] not in ("pending", "active"):
+            goal = None
+        if goal is None:
+            active = [
+                g for g in self._goals.values()
+                if g["state"] in ("pending", "active")
+            ]
+            if active:
+                current_tokens = _goal_tokens(objective)
+
+                def overlap(candidate: dict) -> float:
+                    existing_tokens = _goal_tokens(candidate["objective"])
+                    union = current_tokens | existing_tokens
+                    return len(current_tokens & existing_tokens) / len(union) if union else 0.0
+
+                goal = max(active, key=overlap)
+        if goal is None:
+            return classify_goal_relation(
+                objective, None, session_id=session_id, history=history
+            )
+        return classify_goal_relation(
+            objective,
+            goal["objective"],
+            goal_id=goal["goal_id"],
+            session_id=goal.get("session_id") or session_id,
+            state=goal["state"],
+            history=history,
+        )
+
 
 _goal_tracker = GoalTracker()
 
 
 def get_goal_tracker() -> GoalTracker:
     return _goal_tracker
+
+
+def goal_history_from_workspace(
+    state: object,
+    query: str,
+    *,
+    agent_id: str = "*",
+    top_k: int = 5,
+) -> list[dict[str, object]]:
+    """经 RAR 可见性规则取出活跃 Evidence/Memory，作为目标关系判定的历史上下文。
+
+    只读取工作区候选并返回确定性检索结果；不生成向量、不改 Evidence/Memory schema。
+    """
+    if state is None or not query or top_k <= 0:
+        return []
+    from .rar import RARIndex, build_or_cache
+
+    candidates = RARIndex.visible_candidates(state, agent_id)
+    index = build_or_cache(
+        candidates,
+        str(getattr(state, "updated_at", "") or ""),
+        agent_id,
+    )
+    history: list[dict[str, object]] = []
+    for mid, score, meta in index.recall(query, top_k=top_k):
+        history.append({
+            "id": str(mid),
+            "type": str(meta.get("type", "")),
+            "content": str(index.content.get(mid, "")),
+            "score": round(float(score), 3),
+        })
+    return history
 
 
 # ── 蒸馏 #01: Guard Chain（Marvis REA 破甲 LC_457 落地, 2026-10-30）──────────────

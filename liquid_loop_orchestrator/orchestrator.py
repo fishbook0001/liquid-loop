@@ -23,9 +23,16 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-from liquid_loop.session import SessionState, save_session, load_session, mark_abort
+from liquid_loop.session import (
+    GoalTracker,
+    SessionState,
+    save_session,
+    load_session,
+    mark_abort,
+)
 
 from .contract import TaskContract, validate_contract
+from .intent_plan import arbitrate_plan
 from .safety import SafetyBrake, Escalation
 from .load_controller import LoadController
 from .acceptance import AcceptanceGate
@@ -95,11 +102,13 @@ class OrchestratorCore:
         load: Optional[LoadController] = None,
         acceptance: Optional[AcceptanceGate] = None,
         session_root: Optional[str] = None,
+        goal_tracker: Optional[GoalTracker] = None,
     ):
         self.safety = safety or SafetyBrake()
         self.load = load or LoadController()
         self.acceptance = acceptance or AcceptanceGate()
         self.session_root = session_root            # 非 None → 任务状态落盘（复用 session.py）
+        self.goal_tracker = goal_tracker
         self.tasks: dict[str, OrchestratorTask] = {}
         self._bid_provider: Optional[Callable[[OrchestratorTask], list]] = None
 
@@ -137,6 +146,11 @@ class OrchestratorCore:
             task.difficulty = self.assess(contract)
             task.status = "pending"
             task.decision["contract_report"] = report.as_dict()
+        if self.goal_tracker is not None:
+            task.decision["goal_relation"] = self.goal_tracker.relate(
+                str(contract.metadata.get("session_id", "")),
+                contract.goal,
+            )
         self.tasks[task.task_id] = task
         self._persist(task)
         return task
@@ -151,6 +165,15 @@ class OrchestratorCore:
         """
         if getattr(plan, "contract", None) is None:
             raise ValueError("plan.contract 为空：plan() 需保留契约生成")
+        relation = None
+        if self.goal_tracker is not None:
+            relation = self.goal_tracker.relate(
+                str(plan.contract.metadata.get("session_id", "")),
+                plan.contract.goal,
+            )
+            plan.context["goal_relation"] = relation
+        arbitration = arbitrate_plan(plan, relation).to_dict()
+        plan.context["arbitration"] = arbitration
         task = self.enqueue(plan.contract)
         task._plan_bids = list(getattr(plan, "bids", []) or [])
         task.decision["intent"] = {
@@ -163,6 +186,7 @@ class OrchestratorCore:
             "needs_clarification": bool(plan.needs_clarification),
             "winner": plan.route.winner if getattr(plan, "route", None) else None,
             "agent_id": getattr(plan, "agent_id", ""),
+            "arbitration": arbitration,
         }
         if plan.needs_clarification and task.status == "pending":
             task.status = "awaiting_confirm"
