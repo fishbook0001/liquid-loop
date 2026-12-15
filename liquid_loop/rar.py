@@ -193,6 +193,16 @@ _SLOT_TEMPLATE = ("必须", "才", "允许", "禁止", "不得", "一律", "只�
                   "应", "完整", "全部", "通过")
 _SLOT_STRONG = re.compile(r"[A-Za-z][A-Za-z0-9_.\-]{3,}")
 _SLOT_CLAUSE = re.compile(r"[，。；：,.;:！？!?]")
+# 2026-12-15：URL/域名不是「主体强标识」。12 条抖音调研正文共用来源域名
+# v.douyin.com，被 _SLOT_STRONG 交集判成同一主体，导致 11 条被 1 条压掉
+# （实测 jac 0.09~0.25，远低于 0.6 阈值，全部由 strong 分支触发）。
+_SLOT_URLISH = re.compile(
+    r"^(?:[a-z0-9-]+\.)+(?:com|cn|org|net|io|ai|co|me|dev|app|tv|ly|be|to|xyz|top|site|info|cc|so|link|page)(?:/.*)?$")
+
+
+def _strong_idents(text: str) -> set:
+    """技术专名强标识（Markdown / sha256 这类），剔除 URL 与域名成分。"""
+    return {t for t in _SLOT_STRONG.findall((text or "").lower()) if not _SLOT_URLISH.match(t)}
 
 
 @lru_cache(maxsize=8192)
@@ -319,7 +329,7 @@ def slot_same_rule(new: str, old: str) -> bool:
     if not same:
         same = _slot_contain(hn, ho) >= 0.5
     if not same:
-        sn, so = set(_SLOT_STRONG.findall(new.lower())), set(_SLOT_STRONG.findall(old.lower()))
+        sn, so = _strong_idents(new), _strong_idents(old)
         same = bool(sn & so)
     if not same:
         same = _slot_contain(_slot_strip(new), _slot_strip(old)) >= 0.8
@@ -340,7 +350,17 @@ def slot_same_rule(new: str, old: str) -> bool:
     # 触发场景：回填 2582 条存档后实测 2146 条（83%）被压，主体是共享模板前缀
     # （"[蒸馏" "[妙手上行]" "[doubao_distill" "[标签·"）而正文完全不同的条目——
     # 公共前缀对齐后差异段各自都长，此前无常量判据，于是被判成「同规则多版本」只留最新一条。
-    if len(da) >= 12 and len(db) >= 12 and _slot_contain(da, db) < 0.3:
+    # 2026-12-15 二修：原阈值 12 字过低。实测 12 条抖音调研（同一 distill 锚）差异段
+    # 150~432 字、字符集 contain 0.47~0.74（中文常用字导致长文本 contain 恒高），仍被判
+    # 同版本，11 条被 1 条压掉。C16 这类真改写差异段只有 24~29 字。
+    # 改用「差异段绝对长度」做主判据：两边都 ≥80 字 = 两段独立论述，不是同一句的取值；
+    # contain 只作辅助门（<0.8，只要不是几乎同文）。长度比字面指标稳，不受中文常用字饱和影响。
+    if len(da) >= 60 and len(db) >= 60 and _slot_contain(da, db) < 0.85:
+        return False
+    # 2026-12-15 三修：详略两版不是「同规则的新旧值」。实测同一 distill 锚下的
+    # 90~103 字摘要与 288 字全文被判同版本（差异段 contain 0.77~0.90，长度门卡的边），
+    # 摘要条被压后该主题只剩一份长文。长度比 <0.5 = 内容量差一倍以上，按不同条目处理。
+    if min(len(new), len(old)) / max(1, len(new), len(old)) < 0.5:
         return False
     return True
 
