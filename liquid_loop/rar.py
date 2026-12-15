@@ -18,6 +18,7 @@ import math
 import os
 import re
 import time
+from functools import lru_cache
 from datetime import datetime
 
 # ── token / entity extraction ──────────────────────────────
@@ -194,7 +195,14 @@ _SLOT_STRONG = re.compile(r"[A-Za-z][A-Za-z0-9_.\-]{3,}")
 _SLOT_CLAUSE = re.compile(r"[，。；：,.;:！？!?]")
 
 
+@lru_cache(maxsize=8192)
 def _slot_strip(text: str) -> str:
+    """纯函数：去功能词/否定词/空白后的小写串。
+
+    2026-12-15：加 lru_cache。回填后 2642 条证据使 suppression_map 的配对比较
+    升到 O(N²)，同一文本被 _slot_strip 重复调用上万次（实测 29135 次调用 → 227 万次
+    字符级 genexpr），召回耗时 913ms 里 650ms 耗在此处。缓存后语义不变、只去掉重复计算。
+    """
     return "".join(c for c in (text or "").lower()
                    if c not in _SLOT_FUNC and c not in _NEG_CHARS and not c.isspace())
 
@@ -324,6 +332,13 @@ def slot_same_rule(new: str, old: str) -> bool:
     if 0 < len(da) <= 6 and 0 < len(db) <= 6 and _slot_contain(da, db) < 0.3:
         if not (_slot_is_value(da) and _slot_is_value(db)):
             return False
+    # 2026-12-15：差异段「长且互不共享」→ 约束的是不同内容对象，不是同一规则的两个版本。
+    # 与上面那条短差异段判据对称：短差异=同一句的取值不同（挡掉），长差异=不同主题（也该挡掉）。
+    # 触发场景：回填 2582 条存档后实测 2146 条（83%）被压，主体是共享模板前缀
+    # （"[蒸馏" "[妙手上行]" "[doubao_distill" "[标签·"）而正文完全不同的条目——
+    # 公共前缀对齐后差异段各自都长，此前无常量判据，于是被判成「同规则多版本」只留最新一条。
+    if len(da) >= 12 and len(db) >= 12 and _slot_contain(da, db) < 0.3:
+        return False
     return True
 
 def suppress_superseded(items: list, thresh: float | None = None) -> set:

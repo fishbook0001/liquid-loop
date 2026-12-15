@@ -92,10 +92,29 @@ def _archive_id_set(workspace_root: Path) -> set:
     return _ARCHIVE_IDS
 
 
+class WorkspaceStateMissingError(Exception):
+    """工作区已有历史资产(archive/audit/undo)但 state.json 缺失或不可达。
+
+    2026-12-15 事故根治：外挂盘未就绪时 state.json 不可见，
+    旧实现直接返回空 WorkspaceState()，与真·空库无法区分，
+    重启后首次写入即把空态固化覆盖全量。
+    """
+
+
+_HISTORY_MARKERS = (ARCHIVE_FILE, AUDIT_FILE, UNDO_DIR)
+
+
 def load(workspace_root: Path) -> WorkspaceState:
     """纯读取，无锁。并发安全由上层 locked_state 上下文保证。"""
-    path = _ensure_dir(workspace_root) / STATE_FILE
+    root = Path(workspace_root)
+    d = root if root.name == LIQUID_DIR else root / LIQUID_DIR
+    path = d / STATE_FILE
     if not path.exists():
+        # 有历史资产却缺 state.json → 盘未就绪/文件丢失，绝不当空库放行
+        if any((d / m).exists() for m in _HISTORY_MARKERS):
+            raise WorkspaceStateMissingError(
+                f"state.json missing at {path} while workspace history exists "
+                f"(archive/audit/undo present): volume not ready or file lost")
         return WorkspaceState()
     # 编码容错：state.json 可能因异常写入产生非 UTF-8 字节，
     # 首次严格解码失败时退回 replace 模式并记录审计，避免整文件不可读。
@@ -151,8 +170,20 @@ def _guard_regression(state, workspace_root):
     任一判据触发即拦截。仅在磁盘全量 >= GUARD_MIN 时启用。"""
     try:
         disk = load(workspace_root)
-    except Exception:
-        return  # 读不到磁盘(如首次写) → 不拦
+    except WorkspaceStateMissingError as _e:
+        with suppress(Exception):
+            get_audit_chain(workspace_root).append(
+                "state_save_guard_BLOCKED", f"workspace_state_missing: {_e}")
+        raise StateRegressionGuardError(
+            f"refuse save on missing workspace state: {_e}")
+    except Exception as _e:
+        # 读不到磁盘 ≠ 空库：读失败必须拒绝写，否则部分态覆盖全量
+        with suppress(Exception):
+            get_audit_chain(workspace_root).append(
+                "state_save_guard_BLOCKED",
+                f"load_failed_{type(_e).__name__}: {_e}")
+        raise StateRegressionGuardError(
+            f"cannot read disk state ({type(_e).__name__}: {_e}): refuse to overwrite")
     disk_total = _state_total(disk)
     if disk_total == 0:
         # 全新空工作区（首次写/冷启动）：无可覆盖全量，放行但留痕，

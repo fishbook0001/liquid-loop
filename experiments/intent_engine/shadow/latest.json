@@ -1,5 +1,5 @@
 {
- "ts": "2026-12-14T04:00:05",
+ "ts": "2026-12-15T04:00:05",
  "regression": {
   "total": 18,
   "analyze": {
@@ -37,20 +37,20 @@
   }
  },
  "library": {
-  "evidences": 53,
-  "alive": 53,
+  "evidences": 56,
+  "alive": 56,
   "memories": 6,
   "superseded": 0,
   "ruleish": 12,
   "hollow": 0,
   "hollow_ratio": 0.0,
-  "updated_at": "2026-12-13T19:56:18.124859+00:00"
+  "updated_at": "2026-12-14T19:59:53.579571+00:00"
  },
  "live": {
-  "rules": 50,
-  "pairs": 1225,
+  "rules": 53,
+  "pairs": 1378,
   "hits": 0,
-  "cross_blocked": 659,
+  "cross_blocked": 713,
   "rate_pct": 0.0
  }
 }
