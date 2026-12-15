@@ -1,56 +1,89 @@
 {
- "ts": "2026-12-15T04:00:05",
+ "ts": "2026-12-15T16:34:17",
+ "engine": "LlmMatcher",
  "regression": {
   "total": 18,
+  "engine": "LlmMatcher",
   "analyze": {
-   "pass": 17,
-   "fails": [
-    {
-     "id": "C7",
-     "act": "write",
-     "score": 0.609
-    }
-   ]
-  },
-  "gate": {
    "pass": 15,
    "fails": [
     {
-     "id": "C6",
+     "id": "C2",
+     "act": "ignore",
+     "score": 0.1,
+     "root_cause": "embedding_gap"
+    },
+    {
+     "id": "C3",
+     "act": "write",
+     "score": 0.1,
+     "root_cause": "embedding_gap"
+    },
+    {
+     "id": "C7",
+     "act": "write",
+     "score": 0.1,
+     "root_cause": "embedding_gap"
+    }
+   ],
+   "by_cause": {
+    "embedding_gap": 3
+   }
+  },
+  "gate": {
+   "pass": 14,
+   "fails": [
+    {
+     "id": "C2",
      "decision": "disjoint",
-     "score": 0.796,
-     "soft": false
+     "score": 0.1,
+     "soft": false,
+     "root_cause": "embedding_gap"
+    },
+    {
+     "id": "C3",
+     "decision": "disjoint",
+     "score": 0.1,
+     "soft": false,
+     "root_cause": "embedding_gap"
     },
     {
      "id": "C7",
      "decision": "disjoint",
-     "score": 0.609,
-     "soft": false
+     "score": 0.1,
+     "soft": false,
+     "root_cause": "embedding_gap"
     },
     {
      "id": "C17",
-     "decision": "disjoint",
-     "score": 0.828,
-     "soft": false
+     "decision": "duplicate",
+     "score": 0.95,
+     "soft": false,
+     "root_cause": "policy"
     }
-   ]
+   ],
+   "by_cause": {
+    "embedding_gap": 3,
+    "policy": 1
+   }
   }
  },
  "library": {
-  "evidences": 56,
-  "alive": 56,
+  "evidences": 2638,
+  "alive": 2638,
   "memories": 6,
   "superseded": 0,
-  "ruleish": 12,
-  "hollow": 0,
-  "hollow_ratio": 0.0,
-  "updated_at": "2026-12-14T19:59:53.579571+00:00"
+  "ruleish": 47,
+  "hollow": 12,
+  "hollow_ratio": 0.005,
+  "updated_at": "2026-12-15T08:33:29.160355+00:00"
  },
  "live": {
-  "rules": 53,
-  "pairs": 1378,
+  "rules": 2613,
+  "pairs": 3412578,
   "hits": 0,
-  "cross_blocked": 713,
-  "rate_pct": 0.0
+  "cross_blocked": 0,
+  "rate_pct": null,
+  "skipped": "llm_matcher_too_slow"
  }
 }
