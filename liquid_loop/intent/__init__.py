@@ -24,8 +24,10 @@ llm_matcher 一并删除。
   → SIM_FLOOR 0.60 判「同一件事」，SOFT_CEIL 0.66 以上才算证据充分
   → 结构位变化另走 structural_diff 精确判定，判不准一律返回 None 交上游
 
-实测 18 case：gate 14/18、analyze 14/18。漏判项 C2/C6/C7/C16 记在
-tests/test_intent_gate.py 的 KNOWN_MISS，属字面判据的固有边界，有意保留未隐藏——
+实测 18 case：gate 14/18、analyze 15/18。gate 层漏判 C2/C6/C7/C16 记在
+tests/test_intent_gate.py 的 KNOWN_MISS；analyze 层只剩 C6/C7/C16——C2 在
+STRONG 与 SIM_FLOOR 对齐后已修复（原 0.88 属余弦尺度遗留，在新尺度下几乎恒真，
+等于让增量词无条件否决覆写）。剩余漏判属字面判据的固有边界，有意保留未隐藏——
 方向安全：漏判只多留一条旧记忆，不覆盖。
 
 样本量提醒：从液环 4317 篇文档里挖「语义近、措辞远」的配对得 62 对，清洗后只剩

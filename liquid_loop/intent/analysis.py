@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from .cognition import bind, margin
+from .gate import SIM_FLOOR
 from .perception import Signals, perceive
 from .semantic import DEC_INSUFFICIENT, DEC_SUPERSEDE
 
@@ -24,10 +25,19 @@ from .semantic import DEC_INSUFFICIENT, DEC_SUPERSEDE
 BIND_MIN = 0.45
 # 第一与第二候选分差小于此值视为有歧义，不做覆写
 MARGIN_MIN = 0.08
-# 语义分高于此值视为强证据，不再让增量词表一票否决。
+# 强证据门槛：分数高于此值即视为「同一件事已被充分确认」，不再让增量词表一票否决。
 # 词表只能看到「同时 / 另外」这类表面标记，像「同时返回证据和结晶」里的「同时」
-# 是并列而非追加规则，光靠词表会把它误判成 append（C2 就是这么错的）。
-STRONG = 0.88
+# 是并列而非追加，光靠词表会把它误判成 append（C2 就是这么错的）。
+#
+# 2026-12-15：判据从 bge 余弦换成骨架 Dice 后，0.88 这个值失去坐标系了。
+# 新尺度里「判为同一件事」的门槛就是 SIM_FLOOR(0.60)，不存在更高的第二档；
+# 保留 0.88 会让本条件几乎恒真（实测同锚对里只有 0.411% 能越过 0.88），
+# 等于让增量词无条件否决覆写——C2 因此一直被判成 append。
+# 与 SIM_FLOOR 对齐后的含义：凡判定为同一件事，增量词只写进 reason 供影子观察，
+# 不再单独否决覆写。依据是 A/B：STRONG ∈ {0.60, 0.62} 时 analyze 15/18，
+# {0.65, 0.70, 0.75, 0.80, 0.88} 全部 14/18，临界点在 C2 的 0.647——
+# 中间没有「合理值」，只有「保留否决权 / 取消否决权」两种设计，此处选后者。
+STRONG = SIM_FLOOR
 
 _MATCHER = None
 
