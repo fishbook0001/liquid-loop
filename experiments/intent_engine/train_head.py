@@ -1,9 +1,23 @@
 """训练意图线性头并评估，权重落到 live/head.npz。
 
+【2026-12-15 冻结 · 当前不可运行，勿直接执行】
+
+特征源已随语义判据下线而消失，本脚本有两个硬断点：
+
+1. 第 41 行 `X = np.stack([m.embed(r["text"]).numpy() ...])`。
+   `embed()` 属于已删除的 bge-small 判据；现行 `matcher.StructuralMatcher` 是字面骨架
+   Dice，刻意不提供 `embed()`——向量是这套设计的对立面，所以这里必抛 AttributeError。
+2. `live/head.npz`（42KB，2026-12-12）是在 bge 的 512 维句向量上训出来的。
+   特征源消失后，这份权重没有可接的输入，不能当作「现有资产」直接复用。
+
+要重启这条线，前提是先定义一种零依赖、确定性的定长特征（例如骨架 bigram 的哈希桶计数），
+再用它重训，并且必须重跑留出集评估——旧口径的 72.0% 与 2.34 平均集合大小属于
+废特征空间，不能拿来当新数字。
+
 只做三件事：5 折评估、全量训练、存盘。评估口径与 conformal_check.py 一致，
 两者可以互相校验。
 
-用法：
+用法（恢复特征源之后）：
   PYTHONPATH=. python3 experiments/intent_engine/train_head.py
 """
 
