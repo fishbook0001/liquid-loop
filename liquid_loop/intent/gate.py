@@ -106,7 +106,15 @@ _ENUM: dict[str, str] = {
 
 def _enum_values(text: str) -> frozenset:
     low = text.lower()
-    return frozenset(canon for word, canon in _ENUM.items() if word in low)
+    out = set()
+    for word, canon in _ENUM.items():
+        # 英文词加词边界：information / informed 不该命中 info。中文无词边界问题。
+        if word.isascii():
+            if re.search(rf"(?<![a-z]){word}(?![a-z])", low):
+                out.add(canon)
+        elif word in low:
+            out.add(canon)
+    return frozenset(out)
 
 
 def _masked(text: str) -> str:
@@ -126,10 +134,26 @@ def structural_features(text: str) -> tuple[frozenset, frozenset, frozenset, fro
 
 
 def structural_diff(old: str, new: str) -> dict[str, bool]:
-    """返回哪几类结构位发生了变化。全 False 表示字面取值层面没动。"""
+    """返回哪几类结构位发生了「取值替换」。全 False 表示没有可认定的取值变更。
+
+    2026-12-15 修正语义：此前是「集合不相等即为变化」，于是「一侧为空、另一侧有新值」
+    也被算作变更——那是**新增内容**，不是**替换取值**。
+
+    真实库对撞里这类误判成片出现：清理日志类记录后仍有 393 对被判覆写，抽查 5 对
+    全是误判，例如「[交叉候选] 记忆成核」对「[交叉候选] 稳态铁律」（旧侧无数字、
+    新侧有 40/c≥1）、Marvis 协作边界_R20 对跨模态对齐_R26（旧侧无枚举、新侧有「启用」）。
+    它们彼此不是版本关系，只是恰好共用模板。
+
+    现在的口径：只有两侧**都出现**某一类结构位、且取值不同，才认定是取值替换。
+    一侧为空一律不认——方向安全：漏判只多留一条旧规则，误判会静默覆盖一条不同的规则。
+    """
     a, b = structural_features(old), structural_features(new)
-    return {"num": a[0] != b[0], "modal": a[1] != b[1],
-            "scope": a[2] != b[2], "enum": a[3] != b[3]}
+    out = {}
+    for name, x, y in (("num", a[0], b[0]), ("modal", a[1], b[1]),
+                       ("scope", a[2], b[2]), ("enum", a[3], b[3])):
+        # 两侧都有且不同 → 取值被替换；任一侧为空 → 新增/缺失，不算替换
+        out[name] = bool(x) and bool(y) and x != y
+    return out
 
 
 def is_append(old: str, new: str) -> bool:

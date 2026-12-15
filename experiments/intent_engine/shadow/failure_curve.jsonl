@@ -10,3 +10,7 @@
 {"date": "2026-12-15", "detail": {"analyze": {"embedding_gap": 4}, "gate": {"embedding_gap": 3}}}
 {"date": "2026-12-15", "detail": {"analyze": {"literal_gap": 4}, "gate": {"literal_gap": 3}}}
 {"date": "2026-12-15", "detail": {"analyze": {"policy": 1, "literal_gap": 3}, "gate": {"literal_gap": 3}}}
+{"date": "2026-12-15", "detail": {"analyze": {"policy": 1, "literal_gap": 3}, "gate": {"literal_gap": 3}}}
+{"date": "2026-12-15", "detail": {"analyze": {"policy": 1, "literal_gap": 3}, "gate": {"policy": 9, "literal_gap": 3}}}
+{"date": "2026-12-15", "detail": {"analyze": {"policy": 1, "literal_gap": 3}, "gate": {"policy": 1, "literal_gap": 3}}}
+{"date": "2026-12-15", "detail": {"analyze": {"policy": 1, "literal_gap": 3}, "gate": {"policy": 1, "literal_gap": 3}}}

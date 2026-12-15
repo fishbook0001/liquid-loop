@@ -1,5 +1,5 @@
 {
- "ts": "2026-12-15T17:16:38",
+ "ts": "2026-12-15T17:22:45",
  "engine": "StructuralMatcher",
  "regression": {
   "total": 18,
@@ -38,8 +38,15 @@
    }
   },
   "gate": {
-   "pass": 15,
+   "pass": 14,
    "fails": [
+    {
+     "id": "C2",
+     "decision": "duplicate",
+     "score": 0.647,
+     "soft": true,
+     "root_cause": "policy"
+    },
     {
      "id": "C6",
      "decision": "disjoint",
@@ -63,25 +70,26 @@
     }
    ],
    "by_cause": {
+    "policy": 1,
     "literal_gap": 3
    }
   }
  },
  "library": {
   "evidences": 2638,
-  "alive": 2638,
+  "alive": 1395,
   "memories": 6,
   "superseded": 0,
   "ruleish": 47,
   "hollow": 12,
-  "hollow_ratio": 0.005,
-  "updated_at": "2026-12-15T09:13:44.982104+00:00"
+  "hollow_ratio": 0.009,
+  "updated_at": "2026-12-15T09:18:38.215005+00:00"
  },
  "live": {
-  "rules": 2613,
-  "pairs": 3412578,
-  "hits": 4465,
-  "cross_blocked": 3347177,
-  "rate_pct": 0.13
+  "rules": 1373,
+  "pairs": 941878,
+  "hits": 272,
+  "cross_blocked": 912517,
+  "rate_pct": 0.03
  }
 }
