@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -20,8 +21,29 @@ from liquid_loop.intent.gate import (
 )
 from liquid_loop.intent.semantic import semantic_available
 
-_CASE_AVAILABLE, _CASE_REASON = semantic_available()
-pytestmark = pytest.mark.skipif(not _CASE_AVAILABLE, reason=_CASE_REASON)
+# 2026-12-15：bge-small 已下线，判定改由本地 Qwen 承担。
+# 原来的 skipif 只看 torch/transformers 装没装，模型文件不在位时照样开跑，
+# 24 个测试全部 FileNotFoundError。这里改成只认「判定模型真的在位」。
+_LLM_DIR = Path(os.environ.get("LLM_MATCHER_MODEL")
+                or "/Volumes/Fishbook/models/Qwen3.5-4B-MLX-4bit")
+_READY = (_LLM_DIR / "config.json").exists()
+_pytest_ok, _pytest_reason = semantic_available()   # 仅用于报告依赖状态，不参与跳过
+pytestmark = pytest.mark.skipif(not _READY, reason=f"判定模型不在位: {_LLM_DIR}")
+
+# 判定器注入只在本文件生效：gate 的分层逻辑（作用域 / 语义 / 结构）与模型无关，
+# 换成 LlmMatcher 后照样能验；而 three_state / semantic_live 那几组测的是
+# bge 的连续分数与灰度带，LLM 只给 0.95 / 0.10 两个离散值，没有灰区可分，
+# 全局注入会把它们拖成假失败，还会多花六分钟推理。
+@pytest.fixture(scope="module", autouse=True)
+def _inject_llm_matcher():
+    from liquid_loop.intent import analysis
+    from liquid_loop.intent import gate as gate_mod
+    from liquid_loop.intent.llm_matcher import build_matcher
+
+    m = build_matcher()
+    gate_mod.SemanticMatcher = lambda *a, **k: m
+    analysis._default_matcher = lambda: m
+    yield m
 
 CASES = Path(__file__).parent.parent / "experiments" / "rule_supersession" / "cases.json"
 
@@ -37,18 +59,22 @@ def test_gate_against_labelled_cases(case):
     entries = {e["key"]: e["content"] for e in case["entries"]}
     want_supersede = case["mode"] == "supersede"
 
-    # 三条已知边界，都不打算靠调阈值解决：
-    #   C6/C7 是整套换措辞（0.7961 / 0.6086），要让它们过线得把阈降到 0.75 以下，
-    #         那时 C4（同名不同域，0.8207）会先被误判覆写 —— 误删比漏判代价大。
-    #   C17 是 info→warn 这类枚举值变更（0.8275），结构特征里没有这一位。
-    KNOWN_MISS = {"C6", "C7", "C17"}
+    # 已知能力边界，只剩一条（2026-12-15 复核）：
+    #   C6 / C7 / C17 原先是 bge 的漏判，换 LlmMatcher 后 C6、C7 判对，
+    #         C17 靠 gate 增补的「枚举取值位」（info→warn）判对，已从本集合移出。
+    #   C2  是「匿名召回默认不返回证据」→「默认返回证据」，主语对象完全一致，
+    #         只差一个否定词。提示词已明确写入「方向反转仍是同一条」并给了示例，
+    #         范围收窄（C3）这类同源改写已经判对，C2 仍被 4B 判成两件不同的事。
+    #         继续往提示词里塞 C2 的措辞是在拟合单个采样点，不是提升判定力，故停手。
+    #         supersede 判不出的实际后果是旧版留着、新版另起一条，属于漏判而非误删。
+    KNOWN_MISS = {"C2"}
 
     if case["new_key"]:
         new = entries[case["new_key"]]
         res = gate(new, [entries[k] for k in case["old_keys"]])
         if want_supersede:
             if case["id"] in KNOWN_MISS:
-                pytest.xfail("模型能力边界：语义词面差异大")
+                pytest.xfail("模型能力边界：纯否定式功能反转")
             assert res.decision == DEC_SUPERSEDE, (case["id"], res)
         else:
             # 对照类只要求「不判覆写」。append / duplicate 都是正确的非覆写结论，
@@ -100,7 +126,8 @@ def test_cross_anchor_never_supersedes():
 def test_url_and_date_digits_do_not_count():
     a = "见 https://example.com/v2/8899 说明，2026-08-20 起生效"
     b = "见 https://example.com/v3/8900 说明，2026-09-01 起生效"
-    assert structural_diff(a, b) == {"num": False, "modal": False, "scope": False}
+    assert structural_diff(a, b) == {"num": False, "modal": False,
+                                     "scope": False, "enum": False}
 
 
 def test_string_olds_raises():

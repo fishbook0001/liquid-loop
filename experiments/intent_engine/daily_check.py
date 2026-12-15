@@ -199,10 +199,15 @@ def main():
     matcher = build_matcher()
 
     reg = case_regression(matcher)
+    # 判定结果落盘：case 文本不变时，次日整轮 0 次推理，模型都不用加载
+    if hasattr(matcher, "save_cache"):
+        matcher.save_cache()
     lib = library_health()
     live = live_collision(matcher)
     report = {"ts": now.isoformat(timespec="seconds"), "engine": reg.get("engine"),
               "regression": reg, "library": lib, "live": live}
+    if hasattr(matcher, "cache_stats"):
+        report["matcher_cache"] = matcher.cache_stats()
 
     (OUTDIR / f"daily_{now:%Y%m%d}.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")

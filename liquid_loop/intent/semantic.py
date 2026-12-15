@@ -110,16 +110,23 @@ def strip_boilerplate(text: str) -> str:
 
 
 def semantic_available() -> tuple[bool, str]:
-    """探测可选依赖 torch / transformers 是否可导入。
+    """探测 bge 判定能力是否真的可用：依赖装好 **且** 权重在位。
 
-    返回 ``(可用, 原因)``；模型权重目录是否在位由调用方另查。核心运行时不构造
-    ``SemanticMatcher``，依赖缺失时只让测试跳过，不影响原型分类与规划路径。
+    2026-12-15 修正：原来只查 torch / transformers，不查权重目录。
+    bge-small 下线后依赖还在，函数照样返回 True，调用方（含 5 个测试文件）
+    于是继续构造 ``SemanticMatcher`` 然后 FileNotFoundError——表现为大面积
+    失败，而不是本该出现的 skip。判据必须是「能不能真的判」，不是「包有没有装」。
+
+    返回 ``(可用, 原因)``。不可用时 reason 直接给人看，要能一眼分清是缺包还是缺权重。
     """
     try:
         import torch  # noqa: F401
         import transformers  # noqa: F401
     except (ModuleNotFoundError, ImportError) as e:
         return False, f"语义匹配器可选依赖缺失: {getattr(e, 'name', str(e))}"
+    if not Path(DEFAULT_MODEL).exists():
+        return False, (f"bge 权重不在位: {DEFAULT_MODEL}（已按用户要求下线，"
+                       f"覆写判定改由 LLM_MATCHER_MODEL 承担）")
     return True, ""
 
 

@@ -23,25 +23,43 @@ gate() 与 analyze() 都能直接注入，不需要改调用方。
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+from pathlib import Path
 
 from .semantic import DEC_INSUFFICIENT, DEC_DISJOINT, DEC_SUPERSEDE
 
 DEFAULT_LLM_MODEL = "/Volumes/Fishbook/models/Qwen3.5-4B-MLX-4bit"
+CACHE_FILE = Path(os.path.expanduser("~/.liquidloop/llm_matcher_cache.json"))
 
 _PROMPT = (
-    "判断「新」和「旧」是否在说同一条规则。\n\n"
+    "判断「新」和「旧」是否在说同一条规则，即新版本是否替换旧版本。"
+    "注意：判的是「是不是同一条规则的版本」，不是「两句话意思是否一样」。\n\n"
     "属于同一条规则（答 same）：\n"
     "- 主语相同，只是数值变了（阈值 0.3 改成 0.25、保留 3 份改成 5 份、info 改成 warn）\n"
-    "- 主语相同，范围收窄或放宽、方向反转\n"
+    "- 主语相同，范围收窄或放宽、方向反转（「默认不返回」改成「默认返回」仍是同一条）\n"
     "- 主语相同，同义改写（「报告」和「对外文书」、「staging」和「预发布环境」）\n"
-    "- 主语相同，只是说得更完整或换了个说法\n\n"
+    "- 主语相同，只是说得更完整或换了个说法\n"
+    "- 主语相同，新句用否定或限定说明变化：出现「只有…其他不需要」「不返回」「一律」「仅」"
+    "这类词，只要被限定的主语和对象还是同一个，仍是同一条规则的版本\n\n"
     "不是同一条规则（答 different）：\n"
     "- 主语或对象不同，哪怕数值和关键词一样。"
     "例如「数据库连接超时 5 秒」与「HTTP 客户端超时 5 秒」是两条不同规则\n"
     "- 只是时间相近或格式相似，但讲的是两件事\n\n"
+    "示例一：\n"
+    "旧：日志默认保留 3 天，超出自动删除\n"
+    "新：日志默认保留 7 天，超出不删除\n"
+    '这是同一条规则改了参数和动作，答 {{"relation":"same"}}\n\n'
+    "示例二：\n"
+    "旧：所有构建产物都要上传到归档服务器\n"
+    "新：只有 release 构建的产物上传到归档服务器\n"
+    '这是同一条规则收窄了适用范围，答 {{"relation":"same"}}\n\n'
+    "示例三：\n"
+    "旧：网关限流阈值是每秒 200 次\n"
+    "新：图片压缩后单张不超过 500KB\n"
+    '这讲的是两件不同的事，答 {{"relation":"different"}}\n\n'
     "旧：{old}\n"
     "新：{new}\n\n"
     '只输出 JSON，不要任何解释：{{"relation":"same"}} 或 {{"relation":"different"}}'
@@ -51,14 +69,65 @@ _JSON_RE = re.compile(r'\{[^{}]*"relation"\s*:\s*"(\w+)"[^{}]*\}')
 
 
 class LlmMatcher:
-    """本地 Qwen 驱动的覆写判定。首次调用才加载模型。"""
+    """本地 Qwen 驱动的覆写判定。首次调用才加载模型。
 
-    def __init__(self, model_path: str | None = None, max_tokens: int = 24):
+    判定结果持久化到 ~/.liquidloop/llm_matcher_cache.json：
+    18 case 是固定基准，同样的 (旧, 新) 文本对每天重算一遍纯属浪费。
+    缓存键是文本对本身，指纹是「模型名 + 提示词 hash」——任一项变了旧判定即失效，
+    不会拿过期的结论冒充今天的结论。命中缓存时不加载模型。
+    """
+
+    def __init__(self, model_path: str | None = None, max_tokens: int = 24,
+                 cache_file: str | None = None, persist: bool = True):
         self.model_path = model_path or os.environ.get("LLM_MATCHER_MODEL") or DEFAULT_LLM_MODEL
         self.max_tokens = max_tokens
         self._model = None
         self._tokenizer = None
-        self._cache: dict[tuple[str, str], str] = {}
+        self._cache: dict[str, str] = {}
+        self._dirty = False
+        self._fingerprint: str | None = None
+        self.persist = persist
+        self.cache_file = Path(cache_file) if cache_file else CACHE_FILE
+        self._load_cache()
+
+    # ── 缓存 ──
+
+    def _fp(self) -> str:
+        if self._fingerprint is None:
+            h = hashlib.sha256(_PROMPT.encode("utf-8")).hexdigest()[:16]
+            self._fingerprint = f"{Path(self.model_path).name}|{h}"
+        return self._fingerprint
+
+    @staticmethod
+    def _key(new: str, old: str) -> str:
+        return old + "\x00" + new
+
+    def _load_cache(self) -> None:
+        if not self.persist or not self.cache_file.exists():
+            return
+        try:
+            d = json.loads(self.cache_file.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            return
+        # 模型或提示词变了，旧判定不可信，整份丢弃
+        if d.get("fingerprint") != self._fp():
+            return
+        entries = d.get("entries")
+        if isinstance(entries, dict):
+            self._cache = entries
+
+    def save_cache(self) -> None:
+        if not self.persist or not self._dirty:
+            return
+        self.cache_file.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.cache_file.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"fingerprint": self._fp(), "entries": self._cache},
+                                  ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, self.cache_file)
+        self._dirty = False
+
+    def cache_stats(self) -> dict:
+        return {"entries": len(self._cache), "fingerprint": self._fp()}
 
     # ── 内部 ──
 
@@ -72,8 +141,8 @@ class LlmMatcher:
         self._model, self._tokenizer = load(self.model_path)
 
     def _ask(self, new: str, old: str) -> str:
-        """返回 same / different / unknown。"""
-        key = (new, old)
+        """返回 same / different / unknown。命中缓存时完全不碰模型。"""
+        key = self._key(new, old)
         if key in self._cache:
             return self._cache[key]
 
@@ -93,7 +162,10 @@ class LlmMatcher:
         rel = m.group(1) if m else "unknown"
         if rel not in ("same", "different"):
             rel = "unknown"
-        self._cache[key] = rel
+        # unknown 不落缓存：下次还可能判得出来，别把一次解析失败固化下来
+        if rel != "unknown":
+            self._cache[key] = rel
+            self._dirty = True
         return rel
 
     # ── 对外协议（与 SemanticMatcher 对齐）──

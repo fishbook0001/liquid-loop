@@ -16,12 +16,21 @@
 3. **结构**：语义再像，取值/条件/范围没变就是重复写入，不是新版本。
    反过来，旧内容每个子句都原样保留、只是往后追加，那是增量，也不该覆写。
 
-已知边界
+已知边界（2026-12-15 随判定器切换重测）
 --------
-bge-small 判不出「语义等价但字面差异大到相似度跌破 0.75」的情况：C7（0.6086）是
-同一件事换了整套措辞，本模块会判成 disjoint。这是模型能力问题，不是阈值能修的——
-C7 要过线，阈值得降到 0.60 以下，那时 C4（0.633）这类不同域的规则会先被错判成覆写。
-18 个 case 里 17 个判对，唯一漏判就是 C7。
+bge-small 已按用户要求下线，判定改由 LlmMatcher（本地 Qwen3.5-4B）承担，
+离散判定：同一条给 0.95、不是给 0.10，不再有 0.75–0.85 的灰区。
+18 个 case 上 analyze 17/18、gate 17/18，唯一漏判是 C2——
+「默认不返回证据」→「默认返回证据」，主语对象完全一致、只差一个否定词，
+4B 仍判成两件不同的事。提示词已显式写入「方向反转仍是同一条」并给了示例，
+同源的范围收窄（C3）已判对；再往提示词里塞 C2 措辞就是拟合单个采样点，停手。
+
+C17（info→warn）原先是 structural_features 缺「枚举取值位」导致的 duplicate 误判，
+已由 _ENUM 补上；C6 / C7 整套换措辞的问题随判定器切换一并解决。
+
+漏判的实际后果是旧版留着、新版另起一条，属于多一条冗余，不是静默覆盖。
+真正危险的方向是反过来的：把不同规则判成同一条会静默删掉记忆，
+CLI 侧的对撞检查专门盯这个方向。
 """
 
 from __future__ import annotations
@@ -69,26 +78,52 @@ _MODAL = ("禁止", "不得", "不允许", "严禁", "不可", "不能", "避免
 _SCOPE = ("所有", "全部", "仅", "只", "每个", "任何", "部分", "某些")
 _CLAUSE = re.compile(r"[，。；、,;\n]")
 
+# 枚举取值位（2026-12-15 增补）。
+#
+# 起因：C17「默认日志级别是 info」→「改为 warn 及以上」，判定器正确认出是同一条规则，
+# 但 structural_features 只抽数值/情态/范围，info 与 warn 一个都抓不到，diff 全 False，
+# 于是落到 duplicate——「同一条规则同取值、无需写入」。真覆盖时把旧版当重复静默丢掉，
+# 是新值丢了而不是旧值丢了，但同样是一次无声的数据损失。
+#
+# 只收「确定性高、归一无歧义」的离散取值。warning 归到 warn、fatal 归到 error，
+# 避免同义写法被当成变化；开关类中英文一起收。不扩到自由文本形容词，
+# 那会把「说得更完整」误判成取值变化，反而制造误覆写。
+_ENUM: dict[str, str] = {
+    "debug": "debug", "trace": "debug",
+    "info": "info",
+    "warn": "warn", "warning": "warn",
+    "error": "error", "fatal": "error",
+    "开启": "on", "打开": "on", "启用": "on",
+    "关闭": "off", "禁用": "off",
+}
+
+
+def _enum_values(text: str) -> frozenset:
+    low = text.lower()
+    return frozenset(canon for word, canon in _ENUM.items() if word in low)
+
 
 def _masked(text: str) -> str:
     """抹掉 URL 与日期：它们的数字不代表规则取值。"""
     return _DATE.sub(" ", _URL.sub(" ", text))
 
 
-def structural_features(text: str) -> tuple[frozenset, frozenset, frozenset]:
-    """抽取三类会变的结构位：数值、情态词、范围词。"""
+def structural_features(text: str) -> tuple[frozenset, frozenset, frozenset, frozenset]:
+    """抽取四类会变的结构位：数值、情态词、范围词、枚举取值。"""
     body = _masked(text)
     return (
         frozenset(_NUM.findall(body)),
         frozenset(w for w in _MODAL if w in body),
         frozenset(s for s in _SCOPE if s in body),
+        _enum_values(body),
     )
 
 
 def structural_diff(old: str, new: str) -> dict[str, bool]:
     """返回哪几类结构位发生了变化。全 False 表示字面取值层面没动。"""
     a, b = structural_features(old), structural_features(new)
-    return {"num": a[0] != b[0], "modal": a[1] != b[1], "scope": a[2] != b[2]}
+    return {"num": a[0] != b[0], "modal": a[1] != b[1],
+            "scope": a[2] != b[2], "enum": a[3] != b[3]}
 
 
 def is_append(old: str, new: str) -> bool:
