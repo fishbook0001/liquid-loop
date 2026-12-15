@@ -40,6 +40,7 @@ logs/
 benchmarks/data/
 
 # Local rollback backups (never committed)
+.backup_*/
 *.bak
 *.bak_*
 *.bak-*
