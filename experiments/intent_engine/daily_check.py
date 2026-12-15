@@ -124,7 +124,8 @@ def library_health() -> dict:
     d = json.loads(STATE.read_text(encoding="utf-8"))
     ev = d.get("evidences", [])
     mem = d.get("memories", [])
-    alive = [e for e in ev if not e.get("superseded_by") and not e.get("invalidated_at")]
+    alive = [e for e in ev if not e.get("superseded_by") and not e.get("invalidated_at")
+             and not e.get("archived")]
     hollow = [e for e in alive if HOLLOW in e.get("content", "")]
     rules = [e for e in alive if e.get("content", "").startswith("[MemEvo规则")]
     return {
@@ -162,6 +163,7 @@ def live_collision(matcher=None) -> dict:
     d = json.loads(STATE.read_text(encoding="utf-8"))
     alive = [e for e in d.get("evidences", [])
              if not e.get("superseded_by") and not e.get("invalidated_at")
+             and not e.get("archived")
              and len((e.get("content") or "").strip()) >= 40]
 
     pairs = len(alive) * (len(alive) - 1) // 2
