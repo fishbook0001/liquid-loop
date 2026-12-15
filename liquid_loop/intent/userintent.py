@@ -118,59 +118,41 @@ TEMP = 0.05
 
 
 def prototypes(matcher=None):
-    """每类 exemplar 的归一化均值向量。"""
-    if "v" in _PROTO:
-        return _PROTO["v"]
+    """已废弃：原型之一是向量均值，零向量铁律下不再存在。
 
-    if matcher is None:
-        from .context import _MATCHER_POOL
-
-        matcher = _MATCHER_POOL.get()
-
-    out = {}
-    for k, exs in EXEMPLARS.items():
-        acc = None
-        for e in exs:
-            v = matcher.embed(e)
-            acc = v if acc is None else acc + v
-        acc = acc / float(len(exs))
-        out[k.value] = acc / acc.norm()
-    _PROTO["v"] = out
-    return out
+    保留空实现只为不打断仍在 import 的旧代码；新代码请直接用 classify。
+    """
+    return {}
 
 
 def classify(text: str, matcher=None) -> dict:
-    """返回 {类别: 概率}，和为 1。原型分类，不训练。"""
+    """返回 {类别: 概率}，和为 1。
+
+    判据从「与类别均值向量的余弦」换成「与该类全部示例的最大字面相似度」。
+    语义等价：都在回答「这句话最像哪一类」。区别是后者可审计——能直接把
+    最像的那条示例打出来给用户看，前者只能给一个说不出原因的余弦值。
+
+    TEMP 沿用 0.05：余弦和字面相似度都在 0~1，缩放区间一致，
+    不重新猜一个温度。
+    """
     import math
 
-    if matcher is None:
-        from .context import _MATCHER_POOL
+    from .matcher import similarity
 
-        matcher = _MATCHER_POOL.get()
-
-    p = prototypes(matcher)
-    v = matcher.embed(text)
-
-    logits = {k: float(v @ pv) / TEMP for k, pv in p.items()}
-    mx = max(logits.values())
-    ex = {k: math.exp(s - mx) for k, s in logits.items()}
+    raw = {k: max((similarity(text, e) for e in exs), default=0.0)
+           for k, exs in EXEMPLARS.items()}
+    mx = max(raw.values())
+    ex = {k: math.exp((s - mx) / TEMP) for k, s in raw.items()}
     z = sum(ex.values())
     return {k: e / z for k, e in ex.items()}
 
 
 def prototype_similarity(text: str, matcher=None) -> dict[str, float]:
-    """语句与各原型的余弦相似度（softmax 之前的原始分数），供 OOD 判定使用。
+    """语句与各类的最大字面相似度（softmax 之前的原始分数），供 OOD 判定使用。"""
+    from .matcher import similarity
 
-    只返回相似度，不做温度缩放；排序与阈值裁定由调用方完成。
-    """
-    if matcher is None:
-        from .context import _MATCHER_POOL
-
-        matcher = _MATCHER_POOL.get()
-
-    p = prototypes(matcher)
-    v = matcher.embed(text)
-    return {k: float(v @ pv) for k, pv in p.items()}
+    return {k: max((similarity(text, e) for e in exs), default=0.0)
+            for k, exs in EXEMPLARS.items()}
 
 
 def label_of(text: str) -> str:

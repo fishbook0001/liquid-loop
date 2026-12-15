@@ -275,9 +275,9 @@ def _semantic_enabled() -> bool:
 def _sem():
     global _SEM
     if _SEM is None:
-        from .intent.semantic import SemanticMatcher   # 惰性：不开就不 import torch
+        from .intent.matcher import StructuralMatcher   # 零依赖，构造没有成本
 
-        _SEM = SemanticMatcher()
+        _SEM = StructuralMatcher()
     return _SEM
 
 

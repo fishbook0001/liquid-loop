@@ -43,17 +43,15 @@ def _load_cases() -> list[dict]:
 # 混成一个「覆盖不足」等于把三种病记成一种，曲线也就没有趋势可看。
 #
 # 分级依据全部来自代码里已有的常量，不另造阈值：
-#   gate.SIM_FLOOR = 0.85   覆写判定线（gate.py 注释里记了「宁可漏判不可误删」的取舍）
-#   0.75                     analyze 的门槛，代表「已有实质相似」
+#   gate.SIM_FLOOR   覆写判定线，当前 0.60（骨架 Dice 尺度，非余弦尺度）
 #
-#   policy        过了 gate 线却判错 → 选错条目，是排序/策略问题
-#   grey_zone     落在 0.75~0.85 → 阈值单侧取舍的必然代价。C4(0.8207) 与 C6(0.7961)
-#                 是同一根线的两侧伤，调阈值只能让失败换个 case 出现，不减少总数。
-#                 这一类增长不代表退化，动它之前必须先看另一侧。
-#   embedding_gap 低于 0.75 → 嵌入没抓住语义（C7「报告」对「对外文书」）。
-#                 这一类才是真缺陷，改判据或换嵌入才可能降下来。
-#   blocked       分数为 0 → 被空内容/过短/跨域等非分数条件拦下。
-GREY_FLOOR = 0.75
+#   blocked      分数为 0 → 被空内容/过短/跨域等非分数条件拦下。
+#   policy       过了 gate 线却判错 → 选错条目，是排序/策略问题。
+#   literal_gap  过了 blocked 但没过 gate 线 → 字面骨架不重合，判据本身无力。
+#
+# 2026-12-15：原 grey_zone 档随语义判据下线。它当时表示「落在 0.75~0.85 之间」，
+# 前提是连续余弦分数在阈值两侧有可切分的过渡带；字面骨架没有这条带，
+# 而且 0.75 会高于新阈值 0.60，使该档永远不可达、0.60~0.75 的失败被错归为 policy。
 
 
 def _root_cause(score: float, gate_floor: float | None = None) -> str:
@@ -61,9 +59,7 @@ def _root_cause(score: float, gate_floor: float | None = None) -> str:
         return "blocked"
     if gate_floor is not None and score >= gate_floor:
         return "policy"
-    if score >= GREY_FLOOR:
-        return "grey_zone"
-    return "embedding_gap"
+    return "literal_gap"
 
 
 def _tally(fails: list[dict]) -> dict:
@@ -88,9 +84,9 @@ def case_regression(matcher=None) -> dict:
     from liquid_loop.intent.analysis import Act, analyze
     from liquid_loop.intent.cognition import Candidate
     from liquid_loop.intent.gate import DEC_SUPERSEDE, SIM_FLOOR, gate
-    from liquid_loop.intent.llm_matcher import build_matcher
+    from liquid_loop.intent.matcher import build_matcher
 
-    # 2026-12-15：bge 嵌入模型按用户要求下线，判定改由本地 Qwen 驱动。
+    # 2026-12-15：零依赖字面判据（bge 与临时接入的 Qwen 均已下线）。
     # 两者都不可用时直接抛错，不在没有判定能力的情况下跑出好看的假数字。
     matcher = matcher or build_matcher()
     engine = type(matcher).__name__
@@ -105,7 +101,7 @@ def case_regression(matcher=None) -> dict:
         if (f.act is Act.SUPERSEDE) != truth:
             a_fail.append({"id": c["id"], "act": f.act.value,
                            "score": round(f.score, 3),
-                           "root_cause": _root_cause(f.score)})
+                           "root_cause": _root_cause(f.score, gate_floor=SIM_FLOOR)})
 
         g = gate(new, [v for _, v in cands], matcher=matcher)
         if (g.decision == DEC_SUPERSEDE) != truth:
@@ -155,9 +151,9 @@ def live_collision(matcher=None) -> dict:
     cross_blocked 记录「有多少对是被作用域拦下来的」——如果这个数突然变大，
     说明库里出现了本该同锚却挂错锚的条目。
 
-    2026-12-15：LLM matcher 下本项跳过。1378 对 × 0.7s ≈ 16 分钟，凌晨任务扛不住，
-    而这一项测的是「误覆写面」，需要全量对撞才有意义，抽样会失真。
-    跳过时显式写 skipped 字段，不让报告看起来像「0 判重 = 很干净」。
+    2026-12-15：判定换成零依赖的字面骨架 Dice 后，本项恢复全量。
+    模型时代 1378 对 × 0.7s ≈ 16 分钟，只能跳过；字面判据是微秒级，全量几秒跑完。
+    这一项本来就是「误覆写面」的唯一真实测量，能全量跑比抽样有价值得多。
     """
     import itertools
 
@@ -169,10 +165,6 @@ def live_collision(matcher=None) -> dict:
              and len((e.get("content") or "").strip()) >= 40]
 
     pairs = len(alive) * (len(alive) - 1) // 2
-
-    if matcher is not None and type(matcher).__name__ == "LlmMatcher":
-        return {"rules": len(alive), "pairs": pairs, "hits": 0, "cross_blocked": 0,
-                "rate_pct": None, "skipped": "llm_matcher_too_slow"}
 
     if len(alive) < 2:
         return {"rules": len(alive), "pairs": 0, "hits": 0, "cross_blocked": 0}
@@ -195,19 +187,14 @@ def main():
     LOGDIR.mkdir(parents=True, exist_ok=True)
     now = datetime.now()
 
-    from liquid_loop.intent.llm_matcher import build_matcher
+    from liquid_loop.intent.matcher import build_matcher
     matcher = build_matcher()
 
     reg = case_regression(matcher)
-    # 判定结果落盘：case 文本不变时，次日整轮 0 次推理，模型都不用加载
-    if hasattr(matcher, "save_cache"):
-        matcher.save_cache()
     lib = library_health()
     live = live_collision(matcher)
     report = {"ts": now.isoformat(timespec="seconds"), "engine": reg.get("engine"),
               "regression": reg, "library": lib, "live": live}
-    if hasattr(matcher, "cache_stats"):
-        report["matcher_cache"] = matcher.cache_stats()
 
     (OUTDIR / f"daily_{now:%Y%m%d}.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -1,30 +1,22 @@
-"""语义覆写判定：bge-small-zh-v1.5 + 阈值 + 保守默认。
+"""字面预处理与判定常量。本文件不再包含任何模型或向量。
 
-设计约束（来自实测）：
-  1. 24M 参数的 bge-small 是本机能承受的上限，4B 判别器的收益不抵开销。
-  2. mean pooling 必须按 attention_mask 加权——未屏蔽 padding 会让分数随 batch
-     组成漂移（实测同一句在两种 batch 下差 0.02，足以翻转判定）。
-  3. 阈值取 0.75 而非理论最优 0.634。0.634 只比最强负例（C4=0.6332）高 0.0008，
-     等于把判定钉在针尖上；0.75 牺牲两条极端改写（C7/C16），换来负例零误判。
-  4. 判不准一律 append。覆写会覆盖旧记忆且不可逆，漏判只是多留一条。
+2026-12-15：bge-small-zh-v1.5 按用户要求下线，随后一度换成本地 Qwen3.5-4B
+做 same/different 判定——两次都把判定力押在外部权重上，违背液环零 LLM、
+零向量依赖的铁律。现在判定由 liquid_loop/intent/matcher.py 的字面骨架 Dice
+承担，本文件只保留零依赖的部分：
 
-实测（18 case，干净口径）：阈值 0.75 → TPR 0.917 / TNR 1.000 / 平衡 0.958。
+    strip_evidence_header / strip_boilerplate / _prep —— 出处块与模板剥离
+    DEC_* 三态常量
+    semantic_available —— 恒为不可用，供残留调用方正确 skip 而不是崩
 
-关于真实语料样本量（重要，防止高估）：从液环 4317 篇文档里按「语义近、措辞远」
-挖出 62 对，但清洗掉表格行、JSON 字段、代码注释、加粗后只剩 8 对，人工复核约
-3 对才是真正的跨措辞改写——其余是同一句在不同容器里的副本。真实语料里这类样本
-极稀缺，这正是 18 case 一直是所有路线共同瓶颈的原因，不要拿 62 这个数字当证据。
+原来的 bge 实现连同阈值标定记录一并删除：留着等于留一条随时能被接回去的旁路，
+而这条旁路正是问题本身。历史结论见 docs/intent_orchestration_map.md 与 git 历史。
 """
-
 from __future__ import annotations
 
 import os
 import re
 from pathlib import Path
-
-DEFAULT_MODEL = "/Volumes/Fishbook/models/bge-small-zh-v1.5"
-DEFAULT_THRESHOLD = 0.75
-MAX_LEN = 96
 
 # 灰区下界。默认 **不启用**（None）：这不是保守，是实测结论。
 #
@@ -47,12 +39,6 @@ LOW_BAND: float | None = (
 DEC_SUPERSEDE = "supersede"
 DEC_DISJOINT = "disjoint"
 DEC_INSUFFICIENT = "insufficient"
-
-# judge3 的 low_band 缺省哨兵。
-# 不能用 None 当缺省：None 现在同时是「用全局默认」和「显式关闭」的表示，
-# 一旦环境变量开了灰区，调用方就再也关不掉。用独立哨兵把两者分开。
-_UNSET = object()
-
 
 def _check_olds(olds) -> None:
     """olds 必须是 list[str]。
@@ -110,181 +96,15 @@ def strip_boilerplate(text: str) -> str:
 
 
 def semantic_available() -> tuple[bool, str]:
-    """探测 bge 判定能力是否真的可用：依赖装好 **且** 权重在位。
+    """恒为不可用：向量判定器已按零依赖铁律下线。
 
-    2026-12-15 修正：原来只查 torch / transformers，不查权重目录。
-    bge-small 下线后依赖还在，函数照样返回 True，调用方（含 5 个测试文件）
-    于是继续构造 ``SemanticMatcher`` 然后 FileNotFoundError——表现为大面积
-    失败，而不是本该出现的 skip。判据必须是「能不能真的判」，不是「包有没有装」。
-
-    返回 ``(可用, 原因)``。不可用时 reason 直接给人看，要能一眼分清是缺包还是缺权重。
+    保留这个函数只为让仍拿它做 skip 判断的旧测试正确跳过，
+    而不是在构造阶段抛异常、看起来像大面积回归。
     """
-    try:
-        import torch  # noqa: F401
-        import transformers  # noqa: F401
-    except (ModuleNotFoundError, ImportError) as e:
-        return False, f"语义匹配器可选依赖缺失: {getattr(e, 'name', str(e))}"
-    if not Path(DEFAULT_MODEL).exists():
-        return False, (f"bge 权重不在位: {DEFAULT_MODEL}（已按用户要求下线，"
-                       f"覆写判定改由 LLM_MATCHER_MODEL 承担）")
-    return True, ""
+    return False, ("语义/向量判定器已下线（零 LLM、零向量依赖），"
+                   "覆写判定由 matcher.StructuralMatcher 承担")
 
 
 def _prep(text: str) -> str:
     """进模型前的统一清理：剥出处块 → 剥结构模板。"""
     return strip_boilerplate(strip_evidence_header(text))
-
-
-class SemanticMatcher:
-    """惰性加载：不构造就不 import torch，不占老机器的常驻内存。"""
-
-    def __init__(self, model_dir: str = DEFAULT_MODEL, threshold: float = DEFAULT_THRESHOLD):
-        self.model_dir = model_dir
-        self.threshold = threshold
-        self._tok = None
-        self._model = None
-        self._dev = None
-        self._cache: dict[str, object] = {}
-
-    def _ensure(self):
-        if self._model is not None:
-            return
-        import torch
-        from transformers import AutoModel, AutoTokenizer
-
-        p = Path(self.model_dir)
-        if not p.is_dir():
-            raise FileNotFoundError(f"embedding 模型不在位: {p}")
-        self._dev = "mps" if torch.backends.mps.is_available() else "cpu"
-        self._tok = AutoTokenizer.from_pretrained(str(p))
-        self._model = AutoModel.from_pretrained(str(p)).to(self._dev).eval()
-
-    def embed(self, text: str):
-        self._ensure()
-        if text in self._cache:
-            return self._cache[text]
-
-        import torch
-        import torch.nn.functional as F
-
-        with torch.no_grad():
-            b = self._tok([text], padding=True, truncation=True,
-                          max_length=MAX_LEN, return_tensors="pt").to(self._dev)
-            h = self._model(**b).last_hidden_state.float()
-            m = b["attention_mask"].unsqueeze(-1).float()
-            v = F.normalize((h * m).sum(1) / m.sum(1), dim=-1)[0].cpu()
-        if len(self._cache) < 4096:
-            self._cache[text] = v
-        return v
-
-    def score(self, new: str, old: str) -> float:
-        return float(self.embed(new) @ self.embed(old))
-
-    def judge(self, new: str, olds: list[str], threshold: float | None = None):
-        """返回 (是否覆写, 最高分, 命中的旧句)。判不准一律 False。
-
-        两侧先过 normalize：24M 模型不认识 staging/预发布 这类技术等价写法，
-        靠词表补知识层，C16 因此从 0.7130 升到 0.9361。
-        """
-        _check_olds(olds)
-        if not olds:
-            return False, 0.0, None
-        from .normalize import normalize
-
-        t = self.threshold if threshold is None else threshold
-        n = normalize(_prep(new))
-        if not n.strip():
-            return False, 0.0, None
-        best, pick = -1.0, None
-        for o in olds:
-            oo = _prep(o)
-            if not oo.strip():
-                continue
-            s = self.score(n, normalize(oo))
-            if s > best:
-                best, pick = s, o
-        if best < 0:  # 旧句全是没有正文的空壳
-            return False, 0.0, None
-        return (best >= t), best, (pick if best >= t else None)
-
-    def judge3(self, new: str, olds: list[str], threshold: float | None = None,
-               low_band=_UNSET):
-        """三态判定：返回 (decision, best, pick)，decision ∈ supersede|disjoint|insufficient。
-
-        与 judge 的唯一区别是**不把「判不准」折进 False**：
-          - supersede    : best >= threshold，应当覆写
-          - disjoint     : 没到阈值，且不落在灰区
-          - insufficient : 两类**默认启用**的子情形
-              ① 新句剥完出处/模板后不足 20 字（信息不足）
-              ② 旧句全是空壳，没有任何可比正文
-            外加一类需显式开启的子情形：
-              ③ low_band <= best < threshold（灰区，默认 lb=None 即关闭）
-
-        为什么③默认关闭：2026-12-11 实测真实库 903 对，无关对相似度中位数就有 0.5666；
-        任何固定绝对下限都会把绝大多数对撞卷进灰区，而真正的跨措辞改写 C7 只有 0.6086，
-        与无关对分布重叠。灰区在当前 24M 模型上没有判别力，默认开等于把 99% 的对撞
-        标成判不准，比二值更差。要开先重跑 experiments/intent_engine/live_test.py 看分布。
-
-        为什么仍值得多这一个返回态：judge 的 False 把①②③和真正的 disjoint 混成一个
-        False，事后无法区分「判定为无关」和「没能力判定」。前者可以直接放过，后者必须
-        留痕，否则阈值永远只能靠手写 case 调，拿不到真实分布。
-
-        边界：olds 为空时返回 disjoint——库里没有候选，不存在覆写关系，这不是「判不准」。
-        这是与普通低分唯一不同的处理，别把它也归进 insufficient，否则空库会刷满灰区。
-        """
-        _check_olds(olds)
-        if not olds:
-            return DEC_DISJOINT, 0.0, None
-        from .normalize import normalize
-
-        t = self.threshold if threshold is None else threshold
-        lb = LOW_BAND if low_band is _UNSET else low_band
-        if lb is not None and lb <= 0:
-            # 0 会让 best>=0 恒真，把每一条都判成灰区。这种「静默全灰」比报错更难查。
-            raise ValueError(f"low_band 必须为正数或 None，收到 {lb!r}")
-        n = normalize(_prep(new))
-        if not n.strip():
-            return DEC_INSUFFICIENT, 0.0, None  # 子情形①：新句无正文
-
-        best, pick = -1.0, None
-        for o in olds:
-            oo = _prep(o)
-            if not oo.strip():
-                continue
-            s = self.score(n, normalize(oo))
-            if s > best:
-                best, pick = s, o
-        if best < 0:
-            return DEC_INSUFFICIENT, 0.0, None  # 子情形②：旧句全空壳
-
-        if best >= t:
-            return DEC_SUPERSEDE, best, pick
-        if lb is not None and best >= lb:
-            return DEC_INSUFFICIENT, best, None  # 子情形③：灰区（默认不启用）
-        return DEC_DISJOINT, best, None
-
-
-def _selftest():
-    m = SemanticMatcher()
-    cases = [
-        ("C16 跨措辞改写", "发布前必须先在 staging 跑一遍完整用例，全部通过才允许打 tag",
-         "上线流程：先在预发布环境跑全量测试，通过后才允许标记版本", True),
-        ("C4 同名不同域", "工具调用超时是 120 秒，超时后重试一次",
-         "磁盘配额每月核查一次，超限只告警不阻断", False),
-        ("C1 纯数值变更", "召回置信度下限是 0.3，置信度低于 0.3 的证据不进入活跃召回",
-         "召回置信度下限改为 0.25，置信度低于 0.25 的证据不进入活跃召回", True),
-        ("C15 无关主题", "数据库连接超时是 5 秒，超时直接回滚事务", "邮件签名统一加职务行", False),
-        ("C7 同义改写（已知边界）", "所有报告只用 Markdown 格式，结论写在最前面",
-         "对外文书一律用 Markdown，开头先给结论", True),
-    ]
-    ok = 0
-    for name, new, old, want in cases:
-        got, s, _ = m.judge(new, [old])
-        flag = "PASS" if got == want else "FAIL"
-        ok += got == want
-        print(f"  {flag} {name:22s} score={s:.4f} 期望={want} 实得={got}")
-    print(f"自检 {ok}/{len(cases)}")
-
-
-if __name__ == "__main__":
-    _selftest()

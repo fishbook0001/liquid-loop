@@ -14,25 +14,23 @@ import json
 import pytest
 
 from liquid_loop.intent import shadow
+from liquid_loop.intent.matcher import StructuralMatcher
 from liquid_loop.intent.semantic import (
     DEC_DISJOINT,
     DEC_INSUFFICIENT,
     DEC_SUPERSEDE,
-    LOW_BAND,
-    SemanticMatcher,
-    semantic_available,
 )
 
-# 复用 18 case 里的四组，它们各自落在三态的不同区间
-CASE_SUPERSEDE = (
-    "发布前必须先在 staging 跑一遍完整用例，全部通过才允许打 tag",
-    "上线流程：先在预发布环境跑全量测试，通过后才允许标记版本",
+# 复用 18 case 里的四组。分数为 2026-12-15 字面判据（骨架 Dice）实测值。
+CASE_SUPERSEDE = (  # C1：纯数值变更，骨架 0.894 → supersede
+    "召回置信度下限改为 0.25，置信度低于 0.25 的证据不进入活跃召回",
+    "召回置信度下限是 0.3，置信度低于 0.3 的证据不进入活跃召回",
 )
-CASE_GRAY_NEG = (  # C4：同名不同域，实测 0.6332，落在灰区
+CASE_GRAY_NEG = (  # C4：同名不同域。语义判据下 0.6332 落灰区；字面 0.061 → disjoint
     "工具调用超时是 120 秒，超时后重试一次",
     "磁盘配额每月核查一次，超限只告警不阻断",
 )
-CASE_GRAY_POS = (  # C7：同义改写，实测 0.7118，阈值卡住但语义确实是同一条
+CASE_GRAY_POS = (  # C7：同义改写。语义判据下 0.7118 卡在阈值；字面 0.429 → disjoint
     "所有报告只用 Markdown 格式，结论写在最前面",
     "对外文书一律用 Markdown，开头先给结论",
 )
@@ -44,10 +42,7 @@ CASE_DISJOINT = (
 
 @pytest.fixture(scope="module")
 def matcher():
-    available, reason = semantic_available()
-    if not available:
-        pytest.skip(reason)
-    return SemanticMatcher()
+    return StructuralMatcher()
 
 
 def test_three_state_supersede(matcher):
@@ -59,57 +54,27 @@ def test_three_state_supersede(matcher):
 
 def test_three_state_disjoint_is_really_low(matcher):
     """C15 无关主题：分数低到任何下限之下，必须判 disjoint 且不返回 pick。"""
-    dec, score, pick = matcher.judge3(CASE_DISJOINT[0], [CASE_DISJOINT[1]], low_band=0.45)
+    dec, score, pick = matcher.judge3(CASE_DISJOINT[0], [CASE_DISJOINT[1]])
     assert dec == DEC_DISJOINT
-    assert score < 0.45
+    assert score < matcher.threshold
     assert pick is None
 
 
 @pytest.mark.parametrize("pair", [CASE_GRAY_NEG, CASE_GRAY_POS])
-def test_gray_band_is_insufficient_when_enabled(matcher, pair):
-    """显式打开灰区（low_band=0.45）时，灰区必须报 insufficient。
+def test_gray_band_is_gone_under_literal_judge(matcher, pair):
+    """灰区随语义判据一起下线，这里把代价钉死在测试里。
 
-    C4 是「确实不是同一条」，C7 是「是同一条但我没把握」——这两句旧 judge 都返回
-    False，但性质完全不同。灰区能把它俩从 disjoint 里摘出来，这正是三态的意义。
+    语义判据时代这两句都判不出明确结论：C4 是「确实不是同一条」，C7 是「是同一条
+    但没把握」，两者都落进灰区报 insufficient。字面判据没有连续分数可切，
+    两者一律 disjoint——C4 判对，C7 成为漏判。
 
-    注意 0.45 只在显式传参时生效；默认是关闭的，原因见下一个测试。
+    这不是回归，是零 LLM 零向量铁律的既定代价：拿掉语义表达能力，就换不回
+    「措辞完全不同但意思相同」的识别力。方向仍然安全——漏判只多留一条旧规则，
+    不会误删。要恢复 C7 只能把模型接回来，不做。
     """
-    dec, score, _ = matcher.judge3(pair[0], [pair[1]], low_band=0.45)
-    assert score < matcher.threshold
-    assert dec == DEC_INSUFFICIENT
-
-
-def test_low_band_none_explicitly_disables(matcher):
-    """传 low_band=None 必须能显式关掉灰区。
-
-    这一条是为了锁住坑：早先的写法是 `LOW_BAND if low_band is None else low_band`，
-    全局默认也是 None，于是「用默认」和「显式关闭」分不开——一旦环境变量开了灰区，
-    调用方就再也关不掉。现在用独立哨兵区分，None 明确表示关闭。
-    """
-    dec, score, _ = matcher.judge3(CASE_GRAY_NEG[0], [CASE_GRAY_NEG[1]], low_band=None)
-    assert score < matcher.threshold
+    dec, score, _ = matcher.judge3(pair[0], [pair[1]])
     assert dec == DEC_DISJOINT
-
-
-@pytest.mark.parametrize("bad", [0.0, -0.1])
-def test_low_band_non_positive_rejected(matcher, bad):
-    """0 或负数会让 best>=lb 恒真，把每条都静默判成灰区——必须报错而不是全灰。"""
-    with pytest.raises(ValueError):
-        matcher.judge3(CASE_GRAY_NEG[0], [CASE_GRAY_NEG[1]], low_band=bad)
-
-
-def test_gray_off_by_default(matcher):
-    """默认 LOW_BAND=None，不产生灰区，行为退化成二值 + 两类判不准。
-
-    这个默认值是实测倒逼的，不是拍脑袋保守：真实库 903 对里无关对的中位数就有
-    0.5666，任何固定绝对下限都会卷进绝大多数对撞；而正例 C7 才 0.6086，
-    抬低下限又会被判成 disjoint。绝对分数区间在当前模型上没有判别力。
-    """
-    if LOW_BAND is not None:
-        pytest.skip("环境里设了 LIQUID_INTENT_LOW_BAND，默认行为不适用")
-    dec, score, _ = matcher.judge3(CASE_GRAY_NEG[0], [CASE_GRAY_NEG[1]])
     assert score < matcher.threshold
-    assert dec == DEC_DISJOINT
 
 
 def test_empty_new_is_insufficient_not_disjoint(matcher):

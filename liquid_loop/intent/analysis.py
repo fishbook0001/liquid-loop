@@ -33,12 +33,12 @@ _MATCHER = None
 
 
 def _default_matcher():
-    """惰性单例：只在真的要判覆写时才加载 bge，不用就不占内存。"""
+    """惰性单例：只在真的要判覆写时才构造判定器。现在它无状态、无权重。"""
     global _MATCHER
     if _MATCHER is None:
-        from .semantic import SemanticMatcher
+        from .matcher import StructuralMatcher
 
-        _MATCHER = SemanticMatcher()
+        _MATCHER = StructuralMatcher()
     return _MATCHER
 
 

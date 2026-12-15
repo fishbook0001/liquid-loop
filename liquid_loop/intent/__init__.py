@@ -32,12 +32,12 @@ from .cognition import Binding, Candidate, bind, margin
 from .context import Context, Turn, entities_of
 from .normalize import normalize
 from .perception import Signals, TurnSignals, feed, perceive, perceive_turn
-from .semantic import SemanticMatcher
+from .matcher import StructuralMatcher
 
 __all__ = [
     "Act", "IntentFrame", "analyze",
     "Binding", "Candidate", "bind", "margin",
     "Signals", "TurnSignals", "perceive", "perceive_turn", "feed",
     "Context", "Turn", "entities_of",
-    "SemanticMatcher", "normalize",
+    "StructuralMatcher", "normalize",
 ]

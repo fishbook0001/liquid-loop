@@ -272,3 +272,13 @@ LoopDrive 将 ViT 编码器与轨迹解码器改为共享循环块以压缩参�
   - 本机已装版本：numpy 2.4.6、torch 2.15.0、transformers 5.27.0；本机 Apple M4 / 16GB / arm64（10 核），仅 CPU 嵌入推理，不做训练。
   - 实测口径：全量 `pytest tests/` = 670 passed / 3 xfailed / 0 skipped / 0 failed；3 条 xfail 为既有的模型能力边界标注用例（gate 标签集 C6 / C7 / C17）；规划器及相邻编排 48 passed；`selfcheck.py` ALL PASS。
   - 可复现安装：`uv pip install -e ".[experiments]"`（numpy）、`uv pip install -e ".[semantic]"`（torch + transformers）。skip 守卫保留，供无这些依赖的环境使用。
+- 环境债（2026-12-15 处置收口）：语义/向量判据整体下线，零 LLM、零向量依赖回归铁律。
+  - 判定改由 `intent/matcher.py` 的 `StructuralMatcher` 承担：剥离出处块与模板 → 取值槽抹成 `<V>` → 骨架 bigram Dice。无第三方依赖、无权重文件、无嵌入维度。
+  - 删除 `SemanticMatcher`（bge-small-zh-v1.5，512 维）与上一轮临时接入的 `llm_matcher.py`（Qwen3.5-4B-MLX）；`semantic_available()` 恒返回 False 并携带下线原因。
+  - 阈值坐标系随之更换：gate `SIM_FLOOR` 0.85（余弦尺度）→ 0.60（骨架 Dice 尺度），`SOFT_CEIL` 0.88 → 0.66。两个尺度不可互相换算；0.60 取自 18 case 扫描的峰值区间 0.54~0.63 中段。
+  - 实测口径：全量 `pytest tests/` = 746 passed / 22 skipped / 3 xfailed，4.08 秒。skip 由 37 降到 22——原先「模型不在位即 skip」的用例现在实跑。
+  - 三态保留、灰区取消：字面判据无连续分数可切，原 `LOW_BAND` 灰度带随语义判据一起下线。`insufficient` 仍由「正文剥空」与「候选全是出处壳」触发；「候选为空」明确判 `disjoint`（空库不应刷满判不准）。
+  - 能力代价（已固化为测试断言）：整套换措辞的三类改写判不出——C6 骨架 0.149、C16 0.185、C7 0.429。方向安全：漏判只多留一条旧规则，不误删；要恢复只能把模型接回来，不做。
+  - `pyproject.toml` 的 `semantic` extra 与 README 安装说明同步删除；`experiments` extra（numpy）保留。
+  - 顺带收益：`live_collision` 全量对撞从「1378 对 × 0.7s ≈ 16 分钟附带跳过」恢复为 341 万对 1.8 秒跑完，判重 4465 对。
+

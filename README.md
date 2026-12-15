@@ -325,9 +325,12 @@ pytest -v
 可选实验依赖（核心运行时不需要；缺失时相关测试自动跳过）：
 
 ```bash
-pip install -e ".[semantic]"     # torch + transformers：bge 语义匹配器
 pip install -e ".[experiments]"  # numpy：实验线性头与保形数学测试
 ```
+
+覆写判定不在此列：2026-12-15 起由 `liquid_loop/intent/matcher.py` 的 `StructuralMatcher`
+承担，零第三方依赖、零模型权重。此前可选的 `semantic` extra（torch + transformers，
+用于 bge 语义匹配器）已随该匹配器一并移除。
 
 ---
 

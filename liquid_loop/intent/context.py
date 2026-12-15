@@ -180,24 +180,31 @@ def entities_of(text: str) -> tuple:
 
 
 def best_turn(ctx, text: str, matcher=None, limit: int = 6):
-    """用语义找最像的那一轮历史，返回 (turn, score, margin)。
+    """找最像的那一轮历史，返回 (turn, score, margin)。
 
     字面抽实体只能解 identifier 型指代（vera / qwen3.5 / omp），中文名词
     短语抽不干净——「结晶打测试标签」这种谓词短语会被当成对象。这里换一条
     路：不判断片段是不是名词，直接找「这句话在回应哪一轮」，再从那一轮取
-    实体。整轮语义比片段可靠，因为 bge 见过完整句子。
+    实体。
 
-    limit 是实测加的：全窗口匹配时，一句「那算了」能找到语义上更像但完全
-    无关的旧轮。短句之间的语义相似度全是噪声，窗口越大噪声越多。
+    2026-12-15：匹配判据从向量余弦换回字面 bigram Dice（零向量铁律）。
+    能力上确实弱了——同义改写认不出来。但这一层只用来**排序候选轮次**，
+    最终取哪个实体仍由 resolve_semantic 的强/弱规则决定，排序错一档不会
+    直接编出一个不存在的实体。
+
+    limit 是实测加的：全窗口匹配时，一句「那算了」能找到字面上更像但完全
+    无关的旧轮。短句之间任何相似度都是噪声，窗口越大噪声越多。
     """
+    from .matcher import similarity
+    from .semantic import _prep
+
     cands = [t for t in ctx.turns if t.text and t.entities][-limit:]
     if not cands:
         return None, 0.0, 0.0
 
-    matcher = matcher if matcher is not None else _MATCHER_POOL.get()
-    v = matcher.embed(text)
+    body = _prep(text)
     scored = sorted(
-        ((float(v @ matcher.embed(t.text)), t) for t in cands),
+        ((similarity(body, _prep(t.text)), t) for t in cands),
         key=lambda x: -x[0],
     )
     top = scored[0]
@@ -206,15 +213,15 @@ def best_turn(ctx, text: str, matcher=None, limit: int = 6):
 
 
 class _MatcherPool:
-    """进程内共享一个 matcher：模型加载一次，后续都命中同一份权重。"""
+    """进程内共享一个判定器。现在它无状态、无权重，共享只为少构造一次。"""
 
     _m = None
 
     def get(self):
         if self._m is None:
-            from .semantic import SemanticMatcher
+            from .matcher import StructuralMatcher
 
-            self._m = SemanticMatcher()
+            self._m = StructuralMatcher()
         return self._m
 
 
