@@ -95,8 +95,12 @@ def _idf_cosine(a: str, b: str, idf: dict) -> float:
     与 WHY_NO_VECTOR 允许的「词频向量对照」同性质。用于一锤定音验证：液环机制层
     仅换召回归一化为 TF-IDF 余弦即可追平外部 TF-IDF 基线 → 证明 LoCoMo/LongMemEval
     上「液环 1/2.7 召回缺口」本质是**词频统计加权（IDF+TF+余弦归一）差异**，
-    而非「需要语义 embedding」。注意：此模式把召回打分升级为稀疏 tf-idf 向量，
-    是否纳入机制层由飞哥按禁向量红线裁定（默认不启用）。
+    而非「需要语义 embedding」。注意：此模式把召回打分升级为稀疏 tf-idf 向量。
+
+    裁定已落地：WHY_NO_VECTOR §六.1 明确「液态召回/唤醒」允许 tf-idf 余弦
+    （零向量、标量 IDF/TF 权重，非 embedding），因此该打分已由
+    `recall_local(idf_cosine=True)` 默认启用。红线只约束「判定层」必须确定性，
+    不约束召回层的词频加权；本函数只用于召回打分，不参与 same/supersede 判定。
     """
     from collections import Counter
     qf = Counter(t.lower() for t in _tokens(a))

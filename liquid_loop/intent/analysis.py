@@ -70,9 +70,10 @@ class IntentFrame:
 def analyze(text: str, candidates: list | None = None, matcher=None) -> IntentFrame:
     """对一句话给出意图帧。candidates 为空时退化为「写入 / 询问」二分。
 
-    有候选记忆时优先走语义判据（bge + 同义归一 + 阈值 0.75），
-    字面 bind 只在模型不可用时兜底——字面绑定的分数区间本来就交错，
-    单靠它在 C4/C15/C18 上会误判覆写，等于误删记忆。
+    有候选记忆时走字面骨架判据（matcher.StructuralMatcher，SIM_FLOOR 0.60）：
+    剥掉出处块与模板、把取值槽抹成 <V> 后算 bigram Dice。早期单靠原始字面重合
+    在 C4/C15/C18 上会误判覆写，等于误删记忆；剥壳与骨架化正是为消解那处交错。
+    零 LLM、零向量依赖，判不准一律不下覆写结论。
     """
     sig = perceive(text)
     if not sig.text:

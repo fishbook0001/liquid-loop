@@ -174,7 +174,7 @@ class GateResult:
     score: float
     index: int = -1          # 命中的 old 下标，-1 表示没有命中
     diff: dict | None = None
-    soft: bool = False       # True = 落在 0.75–0.88 的待校准区间，判了但证据偏薄
+    soft: bool = False       # True = 落在 SIM_FLOOR(0.60)~SOFT_CEIL(0.66) 的待校准区间，判了但证据偏薄
 
     @property
     def hit(self) -> bool:

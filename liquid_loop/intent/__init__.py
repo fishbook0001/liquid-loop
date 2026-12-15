@@ -14,13 +14,19 @@ perceive_turn(text, ctx)，不传 ctx 时行为与 perceive 完全一致。
 会被误判成覆写——那等于误删真实记忆。实测字面 Jaccard 在正负例间完全交错
 （supersede 0.000~0.889，非覆写 0.321~0.638），任何单调字面阈值都不可分。
 
-现在的主判据：
-  normalize（技术同义归一，补 24M 模型不具备的领域等价知识）
-  → bge-small-zh-v1.5 句向量（mean pooling 按 attention_mask 加权）
-  → 阈值 0.75，判不准一律 append
+2026-12-11 曾改用 bge-small-zh-v1.5 句向量（mean pooling 按 attention_mask 加权）
++ 阈值 0.75 兜底，18 case 到 17/18、TPR 0.917 / TNR 1.000。但该方案依赖外部模型
+权重，与「零 LLM、零向量依赖」铁律冲突，**2026-12-15 整体下线**，embedding 与
+llm_matcher 一并删除。
 
-实测 18 case 17/18，TPR 0.917 / TNR 1.000。唯一漏判 C7（报告 vs 对外文书）属
-24M 模型的词义边界，且漏判方向安全——只多留一条旧记忆，不覆盖。
+现在的主判据（零依赖、纯字面）：
+  matcher.StructuralMatcher —— 剥出处块与模板 → 取值槽抹成 <V> → 骨架 bigram Dice
+  → SIM_FLOOR 0.60 判「同一件事」，SOFT_CEIL 0.66 以上才算证据充分
+  → 结构位变化另走 structural_diff 精确判定，判不准一律返回 None 交上游
+
+实测 18 case：gate 14/18、analyze 14/18。漏判项 C2/C6/C7/C16 记在
+tests/test_intent_gate.py 的 KNOWN_MISS，属字面判据的固有边界，有意保留未隐藏——
+方向安全：漏判只多留一条旧记忆，不覆盖。
 
 样本量提醒：从液环 4317 篇文档里挖「语义近、措辞远」的配对得 62 对，清洗后只剩
 8 对，人工复核约 3 对是真改写。真实语料里这类样本极稀缺，18 条评测集是这条线
