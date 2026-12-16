@@ -29,7 +29,7 @@ from typing import Any, Optional
 
 from liquid_loop.auction_route import Bid, RouteDecision, route
 from liquid_loop.identity import require_agent_id
-from liquid_loop.intent import conformal
+from liquid_loop.intent import conformal, evaluate_coupling_gate
 from . import card_schema, intent_candidates
 from .contract import TaskContract
 from .premise_guard import filter_premises
@@ -482,8 +482,7 @@ def classify_turn(
     try:
         from liquid_loop.intent import userintent
 
-        classify_text = raw if not target else f"{raw}\n上文任务：{target}"
-        probs = userintent.classify(classify_text, matcher=matcher)
+        probs = userintent.classify(raw, matcher=matcher)
         if not probs:
             return _rule_fallback_label(raw)
         label = max(probs, key=lambda k: probs[k])
@@ -767,6 +766,7 @@ def plan(
 
     ambiguity = _ambiguity_metrics(probs)
     ambiguous = _ambiguity_clarification(probs)
+    coupling_gate = evaluate_coupling_gate(decision_text, label, context)
     conformal_decision = _conformal_decision(probs, qhat)
     conformal_ask = conformal_decision.get("decision") == "ask"
 
@@ -793,6 +793,7 @@ def plan(
         or conformal_ask
         or ood_low
         or missing_task_object
+        or coupling_gate["clarify_required"]
     )
     if label == "reset":
         needs_clarification = True
@@ -812,6 +813,8 @@ def plan(
             reasons.append("ood_similarity")
         if missing_task_object:
             reasons.append("missing_task_object")
+        if coupling_gate["clarify_required"]:
+            reasons.append("coupling_gate:" + str(coupling_gate["block_reason"] or "context_required"))
         rationale.append("clarify:" + ",".join(reasons))
     if ambiguous:
         rationale.append(
@@ -873,6 +876,7 @@ def plan(
     plan_obj.context["ood"] = ood
     plan_obj.context["causal_anchors"] = causal_anchors
     plan_obj.context["missing_task_object"] = missing_task_object
+    plan_obj.context["coupling_gate"] = coupling_gate
     plan_obj.context["intent_candidates"] = intent_candidate_dicts
     plan_obj.context["principle_layers"] = _principle_layer_snapshot(
         target=target,
