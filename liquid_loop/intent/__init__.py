@@ -36,6 +36,7 @@ STRONG 与 SIM_FLOOR 对齐后已修复（原 0.88 属余弦尺度遗留，在�
 """
 
 from .analysis import Act, IntentFrame, analyze
+from .anchor_analysis import analyze_corpus, match_row, tokenize_text
 from .cognition import Binding, Candidate, bind, margin
 from .context import Context, Turn, entities_of
 from .normalize import normalize
@@ -44,6 +45,7 @@ from .matcher import StructuralMatcher
 
 __all__ = [
     "Act", "IntentFrame", "analyze",
+    "analyze_corpus", "match_row", "tokenize_text",
     "Binding", "Candidate", "bind", "margin",
     "Signals", "TurnSignals", "perceive", "perceive_turn", "feed",
     "Context", "Turn", "entities_of",
