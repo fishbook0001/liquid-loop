@@ -205,7 +205,33 @@ liquid-loop audit-log --tail 20
 
 # 快照（记录当前认知基线）
 liquid-loop snapshot
+
+# 本地失败配对审计：对齐成功轨迹与压缩失败轨迹，定位首个分叉和缺失状态片段
+liquid-loop junshi-failure-audit --success '<成功轨迹 JSON 数组>' --failure '<失败轨迹 JSON 数组>'
 ```
+
+### 本地审计与受控调度模块
+
+完整模块地图、调用参数、安全边界和已验证范围见 [docs/local_runtime_modules.md](docs/local_runtime_modules.md)。
+
+```python
+from pathlib import Path
+from liquid_loop import local_failure_pair_audit, LocalControlledToolDispatcher, ProceduralRegistry
+
+# 1. 只读失败轨迹审计：零 LLM，不改写记忆，不推断任务成功率
+audit = local_failure_pair_audit(success_events, failure_events)
+
+# 2. 液环本地受控工具调度器：9 个受控工具，文件/浏览器/审批/SOP 依赖显式注入
+dispatcher = LocalControlledToolDispatcher(
+    workspace_root=Path("./workspace"),
+    procedural_registry=ProceduralRegistry(Path("./workspace")),
+    browser_driver=None,
+    approval_callback=None,
+)
+result = dispatcher.call("ltd_file_read", {"path": "notes/a.txt"})
+```
+
+本地调度器不是原始 GenericAgent 完整系统复刻：未内置前端、ADB、运行时装包、动态工具自写入或持久浏览器登录态；浏览器和审批能力必须由上层注入。
 
 ---
 
@@ -289,10 +315,12 @@ liquid-loop/
 ├── WHY_NO_VECTOR.md     # ★ 禁向量的完整论证 + 对照实验数据 + 适用边界
 ├── liquid_loop/
 │   ├── __init__.py      # 公共 API 导出
-│   ├── workspace.py     # 核心数据模型 + AuditChain + auto_classify + decay
-│   ├── storage.py       # JSON 持久化 + 审计链写入
-│   ├── entropy.py       # 九维熵值计算（6 基础 + CPE 三维）
-│   └── cli.py           # Click CLI (11 命令)
+│   ├── workspace.py       # 核心数据模型 + AuditChain + auto_classify + decay
+│   ├── storage.py         # JSON 持久化 + 审计链写入
+│   ├── entropy.py         # 九维熵值计算（6 基础 + CPE 三维）
+│   ├── failure_pair_audit.py  # 本地轨迹失败配对审计（借鉴 ACON 思路；只读、零 LLM）
+│   ├── local_controlled_tool_dispatcher.py # 液环本地受控工具调度器（9 工具）
+│   └── cli.py             # Click CLI；含 junshi-failure-audit
 ├── examples/
 │   ├── quickstart.py
 │   ├── experiments/

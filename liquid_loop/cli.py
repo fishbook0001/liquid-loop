@@ -1560,6 +1560,24 @@ def junshi_freehand(task, base_url, model, api_key, session_dir, workdir, window
                            ensure_ascii=False, indent=2))
 
 
+@main.command("junshi-failure-audit")
+@click.option("--success", required=True, help="完整成功轨迹 JSON 数组")
+@click.option("--failure", required=True, help="压缩失败轨迹 JSON 数组")
+def junshi_failure_audit(success, failure):
+    """本地轨迹失败配对审计：定位首个分叉事件与缺失状态片段。"""
+    import json as _json
+    from .failure_pair_audit import local_failure_pair_audit
+
+    try:
+        success_events = _json.loads(success)
+        failure_events = _json.loads(failure)
+    except _json.JSONDecodeError as e:
+        raise click.ClickException(f"JSON 解析失败: {e}")
+
+    result = local_failure_pair_audit(success_events, failure_events)
+    click.echo(_json.dumps(result, ensure_ascii=False, indent=2))
+
+
 @main.command("junshi-memgate")
 @click.option("--text", required=True, help="准备写入记忆的内容")
 def junshi_memgate(text):

@@ -1,6 +1,6 @@
 # 意图编排与军师台账技术地图（宏观 → 微观）
 
-更新时间：2026-12-12。代码基线：`liquidloop-core/` 与 `/Volumes/Fishbook/液环/junshi/`。
+更新时间：2026-12-16。代码基线：`liquidloop-core/` 与 `/Volumes/Fishbook/液环/junshi/`。
 
 ## 0. 结论先行
 
@@ -92,6 +92,16 @@
 | `acceptance.py` | `AcceptanceGate.check(...)` | 按契约验收规则判定结果是否满足要求 |
 | `safety.py` | `SafetyBrake.check(...)`, `gate_decide(...)` | 低置信、不可逆、对外动作的确认与刹车 |
 | `load_controller.py` | `LoadController.route(...)`, `recall(...)` | 负载模式、路由与候选冗余控制 |
+| `failure_pair_audit.py` | `local_failure_pair_audit(...)` | 本地轨迹失败配对审计；成功轨迹与压缩失败轨迹按事件 ID 对齐，定位首个分叉事件和失败轨迹缺失的事实、状态、前置条件或结果上下文；只读、零 LLM；ACON 仅为外部来源标签 |
+| `local_controlled_tool_dispatcher.py` | `LocalControlledToolDispatcher`, `build_local_controlled_tool_registry`, `LOCAL_CONTROLLED_TOOL_MAP` | 9 个受控工具由本地调度器按工作区边界派发；浏览器、审批回调、程序性注册表由外部注入；不承载原始 GenericAgent 完整前端、ADB、运行时装包或持久浏览器登录态 |
+
+### L3.1 本地运行时模块说明
+
+模块目录、公共 API、工具清单、调用示例、安全闸门和验证口径统一记录在 [local_runtime_modules.md](local_runtime_modules.md)。
+
+- 本地失败配对审计入口：`local_failure_pair_audit(success_events, failure_events)`；CLI 为 `junshi-failure-audit`。
+- 本地受控工具调度入口：`LocalControlledToolDispatcher.call(tool_name, args)`；该调度器没有独立 CLI。
+- 压缩、结构化事件记忆、程序性 SOP 记忆和工具注册表作为相邻本地机制，在同一地图中分层列出。
 
 ## 2. 军师台账与闸门层
 
@@ -250,12 +260,15 @@ LoopDrive 将 ViT 编码器与轨迹解码器改为共享循环块以压缩参�
 - 版本一致性：junshi `1.2.6`，SKILL 头部 / §3 / CHANGELOG 一致；`versionctl.py --check` PASS。
 - 保形预测测试：11 passed；空预测集合动作已从 reject 改为 ask；规划层 `_conformal_decision` 仍将 reject 降级为 ask。
 - 收口产物：边界规则 `docs/intent_audit/label_boundary_rules.md`；失效模式目录 `docs/intent_audit/ood_failure_modes.md`；校准集清洗台账 `experiments/intent_engine/audit_20261212/calibration_clean_ledger.json`（清洗集 106 行；118 = 106 + 12，重复 7 + 泄漏 9 − 行级重叠 4 = 12）。
+- 2026-12-16 本地调度器与审计回归：`test_failure_pair_audit.py` 7 passed；`test_local_controlled_tool_dispatcher.py` 14 passed；全量 `pytest tests/` = **766 passed / 22 skipped / 4 xfailed**。本地审计直接函数与 CLI smoke 通过；本地调度器文件链路、路径穿越拦截、禁用 code_run、注入浏览器/审批/SOP 调度 smoke 通过。
+- 本地运行时模块地图：`docs/local_runtime_modules.md`；记录本地失败配对审计、液环本地受控工具调度器、上下文压缩、结构化事件记忆、程序性 SOP 记忆和工具注册表的调用边界。
 
 ### 未清债务（不得记为已完成）
 
 - 5 条冷查询 fail 记忆已按授权从 8790 删除；共享/私有台账共 20 行标记 `retired` + `closed-removed`，保留 `memory_id`、rank 与冷查询证据备查。这不是召回通过，只是运行时失败资产退役留痕。
 - 历史台账缺 `status` 与重复 ID 已做可逆元数据清账：缺状态回填为中性历史标签；重复 ID 保留两行信息，副本改 `__legacy-dup-*`；备份位于 `junshi/_scratch/ledger-backup/`。此操作不等于历史条目通过业务验收。
 - theory 候选 wire 预览（**已落地**，junshi 1.2.6）：`feed_junshi.preview_wired()` / `preview_wired_by_id()` 与 CLI `--preview` 提供登记/投喂前只读快照（core/extra tokens、落点路径、模块外调用点、`judge_wired` 判定）；判定口径复用 `judge_wired`/`wire_tokens`/`runtime_call_sites`，未复制第二份判据；硬门仍在 `cmd_feed` 内 `verify_wired`，未过闸 theory 保持 register-only。残余后续：批量预览、与 closure 管线 R2 标签联动、`post_feed` 阶段批量审计。
+- ACON / GenericAgent 来源边界（2026-12-16 实测口径）：本地只验证受控调度器与失败配对审计；原始 GenericAgent 的完整前端、ADB、运行时装包、动态工具自写入、持久浏览器登录态和真实浏览器/网络调用未验证。ACON 本地未做任务成功率或误删状态 A/B，论文中的压缩收益不得外推为液环本地轨迹成功率提升。当前环境缺 ruff，静态 lint 未跑通，文档不记为 lint 通过。
 - 意图模型治理——本轮已收口：
   - 标签边界：三组重叠（`correct/meta/discuss`、`execute/expand`、`continue/execute`）裁定表 + 多意图单标签优先序落 `label_boundary_rules.md`；16 条分歧裁定索引与审计 §2.4 对账（改判 6：i=12/40/62/76/89/98；维持 10）。
   - OOD 失效模式：10 条模式目录落 `ood_failure_modes.md`，逐条复核当前基线；确认生产链路走原型相似度、不加载线性头；头路径塌缩 / reset 零样本登记为离线后续风险。

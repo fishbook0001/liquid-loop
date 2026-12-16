@@ -10,6 +10,15 @@ from .entropy import calculate, calculate_detail, calculate as calculate_entropy
 from .selfspin import LiquidSelfSpin
 from .liquid_reweight import LiquidReweight
 from .context_compress import ExtractiveCondenser, compress_context, CondenseReport, structured_note
+from .failure_pair_audit import (
+    audit_failure_pair,
+    local_failure_pair_audit,
+    LOCAL_MODULE_ID as FAILURE_PAIR_AUDIT_MODULE_ID,
+    LOCAL_MECHANISM_ID as FAILURE_PAIR_AUDIT_MECHANISM_ID,
+    LOCAL_DISPLAY_NAME as FAILURE_PAIR_AUDIT_DISPLAY_NAME,
+    LOCAL_NICKNAME as FAILURE_PAIR_AUDIT_NICKNAME,
+    UPSTREAM_SOURCE as FAILURE_PAIR_AUDIT_UPSTREAM_SOURCE,
+)
 from .self_eval import consensus_self_check, diverg_beta, majority_vote, u_opsd_step
 from .recall_filter import recall_content_filter, content_aware_filter, cosine_dict
 from .procedural_memory import (
@@ -23,6 +32,22 @@ from .approval_ledger import (  # 审批决策账本（蒸馏 LoopForge #09，20
 )
 from .dsh_reversible import ReversibleRegistry  # 可逆副作用底座（蒸馏 DeepSeek Harness #204，2026-08-28 接活）
 from .tool_self_report import ToolDef, ToolRegistry, get_registry  # 工具自述 + 三动作面 manifest（蒸馏 RoboAgentLab 2026-12-02）
+from .local_controlled_tool_dispatcher import (  # 液环本地受控工具调度器
+    LocalControlledToolDispatcher,
+    LocalGenericToolAdapter,
+    GenericAgentAdapter,
+    LOCAL_CONTROLLED_TOOL_MAP,
+    LOCAL_GENERIC_TOOL_MAP,
+    GENERIC_AGENT_TOOL_MAP,
+    build_local_controlled_tool_registry,
+    build_local_generic_tool_registry,
+    build_generic_agent_registry,
+    LOCAL_MODULE_ID as CONTROLLED_TOOL_DISPATCHER_MODULE_ID,
+    LOCAL_MECHANISM_ID as CONTROLLED_TOOL_DISPATCHER_MECHANISM_ID,
+    LOCAL_DISPLAY_NAME as CONTROLLED_TOOL_DISPATCHER_DISPLAY_NAME,
+    LOCAL_NICKNAME as CONTROLLED_TOOL_DISPATCHER_NICKNAME,
+    UPSTREAM_SOURCE as CONTROLLED_TOOL_DISPATCHER_UPSTREAM_SOURCE,
+)
 from .async_context_router import (  # 异步双流上下文路由（蒸馏 AHA-WAM #d922，2026-12-03）
     AsyncContextRouter, PlanFrame, RoutedContext, phase_offset,
 )
