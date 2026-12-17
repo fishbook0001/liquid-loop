@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""liquid_core.py — 液环最小内核 (Liquid Loop minimal kernel)
+"""液环最小内核（Liquid Loop minimal kernel）：零依赖、单文件、可直接运行。
 
-零依赖 · 单文件 · 直接可跑：  python3 liquid_core.py
+## 输入 / 输出槽位
+- 最小内核保留：精确匹配一致性判定、双轨成核 private / consensus、反证轨稳定性、时间动力学 step()、可解释召回 explain()；结论可回溯到具体 evidence id。
 
-这是 liquid_loop/workspace.py (1420 行) 的**可读内核提取**，保留全部核心机制：
-  1. 精确匹配一致性判定 —— 禁向量硬约束（consistency by exact string, never cosine）
-  2. 双轨成核 private / consensus
-  3. 反证轨   stability = s / (s + 2c + 1)
-  4. 时间动力学 step()：无强化则衰减，有新 support 则恢复固有值
-  5. 可解释召回 explain()：任何结论都能回溯到具体 evidence id
+## 现行判定条件
+- 禁向量硬约束：一致性按精确字符串判定，永不走余弦；反证轨 stability = s / (s + 2c + 1)；step() 无强化衰减、有新 support 恢复固有值。
+- 完整版额外含（本文件省略）：LEI 九维熵、SHA256 审计链、认知预算稳态、原理优先成核、因果边、CLI 11 命令、JSON 持久化、MESH 多智能体共识协议。
 
-完整版额外含（本文件刻意省略）：LEI 九维熵、SHA256 审计链、认知预算稳态、
-原理优先成核、因果边、CLI 11 命令、JSON 持久化、MESH 多智能体共识协议。
-完整版： pip install liquid-loop  ·  MIT License · 飞哥 (Fei Ge) 2026
+## 历史与边界依据
+- liquid_loop/workspace.py 的可读内核提取；完整版 pip install liquid-loop · MIT License · 飞哥 (Fei Ge) 2026；运行：``python3 liquid_core.py``。
 """
 from __future__ import annotations
 

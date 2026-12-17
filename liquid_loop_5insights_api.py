@@ -1,19 +1,14 @@
 #!/usr/bin/env python3
-"""
-液环5大洞察HTTP API服务（独立包装层）
-将5个新模块的功能暴露为REST API端点，运行在8791端口，作为8790 MCP服务的补充。
+"""五大洞察 HTTP API 服务：独立包装层，运行 8791 端口，作为 8790 MCP 服务补充。
 
-5大洞察：
-1. 生成式记忆检索（GenerativeRecall）
-2. 赫布关联引擎（HebbianAssociation）
-3. 记忆再生抗衰指标（RegenerationMetrics）
-4. 双引擎监控架构（DualEngineMonitor）
-5. LNN设计原则（文档，见docs/LNN_DESIGN_PRINCIPLES.md）
+## 输入 / 输出槽位
+- REST 端点暴露：1 生成式记忆检索 GenerativeRecall；2 赫布关联引擎 HebbianAssociation；3 记忆再生抗衰指标 RegenerationMetrics；4 双引擎监控 DualEngineMonitor；5 LNN 设计原则（文档，docs/LNN_DESIGN_PRINCIPLES.md）。
 
-使用方式：
-  python3 liquid_loop_5insights_api.py --port 8791
-  curl http://127.0.0.1:8791/health
-  curl -X POST http://127.0.0.1:8791/api/v1/recall -H "Content-Type: application/json" -d '{"cue":"赫布法则","memories":[]}'
+## 现行判定条件
+- 服务独立于 8790 MCP；启动 ``python3 liquid_loop_5insights_api.py --port 8791``；健康检查 /health，召回 POST /api/v1/recall。
+
+## 历史与边界依据
+- 包装层；业务判定归对应模块。
 """
 import sys
 import os

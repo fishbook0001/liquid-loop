@@ -1,4 +1,14 @@
-"""Liquid Loop — Workspace Cognitive Runtime v2.5.5 (禁向量·活态液态神经网络：成核门槛/反证轨/老化回收/原理优先成核/因果演化/软取代supersede+治理查询state_at/impact/duplicates+程序性记忆层procedural_memory+PerceptionGate因果共生门控+分级存储归档ll_archive冷数据gzip稀疏CSV编码+去中心化拍卖路由auction_route+桶队信用分配bucket_brigade+per-agent成本计量cost_meter+熵结构分项降级+v2.4本体化(锚点类型系统/关系公理/描述逻辑推理/MCP动作绑定/小时级自演化)+记忆治理三层分离+召回管线+上下文预算+v2.5(双路召回分路归因+有界融合校准/两段式召回locate-fetch/自适应A-B精确符号检验+序贯/记忆授权双侧闸门+范围审计/有界重规划闸/FreeHand轻量运行时+每轮计量硬止损)+v2.5.5(ASR离线训练候选隔离schema与回归))"""
+"""Liquid Loop 工作区认知运行时 v2.5.5：禁向量活态液态神经网络。
+
+## 输入 / 输出槽位
+- 包级导出 workspace 状态、记忆、审计、熵度量、自旋转、重加权、压缩、召回管线等符号；版本号 __version__。
+
+## 现行判定条件
+- 禁向量：一致性判定走精确字符串匹配，不走余弦；运行时机制以各导出模块实现为准。
+
+## 历史与边界依据
+- v2.5.5 能力面：成核门槛 / 反证轨 / 老化回收 / 原理优先成核 / 因果演化 / 软取代 supersede / 治理查询 / 程序性记忆 / PerceptionGate / 分级存储归档 / 拍卖路由 / 桶队信用 / per-agent 成本计量 / 熵分项降级 / 本体化（锚点类型 / 关系公理 / 描述逻辑推理 / MCP 绑定 / 小时级自演化）/ 记忆治理三层分离 / 召回管线 / 上下文预算 / 双路召回归因 / 两段式召回 / 自适应 A-B 符号检验 / 记忆授权闸门 / 范围审计 / 有界重规划 / FreeHand 运行时 / 每轮计量硬止损 / ASR 离线训练候选隔离。
+"""
 __version__ = "2.5.5"
 
 from .workspace import (

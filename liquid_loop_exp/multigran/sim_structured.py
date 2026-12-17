@@ -1,10 +1,13 @@
-"""结构化相似度原语（液环禁向量铁律）——v2.0 多粒度记忆检索实验用。
+"""结构化相似度原语：v2.0 多粒度记忆检索实验用，守禁向量铁律。
 
-复用已蒸馏原语思想：
-- NCD 归一化压缩距离（zlib 实现，对应蒸馏 916b51c37b4b）
-- 字符级 bigram Jaccard（对应液环 find_duplicates 字符级比对）
+## 输入 / 输出槽位
+- 输入两条字符串；输出相似度（0.0–1.0）。
 
-零向量、零依赖（stdlib only）。
+## 现行判定条件
+- NCD 归一化压缩距离（zlib 实现）+ 字符级 bigram Jaccard；零向量、零依赖（stdlib only）。
+
+## 历史与边界依据
+- NCD 对应蒸馏 916b51c37b4b；bigram Jaccard 对应液环 find_duplicates 字符级比对。
 """
 import zlib
 
