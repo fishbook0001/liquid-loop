@@ -1,16 +1,18 @@
 """字面预处理与判定常量。本文件不再包含任何模型或向量。
 
-2026-12-15：bge-small-zh-v1.5 按用户要求下线，随后一度换成本地 Qwen3.5-4B
-做 same/different 判定——两次都把判定力押在外部权重上，违背液环零 LLM、
-零向量依赖的铁律。现在判定由 liquid_loop/intent/matcher.py 的字面骨架 Dice
-承担，本文件只保留零依赖的部分：
+## 输入 / 输出槽位
+- ``strip_evidence_header`` / ``strip_boilerplate`` / ``_prep``：正文预处理，剥出处块与模板。
+- ``DEC_SUPERSEDE`` / ``DEC_APPEND`` / ``DEC_DISJOINT`` / ``DEC_INSUFFICIENT``：判定三态常量。
+- ``semantic_available``：恒为不可用，供残留调用方走 skip 降级路径而不是崩。
 
-    strip_evidence_header / strip_boilerplate / _prep —— 出处块与模板剥离
-    DEC_* 三态常量
-    semantic_available —— 恒为不可用，供残留调用方正确 skip 而不是崩
+## 现行判定条件
+- 相似度判定由 ``matcher.py`` 字面骨架 Dice 承担；本文件不做相似度计算。
+- 调用方拿到不可用信号时走降级路径，不加载任何外部权重。
 
-原来的 bge 实现连同阈值标定记录一并删除：留着等于留一条随时能被接回去的旁路，
-而这条旁路正是问题本身。历史结论见 docs/intent_orchestration_map.md 与 git 历史。
+## 历史与边界依据
+- 2026-12-15：bge-small-zh-v1.5 下线；随后一度换本地 Qwen3.5-4B 做 same/different，两次都把判定力
+  押在外部权重上，违背零 LLM、零向量铁律。原 bge 实现连同阈值标定记录一并删除：留着等于留一条
+  随时能接回去的旁路，而旁路正是问题本身。历史结论见 docs/intent_orchestration_map.md 与 git 历史。
 """
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ import os
 import re
 from pathlib import Path
 
-# 灰区下界。默认 **不启用**（None）：这不是保守，是实测结论。
+# 灰区下界。默认不启用（None）：取值依据是实测分布，而非人为保守设定。
 #
 # 2026-12-11 在真实库 43 条规则 / 903 对上量过分布：
 #   中位数 0.5666，p90 0.6504，p99 0.7203，最低 0.3896

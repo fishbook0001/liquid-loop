@@ -1,14 +1,14 @@
-"""上下文预算控制器（蒸馏自 LC_459 DSH 上下文预算模式 + 液环 cognitive_budget.py 框架）。
+"""上下文预算控制器：按重要性降序堆叠证据直到预算耗尽。
 
-设计:
-  - 分离"框架逻辑"与"参数”（响应 LC_453 框架-参数分离候选）
-  - 给定 token 预算,按重要性降序堆叠证据直到预算耗尽
-  - 超出预算的证据移至 overflow,不丢弃（守液环零丢失铁律）
+## 输入 / 输出槽位
+- 输入：token 预算与候选证据；输出预算内条目与 overflow 条目（不丢弃）。
+- 模式：memory_only（仅 memory_entries）、raw_history（仅会话历史）、merged_rerank（双通道合并）。
 
-预算模式:
-  - memory_only: 仅从 memory_entries 选取
-  - raw_history: 仅从会话历史选取
-  - merged_rerank: memory + raw 双通道合并（对应 AgentCard.retrieval_modes）
+## 现行判定条件
+- 框架逻辑与参数分离；超出预算的证据移至 overflow，不丢弃（零丢失）。
+
+## 历史与边界依据
+- 蒸馏 LC_459 DSH 上下文预算模式，框架复用 cognitive_budget.py；模式对应 AgentCard.retrieval_modes。
 """
 
 from __future__ import annotations

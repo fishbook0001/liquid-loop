@@ -1,13 +1,15 @@
-"""workspace — 薄壳门面（2026-09-24 从 1912 行拆为 models + state + ops×3）。
+"""workspace 薄壳门面：唯一 re-export 汇聚点。
 
-**薄壳符号集等价铁律**：`from .workspace import X` 零改动。
-  实体：workspace_models（常量/dataclass） · workspace_state（WorkspaceState）
-        · workspace_ops_{1,2,3}（方法分片 Mixin）
-验证：split 前后 `dir(liquid_loop.workspace)` 冻结对比（57 名逐字一致）。
+## 输入 / 输出槽位
+- 对外符号集：``workspace_models``（常量 / dataclass / 枚举）、``workspace_state``（WorkspaceState）、
+  ``workspace_ops_{1,2,3}``（方法分片 Mixin）。
 
-**本文件是唯一的 re-export 汇聚点**：原 workspace.py 的模块级命名空间全部由这里转发，
-实体文件只保留自身实际引用的导入（依赖方向单向：facade → 实体，实体之间互不回头）。
-F401/F403 在本文件由 pyproject `per-file-ignores` 豁免——它就是设计上的转发面。
+## 现行判定条件
+- ``from .workspace import X`` 符号集零改动；依赖方向单向 facade → 实体，实体之间互不回头。
+- 本文件只做转发；F401/F403 由 pyproject per-file-ignores 豁免。
+
+## 历史与边界依据
+- 2026-09-24 从 1912 行单体拆为 models + state + ops×3；拆分前后 ``dir(liquid_loop.workspace)`` 冻结对比一致。
 """
 from __future__ import annotations
 

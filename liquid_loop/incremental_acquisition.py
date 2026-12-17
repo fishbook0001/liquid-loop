@@ -1,12 +1,15 @@
-"""记忆覆盖感知的增量获取（蒸馏 ProAct / 军师 #04 candidate02）。
+"""记忆覆盖感知的增量获取：先查覆盖率，再定检索深度。
 
-先查覆盖率，再决定检索深度，避免同一主题每次全量重搜：
-- coverage >= 0.8：reuse，不消耗预算
-- 0.2 <= coverage < 0.8：gap_search，只补缺口
-- coverage < 0.2：decompose，拆最多 3 个子问题
-- 预算 <= 0：insufficient_budget，不检索
+## 输入 / 输出槽位
+- 输入：主题覆盖率、预算、候选证据；输出 reuse / gap_search / decompose / insufficient_budget 决策。
 
-artifact 必须带 source_refs；无证据时抛 InsufficientEvidence，禁止编造。
+## 现行判定条件
+- ``coverage >= 0.8`` reuse，不消耗预算；``0.2 <= coverage < 0.8`` gap_search 只补缺口；
+  ``coverage < 0.2`` decompose，拆最多 3 个子问题；``预算 <= 0`` insufficient_budget，不检索。
+- artifact 必须带 source_refs；无证据抛 InsufficientEvidence，禁止编造。
+
+## 历史与边界依据
+- 蒸馏 ProAct / 军师 #04 candidate02；阈值 REUSE_THRESHOLD=0.8、DECOMPOSE_THRESHOLD=0.2。
 """
 
 from __future__ import annotations

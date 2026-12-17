@@ -1,11 +1,17 @@
-"""N2 任务契约校验器 — 蒸馏军师调研 #205 task-contract。
+"""N2 任务契约校验器：任务下发前的契约与副作用边界检查。
 
-五项契约：goal（目标）/ inputs（输入）/ boundaries（边界）/ acceptance（验收）/ stop（停止）
-三重边界：capability（能力）/ knowledge（知识）/ tool（工具）
-副作用先确认：goal / boundaries / stop 文本命中副作用关键词时，stop 必须显式声明，
-否则校验拒绝下发（契约定义"执行前"的边界；审批闸处理"执行中"的停下确认）。
+## 输入 / 输出槽位
+- 输入：``TaskContract``（goal / inputs / boundaries / acceptance / stop / boundary_kind / metadata）。
+- 输出：校验结果（ok + 缺失项报告）；``has_irreversible``、``uncovered_side_effects`` 供安全刹车复用。
+- 三重边界标签：capability（能力）/ knowledge（知识）/ tool（工具）。
 
-零依赖纯函数；守液环铁律（确定性规则、fail-open：异常返回 ok=False 报告而非抛断）。
+## 现行判定条件
+- 五项契约：goal、inputs、boundaries、acceptance、stop。
+- goal / boundaries / stop 命中副作用关键词时，stop 必须显式声明；未声明 → 校验拒绝下发。
+- 纯函数、零依赖；异常返回 ok=False 报告，不抛断编排（fail-open）。
+
+## 历史与边界依据
+- 蒸馏军师调研 #205 task-contract；契约定义「执行前」边界，审批闸处理「执行中」的停下确认。
 """
 from __future__ import annotations
 
@@ -16,7 +22,7 @@ from typing import Any, Optional
 # 三重边界标签
 TRIPLE_BOUNDARIES = ("capability", "knowledge", "tool")
 
-# 高风险副作用关键词（命中即要求 stop 声明；宁可多刹车不可漏刹车）
+# 高风险副作用关键词：命中即要求 stop 声明；未声明则校验拒绝下发。
 SIDE_EFFECT_KEYWORDS = (
     "delete", "rm ", "remove", "overwrite", "format",
     "send", "pay", "purchase", "transfer",

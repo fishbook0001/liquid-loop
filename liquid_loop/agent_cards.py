@@ -1,4 +1,14 @@
-"""Agent Card 注册表 (蒸馏自 Marvis a2a_cards/, LC_457 破甲落地)"""
+"""Agent Card 注册表。
+
+## 输入 / 输出槽位
+- 卡片目录：``AGENT_CARDS_DIR = ~/.liquid/agent_cards``；注册 / 查询 :class:`AgentCard`。
+
+## 现行判定条件
+- 卡片字段含 name、description、version 等；注册表负责本地持久化与检索。
+
+## 历史与边界依据
+- 蒸馏 Marvis a2a_cards/，LC_457 破甲落地。
+"""
 
 from __future__ import annotations
 

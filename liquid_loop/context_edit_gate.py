@@ -1,7 +1,14 @@
-"""上下文编辑门（蒸馏 Context Language Models / 军师 #05 candidate02）。
+"""上下文编辑门：按预算判定 fit / shrink。
 
-fit：允许增长，但结果必须落在预算内；shrink：任何增长都拒绝。
-微小 diff 不计为「真实编辑」。
+## 输入 / 输出槽位
+- 输入：基线与编辑后规模；输出 :class:`EditDecision`（allowed、rule、reason、baseline）。
+
+## 现行判定条件
+- fit：允许增长，结果必须落在预算内；shrink：任何增长都拒绝。
+- 微小 diff 不计为真实编辑：``TRIVIAL_TOKENS=32``、``TRIVIAL_FRACTION=0.01``。
+
+## 历史与边界依据
+- 蒸馏 Context Language Models / 军师 #05 candidate02。
 """
 
 from __future__ import annotations

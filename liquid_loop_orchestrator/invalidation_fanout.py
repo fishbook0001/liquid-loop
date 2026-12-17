@@ -1,8 +1,16 @@
-"""依赖关系上的失效候选扇出（STALE/CUPMem Type II propagated conflict 的本地规则映射）。
+"""失效候选扇出：沿依赖边扩大待裁定候选集，不执行退役。
 
-只扩大待裁定候选集：给定已变化的上游节点，沿 `depends_on` / `required_by` 逆依赖边
-找到可能受影响的下游节点。模块不删除、不取代、不改写任何记忆；最终退役决定仍交
-写入期裁定器。
+## 输入 / 输出槽位
+- 输入：已变化上游节点 ``changed_id``、锚点关系 ``relations``、遍历深度 ``max_depth``。
+- 输出 ``FanoutResult``：``root_id``、``affected_ids``、``edges``（含深度与关系类型）。
+
+## 现行判定条件
+- 依赖边：``depends_on``（source→target）；``required_by`` 取逆关系（target→source）；其余关系跳过。
+- BFS 受 ``max_depth`` 限制；``max_depth < 1`` 不展开；已访问节点不重复入队。
+- 模块不删除、不取代、不改写记忆；退役决定交写入期裁定器。
+
+## 历史与边界依据
+- 本地规则映射自 STALE/CUPMem Type II propagated conflict。
 """
 from __future__ import annotations
 

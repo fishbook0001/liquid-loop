@@ -1,7 +1,14 @@
-"""空闲算力预判的候选生成（蒸馏 ProAct / 军师 #04 candidate01）。
+"""空闲算力预判候选生成：只产候选，不直接交付。
 
-只生成候选，不直接交付；候选进入 DeliveryGate 后再决定 push/queue/store。
-输入是结构化事实（未完成目标、记忆缺口、下一步提示），不调用 LLM，避免把猜测伪装成预判。
+## 输入 / 输出槽位
+- 输入：结构化事实（未完成目标、记忆缺口、下一步提示）；输出 :class:`Candidate` 列表。
+
+## 现行判定条件
+- ``MAX_CANDIDATES=3``、``MIN_CONFIDENCE=0.6``；不调用 LLM，不把猜测伪装成预判。
+- 候选进入 DeliveryGate 后再决定 push / queue / store。
+
+## 历史与边界依据
+- 蒸馏 ProAct / 军师 #04 candidate01。
 """
 
 from __future__ import annotations

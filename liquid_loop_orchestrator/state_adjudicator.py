@@ -1,12 +1,20 @@
-"""写入期四态状态裁定（STALE/CUPMem 到液环现有证据状态的确定性映射）。
+"""写入期四态裁定：把证据冲突映射到封闭状态决策。
 
-四态封闭契约：
-  KEEP     新观察与旧状态相容，旧证据保留为活跃。
-  STALE    旧状态已失效，但没有确定替代证据；留作历史，退出当前前提。
-  REPLACE  冲突已有确定胜出证据，由上层执行软取代（supersede）。
-  UNKNOWN  冲突尚未解决；旧证据暂不得作为当前前提，等待后续证据。
+## 输入 / 输出槽位
+- 输入：``relation``（support / contradiction）、``loser_id``、``winner_id``、``invalidated``、
+  ``replacement_present``。
+- 输出 ``Adjudication``：``decision``、``reason``、``loser_id``、``winner_id``、``action_hint``、``unresolved``。
+- 决策封闭集：KEEP / STALE / REPLACE / UNKNOWN。
 
-纪律：纯 stdlib 规则、不调用 LLM；关系与胜出证据由调用方显式传入，模块不解析自然语言冲突。
+## 现行判定条件
+- contradiction + 存在胜出证据 → REPLACE（action_hint=supersede，unresolved=False）。
+- contradiction + 无胜出证据 → UNKNOWN（旧证据暂不作当前前提，unresolved=True）。
+- 非冲突且 ``invalidated`` → STALE（留作历史，退出当前前提）。
+- 其余 → KEEP。
+- 纯 stdlib 规则、不调用 LLM；关系与胜出证据由调用方显式传入，模块不解析自然语言冲突。
+
+## 历史与边界依据
+- 映射自 STALE/CUPMem 证据状态；软取代动作由上层执行，本模块只给裁定与 action_hint。
 """
 from __future__ import annotations
 

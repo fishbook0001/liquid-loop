@@ -1,9 +1,13 @@
-"""液环本地受控工具调度器（GenericAgent 思路的轻量化改写）。
+"""本地受控工具调度器：按工作区边界调度工具入口。
 
-本地机制名为 ``controlled-tool-dispatcher``。GenericAgent 是外部工具语义参考，
-本模块不代表原始 GenericAgent 完整系统，也不继承其完整前端、ADB、运行时装包、
-动态工具自写入或持久浏览器登录态。工具定义进入液环现有 ``ToolRegistry``，
-可执行入口由本调度器按工作区边界调度。
+## 输入 / 输出槽位
+- 本地机制 id：``controlled-tool-dispatcher``；工具定义进入现有 ``ToolRegistry``，可执行入口由本调度器调度。
+
+## 现行判定条件
+- 调度边界为工作区；GenericAgent 仅作外部工具语义参考。
+
+## 历史与边界依据
+- 轻量化改写；不继承原始 GenericAgent 的前端、ADB、运行时装包、动态工具自写入或持久浏览器登录态。
 """
 from __future__ import annotations
 

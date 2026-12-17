@@ -1,12 +1,16 @@
-"""N5 负载切换控制器 — 复用 auction_route.route + recall_filter.adaptive_recall（蒸馏 #203 RAID）。
+"""N5 负载切换控制器：包装拍卖路由与自适应检索，按负载切换协作模式。
 
-负载感知路由（统一控制器）：
-  load < 0.5  → redundant_verify 冗余交叉验证（多路互验提精度）
-  load >= 0.5 → specialized_capacity 弱耦合分工（省算力扩容量）
-  异常        → fail_open（路由悬空不崩 / 召回返回空 + 标记）
+## 输入 / 输出槽位
+- 输入：初始负载、阈值 ``REDUNDANT_THRESHOLD(0.5)``、可选 ``load_probe`` 回调；任务 bids、检索 query/candidates。
+- 输出：``mode()`` 协作模式；``route()`` → ``RouteDecision``；``recall()`` → ``(list, meta)``。
 
-负载度量来源：外部注入 load_probe（推荐复用 lc_perceive 真实负载探针或 cost_meter 用量），
-本组件不另造度量；探针异常回落缓存负载（fail-open）。
+## 现行判定条件
+- ``load < 0.5`` → redundant_verify（多路互验）；``load >= 0.5`` → specialized_capacity（弱耦合分工）。
+- 探针异常回落缓存负载；路由 / 检索异常返回空结果 + fail_open 标记，不抛断编排。
+- 负载度量由外部注入；本组件不另造度量。
+
+## 历史与边界依据
+- 复用 ``auction_route.route`` 与 ``recall_filter.adaptive_recall``；口径蒸馏 #203 RAID。
 """
 from __future__ import annotations
 

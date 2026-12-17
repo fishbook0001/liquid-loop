@@ -1,15 +1,14 @@
-"""age 文件加密 wrapper (蒸馏自 Marvis 本机数据零加密的反面教训, LC_457 破甲落地)
+"""文件级加密 wrapper：age 加密 / Keychain 存口令。
 
-Marvis 破甲洞察:
-  - Marvis 本机 38K 会话 + 3.5K 长期记忆 + 14 个人脸聚类 + 537 文件索引
-    全部明文 SQLite，无 SQLCipher，无文件级加密。
+## 输入 / 输出槽位
+- 输入：待加密 / 解密文件与口令引用；输出 .age 密文或明文。
 
-液环蒸馏:
-  ① 用 age 做文件级加密 — NaCl + X25519 现代加密，比 SQLCipher 轻
-  ② passphrase 存 macOS Keychain，不落盘
-  ③ 写盘自动 .age 加密，读盘自动解密
+## 现行判定条件
+- 写盘自动 age 加密，读盘自动解密；passphrase 存 macOS Keychain、不落盘。
+- 依赖 age 二进制（NaCl + X25519）与 macOS security Keychain API。
 
-依赖: age 二进制 (brew install age)；macOS security (Keychain API)
+## 历史与边界依据
+- LC_457 破甲落地；反面教训：Marvis 本机会话 / 记忆 / 聚类 / 文件索引全明文 SQLite，无 SQLCipher、无文件级加密。
 """
 
 from __future__ import annotations

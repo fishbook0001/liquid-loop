@@ -1,14 +1,17 @@
-"""审批决策账本（蒸馏 LoopForge #09 / 2026-12-03）。
+"""审批决策账本：可追责的审批状态迁移记录。
 
-核心不变量：
-  1. 人工批准不是布尔值，而是一条可追责的状态迁移：
-     ticket_id + session_id + node_id + attempt + approver_id + policy + decision + decided_at。
-  2. 同一 node 的 attempt 单调递增；旧 attempt 的 ticket 再审批 → StaleApproval。
-  3. 审批人必须在策略允许集合内；否则 ApprovalDenied。
-  4. reject/rework 必须带原因，并把 cancel_scope 记为 cancelled_nodes，供上层取消兄弟节点。
-  5. 直推共享分支不是“审批通过”，必须显式记 bypass，且 gate_bypassed=True。
+## 输入 / 输出槽位
+- 一条审批记录字段：ticket_id、session_id、node_id、attempt、approver_id、policy、decision、decided_at。
+- 持久化：``<root>/.liquid/approval_ledger.json``；纯标准库、零 LLM。
 
-持久化：``<root>/.liquid/approval_ledger.json``，纯标准库，零 LLM。
+## 现行判定条件
+- 同一 node 的 attempt 单调递增；旧 attempt 的 ticket 再审批 → StaleApproval。
+- 审批人不在策略允许集合内 → ApprovalDenied。
+- reject / rework 必须带原因，cancel_scope 记为 cancelled_nodes，供上层取消兄弟节点。
+- 直推共享分支不是审批通过；必须显式记 bypass，且 gate_bypassed=True。
+
+## 历史与边界依据
+- 蒸馏 LoopForge #09（2026-12-03）；审批是状态迁移，不是布尔值。
 """
 from __future__ import annotations
 

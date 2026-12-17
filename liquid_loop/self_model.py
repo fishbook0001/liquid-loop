@@ -1,6 +1,13 @@
-"""liquid_loop/self_model.py — 洞察三: 元认知层。
-液体环知道: 自己有哪些机制、每个机制今天触发了几次、效果如何、哪些该激活/停用。
-= mechanism registry + activation stats + outcome evaluation + auto-tuning recommendations.
+"""元认知层：机制注册表 + 触发统计 + 效果评估 + 自动调优建议。
+
+## 输入 / 输出槽位
+- 输出：已知机制清单（类型 / 状态 / 描述）、各机制触发次数与效果记录、激活 / 停用建议。
+
+## 现行判定条件
+- 注册表 ``MECHANISM_REGISTRY`` 登记能力；统计基于本机制当日触发记录与结果评估。
+
+## 历史与边界依据
+- 洞察三：液体环知道自身有哪些机制、触发几次、效果如何、哪些该激活或停用。
 """
 from __future__ import print_function
 

@@ -1,23 +1,15 @@
-"""两段式召回 — 先回定位、再按需取正文（PMM 可迁移点的最小落点）。
+"""两段式召回：先回定位、再按需取正文。
 
-背景与边界:
-  PMM（arXiv 2611.41408）的判据是「单轮检索的天花板不在排序，在证据召回本身」:
-  单轮 R@10 只有 38.4%，把 top-k 塞进提示词时，预算被正文吃掉，能"看见"的候选很少。
-  它的解法不是把排序调准，而是把记忆暴露成可下钻的对象（读取期再决定取舍）。
+## 输入 / 输出槽位
+- 输入：查询、锚点集合、策略与预算；``locate`` 返回 locators 与 overflow；``fetch`` 按 id 取回完整正文。
+- 定位记录 :class:`Locator`：id + gist + 分数，不含正文；``LOCATOR_GIST_CHARS=80``、``FULL_TEXT_CHARS=1000``。
 
-本模块只落一条不变量，不改检索算法、不改排序、不加模型:
-  **同一份 token 预算下，先回定位（id + 一句 gist + 分数），再按需 fetch 正文。**
+## 现行判定条件
+- 同一份 token 预算下先回定位（id + 一句 gist + 分数），再按需 fetch 正文；不改检索算法、不改排序、不加模型。
+- 信息不丢：每个 locator 都能用 id 取回完整正文；不引入代码执行或沙箱需求。
 
-  这样做不承诺"召回更高"——排序还是原来那套。它承诺的是:
-    1) 预算内可见的候选数显著变大（gist ≈ 80 字 vs 正文 ≤ 1000 字）
-    2) 信息不丢：每个 locator 都能用 id 取回完整正文（fetch）
-    3) 不引入代码执行、不引入沙箱需求（与 PMM 的 REPL 方案的关键区别）
-
-用法:
-    from liquid_loop.two_stage_recall import TwoStageRecall
-    ts = TwoStageRecall(anchors, strategy="hybrid", locate_k=50, budget=500)
-    locators, overflow = ts.locate("共识协议 版本")
-    full = ts.fetch([l["id"] for l in locators[:3]])
+## 历史与边界依据
+- PMM（arXiv:2611.41408）最小落点：单轮检索天花板在证据召回本身；本模块不承诺排序后召回率更高。
 """
 
 from __future__ import annotations

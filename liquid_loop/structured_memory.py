@@ -1,19 +1,16 @@
-"""StructMem 落地原语（军师 20261205_StructMem · 零 LLM）。
+"""StructMem 落地原语：结构化事件记忆的三条确定性机制。
 
-来源：arXiv:2604.21748 / ACL 2026 short《StructMem: Structured Memory for
-Long-Horizon Behavior in LLMs》。
+## 输入 / 输出槽位
+- 输入：事件 facts 与 interactions、锚点集合；输出结构化记录与周期整合后的跨事件摘要。
 
-只落三条可判定的机制，不做论文里的提示词抽取（需要 LLM）：
-  1. 事件级双视角绑定：facts（事件/状态/计划/偏好）与 interactions（赞扬/感谢/
-     请求等人际互动）写进同一条记录，共用同一个来源时间戳；`mentioned_at` 与
-     `ts` 分开存，回答「什么时候说的」和「什么时候发生的」。
-  2. 周期整合：缓冲区攒够 `window_seconds` 后批量处理，按锚点（实体/人物）召回
-     最近 `seed_k` 条历史种子，还原完整事件后再合成跨事件摘要，作为细粒度条目
-     之上的补充层。
-  3. 约束抑制伪关系：一组事件必须共享 ≥`min_shared` 个锚点且跨度 ≤`max_span`
-     才允许合成；不满足的留在缓冲区，不硬凑。
+## 现行判定条件
+- 双视角绑定：facts 与 interactions 写入同一条记录、共用来源时间戳；``mentioned_at`` 与 ``ts`` 分开存。
+- 周期整合：缓冲区攒够 ``window_seconds`` 后批量处理，按锚点召回最近 ``seed_k`` 条历史种子再合成摘要。
+- 伪关系抑制：一组事件共享 ≥ ``min_shared`` 个锚点且跨度 ≤ ``max_span`` 才允许合成；不满足留在缓冲区。
+- 纯 stdlib、确定性、无网络；不做需要 LLM 的提示词抽取。
 
-纯 stdlib、确定性、无网络。
+## 历史与边界依据
+- 军师 20261205_StructMem；来源 arXiv:2604.21748 / ACL 2026 short StructMem。
 """
 from __future__ import annotations
 

@@ -1,24 +1,15 @@
-"""bounded_replan.py — 有界重规划闸（蒸馏 TacoMAS, arXiv:2605.09539）
+"""有界重规划闸：限制计划改动的频率与单次改动处数。
 
-TacoMAS 的慢拓扑循环只做两件事：**隔 K 轮才动一次**、**一次只做一处 birth–death 编辑**。
-它同时给了理论理由：编辑率无界时，多智能体协作会震荡，收敛不到稳定均衡。
+## 输入 / 输出槽位
+- 输入：上一 tick 与当前 tick、上一计划条目与当前条目；输出判定结果 ``ok`` 与 ``reason``。
 
-这里只搬这两条约束，不搬它的多智能体框架：
+## 现行判定条件
+- 两次改动至少隔 ``min_interval`` 步；单次改动至多 ``max_changes`` 处（增、删、换各算一处）。
+- 纯标准库、零 LLM、不做语义判断，只比条目增删；K 与改动上限由调用方给定。
+- 首帧（prev_tick is None）放行：建计划不是改计划。
 
-    不变量：计划/结构只在慢循环改；两次改动至少隔 min_interval 步；
-            单次改动至多 max_changes 处（增、删、换各算一处）。
-
-用法：
-    from liquid_loop.bounded_replan import bounded_replan
-
-    d = bounded_replan(prev_tick=0, prev_items=["a", "b"], tick=8, items=["a", "b", "c"])
-    d.ok        # True
-    d.reason    # "ok" / "initial_plan" / "no_change" / "replan_too_fast:..." / ...
-
-设计边界：
-    - 纯标准库，零 LLM，不做语义判断——只比条目的增删；
-    - 不含业务策略：K 与单次改动上限由调用方给；
-    - 首帧（prev_tick is None）放行：建计划不是改计划。
+## 历史与边界依据
+- 蒸馏 TacoMAS（arXiv:2605.09539）；只搬慢拓扑循环两条约束，不搬多智能体框架。
 """
 from __future__ import annotations
 

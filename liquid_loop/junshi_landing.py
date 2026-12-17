@@ -1,12 +1,14 @@
-"""军师候选的稳定接线层（零 LLM）。
+"""军师候选稳定接线层：参数收敛与默认工作区，不复制业务逻辑。
 
-底层原语仍在各自模块：
-  - procedural_memory.ProceduralRegistry.apply_joint_edits
-  - approval_ledger.estimate_confidence
-  - audit.AuditChain.append_reasoning
-  - eval_governance.split_tasks / detect_leak / check_exempt / pair_arms
-    （junshi_doubao_20261208_03 · 来源 HKUDS/Game-Anything）
-本文件只做参数收敛与默认工作区，方便 CLI / server 复用，不复制业务逻辑。
+## 输入 / 输出槽位
+- 复用底层原语：ProceduralRegistry.apply_joint_edits、approval_ledger.estimate_confidence、
+  AuditChain.append_reasoning、eval_governance 的 split_tasks / detect_leak / check_exempt / pair_arms。
+
+## 现行判定条件
+- 本文件只做参数收敛与默认工作区接线，供 CLI / server 复用；业务判定留在各自原语模块。
+
+## 历史与边界依据
+- junshi_doubao_20261208_03，来源 HKUDS/Game-Anything；零 LLM。
 """
 from __future__ import annotations
 

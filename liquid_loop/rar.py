@@ -1,16 +1,18 @@
-"""RAR — Relation-Augmented Retrieval for Liquid Loop (v2, indexed).
+"""RAR — Relation-Augmented Retrieval for Liquid Loop (v2, indexed)：零向量结构化关系扩展检索。
 
-零向量 · 纯结构化关系扩展检索 + 时序感知 + 偏好显式索引。
+## 输入 / 输出槽位
+- 输入：候选记忆集合（按 ``agent_id`` 隔离）、查询文本。
+- 输出：``idx.recall(query, top_k=5)`` → ``[(id, score, meta), ...]``；``build_or_cache`` 建
+  token + 实体倒排索引与邻接表。
 
-效率核心：
-  - 索引 build 一次 (O(N))，建立 token+实体倒排索引 + 邻接表；
-  - recall 仅 O(命中实体数)，远低于基线全量 O(N) jaccard 扫描；
-  - 进程内缓存 (build_or_cache) 按 state.updated_at 失效，避免每次重建。
+## 现行判定条件
+- 索引：build 一次 O(N)；recall 仅按命中实体数展开，不做全量 O(N) jaccard 扫描。
+- 缓存：``build_or_cache`` 按 ``state.updated_at`` 失效，避免每次重建。
+- 枢纽实体：出现在超过 ``_HUB_CUTOFF(300)`` 条记忆的 token / 实体保留在倒排索引（种子定位用），
+  不参与建边，避免度数平方膨胀。
 
-接入：
-  cands = RARIndex.visible_candidates(state, agent_id)   # 隔离枚举(同 ll_recall)
-  idx   = RARIndex.build_or_cache(cands, version, agent_id)
-  hits  = idx.recall(query, top_k=5)                      # -> [(id, score, meta), ...]
+## 历史与边界依据
+- 纯结构化关系扩展 + 时序感知 + 偏好显式索引；不使用向量或模型权重。
 """
 from __future__ import annotations
 

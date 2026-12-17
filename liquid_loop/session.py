@@ -1,11 +1,14 @@
-"""蒸馏 #199 运行时健壮性：会话状态持久化 + 崩溃恢复 + 可控 abort。
+"""运行时健壮性原语：会话持久化、崩溃恢复、可控 abort。
 
-Pi Harness v2 把简单 agent loop 升级为运行时：Session 拆分、多 Lane、操作记录落盘、
-崩溃恢复、可控中止（写标记而非杀进程）、补齐缺失 tool results → 失败语义简洁、可续。
+## 输入 / 输出槽位
+- 输入：会话状态与操作记录；输出落盘快照、abort 标记、崩溃后重建的一致失败态。
 
-液环本仓库是记忆后端（无长任务 loop），本模块提供**通用原语**，供未来 agent loop /
-8790 server 接入：会话状态落盘、abort 写标记（不杀进程）、崩溃后补齐缺失 tool results
-重建一致失败态。零依赖：仅标准库。
+## 现行判定条件
+- abort 写标记，不杀进程；崩溃后补齐缺失 tool results，重建简洁可续的失败语义。
+- 纯标准库；本仓库为记忆后端、无长任务 loop，本模块供未来 agent loop / 8790 server 接入。
+
+## 历史与边界依据
+- 蒸馏 #199（Pi Harness v2）：Session 拆分、多 Lane、操作记录落盘、崩溃恢复、可控中止。
 """
 from __future__ import annotations
 

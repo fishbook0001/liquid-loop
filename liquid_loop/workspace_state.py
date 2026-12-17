@@ -1,7 +1,13 @@
-"""workspace_state — WorkspaceState 主体：dataclass 字段 + 三个 Mixin 组合。
+"""WorkspaceState 主体：dataclass 字段 + 三个 Mixin 组合。
 
-2026-09-24 从 workspace.py 拆分。方法体分片见 workspace_ops_{1,2,3}.py，
-Mixin 内 `self.xxx` 跨片调用由 Python MRO 在运行期解析，语义与单体类一致。
+## 输入 / 输出槽位
+- 输出：``WorkspaceState``；方法体分片在 ``workspace_ops_{1,2,3}.py``。
+
+## 现行判定条件
+- Mixin 内跨片 ``self.xxx`` 调用由 Python MRO 在运行期解析，语义与单体类一致。
+
+## 历史与边界依据
+- 2026-09-24 从 workspace.py 拆分；状态字段定义留在本文件，操作方法在 ops 分片。
 """
 from __future__ import annotations
 

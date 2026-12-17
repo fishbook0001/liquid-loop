@@ -1,17 +1,15 @@
-"""identity.py — 液环的 agent 身份原语。
+"""agent 身份原语：写侧入口必须带可归属身份 id。
 
-规则（2026-12-06 定）：任何 agent 调用写侧入口都必须带身份 id。
-没有身份 id 的写入不是「匿名写入」，而是不可归属的污染，直接拒绝。
+## 输入 / 输出槽位
+- 输入：调用方身份 id 与调用位置；``require_agent_id`` 返回校验通过的 id，非法即拒绝。
 
-用法：
-    from liquid_loop.identity import require_agent_id
-    who = require_agent_id(caller, where="publish_plan")
+## 现行判定条件
+- 格式：``^[a-z0-9][a-z0-9._:-]{1,63}$``（小写字母数字 + . _ : -，长度 2~64，首字符非符号）。
+- 占位值（anonymous / unknown / none / null / na / system / default）不算身份。
+- 库内不读环境变量兜底；身份只能由调用方显式传入，CLI 负责把 --agent / $LL_AGENT_ID 解析为显式参数。
 
-约定：
-    - 身份 id 只允许小写字母数字与 . _ : -，长度 2~64，首字符非符号；
-    - "anonymous" / "unknown" / "none" / "system" 等占位值不算身份；
-    - 库内不读环境变量做兜底，身份只能由调用方显式传入；
-      CLI 负责把 --agent / $LL_AGENT_ID 解析成显式参数。
+## 历史与边界依据
+- 规则定于 2026-12-06；无身份 id 的写入按不可归属污染直接拒绝。
 """
 from __future__ import annotations
 

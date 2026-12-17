@@ -1,9 +1,15 @@
-"""保形校准样本采集：把分类器概率分布落盘，待真实标签确认后喂给 conformal.calibrate。
+"""保形校准样本采集：分类器概率分布落盘，待真实标签确认后喂给 conformal.calibrate。
 
-边界：
-- 只追加记录，不判标签对错；未确认行（pending）不进入校准样本；
-- 零 LLM、零向量；probs 来自 userintent 字面分类；
-- 样本必须来自真实对话/写入流，本模块不生成、不编造标注 case。
+## 输入 / 输出槽位
+- 输入：一轮分类结果（probs 等）；记录追加到 ``intent_calibration.jsonl``。
+- 输出：pending 样本行；未确认行不进入校准样本集。
+
+## 现行判定条件
+- 只追加记录，不判标签对错；probs 来自 userintent 字面分类，零 LLM、零向量。
+- 样本必须来自真实对话 / 写入流；本模块不生成、不编造标注 case。
+
+## 历史与边界依据
+- 与 conformal.py 配套：本模块负责采集，校准阈值计算在 conformal。
 """
 
 from __future__ import annotations

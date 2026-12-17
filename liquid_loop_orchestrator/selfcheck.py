@@ -1,10 +1,14 @@
-"""单元自检 — 7 缺口组件（N1-N7）可运行验证。
+"""N1–N7 组件单元自检：标准库 + 本包组件的可运行验证。
 
-运行方式（在 liquid-loop 根目录）：
-    python3 -m liquid_loop_orchestrator.selfcheck
+## 输入 / 输出槽位
+- 运行方式：仓库根目录执行 ``python3 -m liquid_loop_orchestrator.selfcheck``。
+- 输出：全部断言通过 → exit 0；任一失败 → 打印明细并 exit 1。
 
-全部断言通过 → 打印 SELFCKECK ALL PASS 并 exit 0；任一失败 → 打印明细并 exit 1。
-零外部依赖；仅使用标准库 + liquid_loop 现有模块 + 本包组件。
+## 现行判定条件
+- 仅标准库 + liquid_loop 现有模块 + 本包组件；无外部依赖。
+
+## 历史与边界依据
+- 自检覆盖 7 缺口组件可运行性，不等同于线上质量评估。
 """
 from __future__ import annotations
 

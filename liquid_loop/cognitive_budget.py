@@ -1,15 +1,15 @@
-"""认知预算稳态器（落地 PEEK arXiv:2604.09932 固定预算驱逐）
+"""认知预算稳态器：固定预算下按重要性驱逐，驱逐不等于删除。
 
-把 PEEK 三模块蒸馏并适配液环：
-  Distiller     evidence.weight + anchor.value_score + recency → 蒸馏价值
-  Cartographer  价值 × (0.5+0.5*访问热度) × 流动性 → 重要性
-  Evictor       超额时驱逐最低重要性证据，标记 archived（冷归档，零丢失）
+## 输入 / 输出槽位
+- 输入：证据 / 锚点及其价值、访问热度、流动性；输出重要性排序与驱逐标记。
 
-设计哲学（呼应液环零向量/零丢失）：
-  驱逐 ≠ 删除。超预算证据标记 archived=True，从活跃检索集移出（recall 跳过），
-  但数据与审计链完整保留，可随时解冻。记忆系统因此维持"稳态预算"而非无限膨胀。
+## 现行判定条件
+- 蒸馏价值：evidence.weight + anchor.value_score + recency；重要性 = 价值 × (0.5 + 0.5×访问热度) × 流动性。
+- 超预算驱逐最低重要性证据，标记 archived（冷归档，recall 跳过）；数据与审计链保留，可解冻。
+- 预算来源：环境变量 LIQUID_EVIDENCE_BUDGET，默认 0 = 不限制。
 
-预算来源：环境变量 LIQUID_EVIDENCE_BUDGET（默认 0 = 不限制）。
+## 历史与边界依据
+- 落地 PEEK（arXiv:2604.09932）固定预算驱逐；守零丢失口径：驱逐 ≠ 删除。
 """
 from __future__ import annotations
 import os

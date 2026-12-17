@@ -1,20 +1,18 @@
-"""N1 编排核心 — 任务队列 + 生命周期 + 中央 assessor。
+"""N1 编排核心：任务队列、生命周期与中央难度评估。
 
-任务生命周期：pending → assigned → running → done | failed | awaiting_confirm | aborted
+## 输入 / 输出槽位
+- 输入：``TaskContract``；任务 id 与执行结果。
+- 输出：任务状态流转记录；生命周期 pending → assigned → running → done | failed | awaiting_confirm | aborted。
 
-主流程：
-  enqueue(contract)  → 契约校验（N2），合法则 assess 难度 → pending
-  precheck(task_id)  → 安全刹车预检（N4 三红线）→ 命中则 awaiting_confirm（交回人）
-  dispatch(task_id)  → 负载模式（N5）→ 拍卖路由 → assigned（assignee 胜出）
-  complete(task_id, result) → 验收门（N6）→ passed=done / failed（可 retry 重拍卖）
-  retry(task_id)     → 失败后重拍卖（attempt 上限 3）
-  abort(task_id)     → 中止（复用 liquid_loop.session.mark_abort）
+## 现行判定条件
+- enqueue：契约校验合法 → assess 难度 → pending；precheck：安全红线命中 → awaiting_confirm 交回人；
+  dispatch：负载模式 → 拍卖路由 → assigned；complete：验收门通过 → done，否则 failed；
+  retry：失败重拍卖，attempt 上限 3；abort：复用 session.mark_abort。
+- 中央 assessor：难度 0..10，确定性启发（验收 / 边界 / 停止 / 输入数量 + 目标长度），供拍卖路由使用。
+- 内部异常 → 任务 failed + error 记录，不崩编排（fail-open）。
 
-中央 assessor：难度编码 0..10（确定性启发：验收/边界/停止/输入数量 + 目标长度），
-供拍卖路由 task_state.difficulty 使用，补齐 auction_route 的中央评估缺口。
-
-fail-open：任何内部异常 → 任务 failed + error 记录，绝不崩编排。
-可选落盘：session_root 非 None 时复用 liquid_loop.session.save_session / load_session。
+## 历史与边界依据
+- N1 编排核心；契约校验 N2、安全刹车 N4、负载控制 N5、验收门 N6、记忆动作 N7 由对应组件承担。
 """
 from __future__ import annotations
 

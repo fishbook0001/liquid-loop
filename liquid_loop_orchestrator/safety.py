@@ -1,12 +1,17 @@
-"""N4 安全刹车装配 — 复用液环 guard.py 原语，不重复实现。
+"""N4 安全刹车装配：复用 guard 原语做升级判定与确认闸，不重复实现判定逻辑。
 
-三红线升级（蒸馏 #198 approval-escalation-gate）：
-  低置信(confidence<0.5) ∨ 不可逆(irreversible) ∨ 超预算(over_budget) → 交回人
-审批闸：confirm_gate(action, risk, auto_approve) —— 审批是方向盘纠偏，非终止
-能力菜单：CapabilityMenu —— 能力声明带风险等级，high 默认需确认
-感知门控：PerceptionGate —— 预算/负载/环境锚时效门（因果核心豁免 + fail-open）
+## 输入 / 输出槽位
+- ``SafetyBrake.check(confidence, irreversible, over_budget)`` → ``Escalation``
+  （escalate、redlines、detail）。
+- ``require_confirm(action, risk)`` → True 放行 / False 拦截待人工；能力菜单与感知门控方法透传 guard 组件。
 
-本模块只做"装配 + 决策簿记"，全部判定逻辑委托给 liquid_loop.guard。
+## 现行判定条件
+- 三红线命中任一即升级交回人：``confidence < 0.5``（low_confidence）、irreversible、over_budget。
+- risk=high 默认拦截；人工确认回调异常按不通过处理（fail-safe）。
+- 全部判定逻辑委托 ``liquid_loop.guard``；本模块只做装配与决策簿记。
+
+## 历史与边界依据
+- 三红线口径蒸馏 #198 approval-escalation-gate；审批是方向盘纠偏，不是终止。
 """
 from __future__ import annotations
 

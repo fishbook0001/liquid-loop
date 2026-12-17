@@ -1,17 +1,15 @@
-"""液环自评估（蒸馏自 U-OPSD arXiv:2608.06296，落地液环自检环节）
+"""无外部真值自评估：共识投票与散度工具。
 
-U-OPSD 核心：无外部真值自评估——采样 G 条 rollout → 多数投票 → 最长同意 rollout
-为伪解 → 沿不同意 rollout 前缀逐 token D_β 蒸馏。蒸馏到液环的「自检环节」：
+## 输入 / 输出槽位
+- 输入：候选答案集合、阈值 τ、概率分布；输出共识票比、是否触发、伪解标记与散度值。
 
-  - consensus_self_check(answers, tau)：给定一组候选答案（如 Vera 对同一提议的
-    多条推理路径 / 改写），算共识票比 frac + 是否达 τ 触发 + 伪解；无需外部真值，
-    即给 AI 提议做一致性自检打分。vera-self-evolve 可经 8790 /selfcheck 调用。
-  - diverg_beta(p, q, beta)：β-散度（β=0.5 JSD 对称 / β=1 reverse KL 非对称）。
-  - u_opsd_step：原版三步骤（token 级 rollout 分布版），留给有真实策略分布的 caller。
+## 现行判定条件
+- consensus_self_check(answers, tau)：无外部真值，按共识票比与 τ 判定一致性。
+- diverg_beta(p, q, beta)：β-散度（β=0.5 JSD 对称；β=1 reverse KL 非对称）。
+- u_opsd_step 为原版三步骤，留给有真实策略分布的 caller；纯标准库，异常 fail-open。
 
-与 vera-self-evolve v2「RSI 内化」强同构：U-OPSD 的「无外部真值自评估」正是
-自进化评估器的确定性落地——不依赖外部标注即可给提议打一致性分（紧致度=可信度）。
-零依赖：仅 Python 标准库（math, re, collections）。fail-open：异常由 caller 兜底。
+## 历史与边界依据
+- 蒸馏 U-OPSD（arXiv:2608.06296）；与自进化评估器 RSI 内化同构：不依赖外部标注打一致性分。
 """
 from __future__ import annotations
 

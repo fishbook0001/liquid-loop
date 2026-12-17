@@ -1,18 +1,27 @@
-"""用户意图类别——这是「人对 AI 助手说话」的意图，不是客服意图。
+"""用户意图分类：判断「用户想让助手干什么」，不是客服任务型意图。
 
-为什么另立一套，不复用 ATIS/CLINC 那套：
+## 输入 / 输出槽位
+- 输入：一句用户原文 ``text``；可选 matcher（字面相似度器）。
+- 输出（``classify_detail``）：``label`` 类别枚举值、``probs`` 各类概率（和为 1）、
+  ``top_score`` top1 原始字面相似度、``margin`` top1 与次高分差、``abstain`` 拒识标记、
+  ``matched_phrase`` 命中的 exemplar 原话。
+- 静态候选：``EXEMPLARS`` 十类原话；注册表 stable 短语在 ``exemplar_registry`` 层追加。
 
-  现有意图识别数据集几乎全是任务型对话（订票、查余额），意图是「用户想
-  办哪件事」。而这里要判的是「用户想让我干什么」——执行、纠正、继续、
-  确认、追加、抱怨。同一个 10 字短句，在客服里是查询，在这里可能是纠正
-  或抗议。硬套会得到 0% 的迁移效果（实测过，不在本文件）。
+## 现行判定条件
+- 每类分数 = 输入与该类全部候选短语的最大字面相似度；再经 softmax（``TEMP``）归一。
+- ``top_score ≤ 0.0``（与全部 exemplar 无词面重合）→ ``abstain=True``；调用方走
+  澄清 / 拒识分支，不采信 label。
+- 类别边界见各类枚举注释与 ``EXEMPLARS`` 原话；EXECUTE / CONTINUE 边界模糊，
+  靠短语数量控制，不另加规则。
 
-  另一个原因：ATIS 每句都自带完整语义对象（"从波士顿到纽约的航班"），
-  这里的真实语料大量是「继续」「好」「装」「A」——零指代、零对象。判定
-  依据只能是上下文与语用，不是句子内容。
-
-类别的来源：1843 轮真实语料分层抽样后手工归纳，十类覆盖了全部样本，没有
-出现归不进去的。exemplar 全部是原话，没有编造。
+## 历史与标定依据
+- 不复用 ATIS/CLINC：现有数据集全是任务型对话（订票、查余额），判「想办哪件事」；
+  本模块判「想让助手做什么」——执行、纠正、继续、确认、追加、抱怨。同一句短句
+  在客服里是查询，在这里可能是纠正或抗议；硬套迁移效果为旧实测结论，不在本文件复算。
+- 真实语料大量是「继续」「好」「装」「A」这类零指代、零对象短句；判定依据是上下文
+  与语用，不是句子内容。
+- 类别来源：1843 轮真实语料分层抽样后手工归纳，十类覆盖全部样本；exemplar 全部为
+  原话，未编造。
 """
 
 from __future__ import annotations
@@ -33,8 +42,11 @@ class UserIntent(str, Enum):
     SOURCE = "source"        # 投料：抖音链接、文件、外部素材
 
 
-# 每类 4-6 条真实原话。少于 4 条 prototype 不稳，多于 6 条开始互相污染
-# （EXECUTE 和 CONTINUE 的边界本来就模糊，exemplar 一多就互相吃）。
+# 每类 4-6 条真实原话。少于 4 条 prototype 不稳，多于 6 条开始互相污染。
+# 易混边界对照：
+#   EXECUTE —— 对既有方案下达动作，如「这些方向全量执行」；
+#   CONTINUE —— 推进未完成事项，如「继续」「修好吧」。
+# 两类边界本来就模糊，靠短语数量控制，不另加规则。
 EXEMPLARS: dict[UserIntent, tuple[str, ...]] = {
     UserIntent.EXECUTE: (
         "这些方向全量执行",
@@ -107,9 +119,9 @@ EXEMPLARS: dict[UserIntent, tuple[str, ...]] = {
 
 ALL = tuple(UserIntent)
 
-# 温度。bge 的余弦集中在 0.3~0.8 之间，不平移直接 softmax 会得到接近均匀
-# 的分布，保形集合永远是全集。0.05 是让 top1 与其余拉开约一个数量级的位置，
-# 不是调出来的最优值——这里没有验证集可调，写死并说明来源。
+# softmax 温度。原始字面相似度集中在窄区间，不平移会得到接近均匀的概率分布。
+# 条件：0.05 用于拉开 top1 与次高类别的概率差；无独立验证集可调，数值写死。
+# 改动前须重跑分类 case，同时核对两侧命中，不能只看总准确率。
 TEMP = 0.05
 
 
@@ -147,7 +159,7 @@ def classify_detail(text: str, matcher=None) -> dict:
     - ``abstain``：top_score 为 0（与全部 exemplar 无词面重合）时为 True，
       此时调用方应走澄清/拒识分支，而不是采信 label。
     """
-    raw = prototype_similarity(text, matcher)
+    raw, matched = _score_with_match(text, matcher)
     probs = _softmax(raw)
     top_enum = max(probs, key=probs.get)
     scores = sorted(raw.values(), reverse=True)
@@ -159,15 +171,33 @@ def classify_detail(text: str, matcher=None) -> dict:
         "top_score": top_score,
         "margin": margin,
         "abstain": top_score <= 0.0,
+        "matched_phrase": matched.get(top_enum, ""),
     }
+
+
+def _score_with_match(text: str, matcher=None) -> tuple[dict, dict]:
+    """返回 (类别原始分, 各类别命中的最佳短语)；候选 = 静态基线 ∪ 注册表 stable 条目。"""
+    from .matcher import similarity
+    from . import exemplar_registry as reg
+
+    scores: dict = {}
+    matched: dict = {}
+    for k, exs in EXEMPLARS.items():
+        phrases = reg.stable_phrases(k) if reg.enabled() else tuple(exs)
+        best_score, best_phrase = 0.0, ""
+        for e in phrases:
+            s = similarity(text, e)
+            if s > best_score:
+                best_score, best_phrase = s, e
+        scores[k] = best_score
+        matched[k] = best_phrase
+    return scores, matched
 
 
 def prototype_similarity(text: str, matcher=None) -> dict[str, float]:
     """语句与各类的最大字面相似度（softmax 之前的原始分数），供 OOD 判定使用。"""
-    from .matcher import similarity
-
-    return {k: max((similarity(text, e) for e in exs), default=0.0)
-            for k, exs in EXEMPLARS.items()}
+    scores, _ = _score_with_match(text, matcher)
+    return scores
 
 
 def label_of(text: str) -> str:

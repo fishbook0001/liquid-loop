@@ -1,14 +1,25 @@
 """分析层：在绑定关系上判定这句话对记忆意味着什么动作。
 
-四类动作，互斥：
-  QUERY     要召回，不写
-  SUPERSEDE 同一条规则的旧版本作废
-  APPEND    在已有规则上追加约束（旧版本仍然有效）
-  WRITE     新事实 / 新规则
-  IGNORE    不入记忆
+## 输入 / 输出槽位
+- 输入：用户原文 ``text``、候选记忆 ``candidates``（可空）、可选 ``matcher``。
+- 输出 ``IntentFrame``：``act``、``text``、``target``（绑定记忆 id，无绑定为空）、``score``、``reason``。
+- 动作枚举（互斥）：QUERY 召回不写 / SUPERSEDE 旧版作废 / APPEND 追加约束、旧版仍有效 /
+  WRITE 新事实新规则 / IGNORE 不入记忆。
 
-判定只依赖绑定结果与感知信号，不引入额外模型。每次判定都留 reason，
-便于事后对照 case 定位是感知漏了词、还是绑定分错了。
+## 现行判定条件
+1. 疑问且带指代（或缺规范词）→ QUERY，不写。
+2. 有候选：``judge3`` 判 SUPERSEDE → 命中；增量词且分数 < ``STRONG`` → APPEND，否则 SUPERSEDE；
+   未命中且成形规则句 → WRITE，否则 IGNORE。
+3. 无候选走字面绑定兜底：绑定分 ≥ ``BIND_MIN(0.45)``；有增量词 → APPEND；
+   top1–top2 分差 ≥ ``MARGIN_MIN(0.08)`` → SUPERSEDE；分差不足 → WRITE（不覆写）。
+4. 成形规则句无命中 → WRITE；祈使不成形 → 低置信 WRITE；其余 IGNORE。
+
+## 历史与边界依据
+- 判定只依赖绑定结果与感知信号，不引入额外模型；每次判定留 reason，便于事后区分感知漏词还是绑定分错。
+- ``STRONG`` 与 ``SIM_FLOOR(0.60)`` 对齐：判为同一件事后，增量词只写进 reason 供影子观察，
+  不再单独否决覆写；A/B 依据见源码阈值注释（临界点 C2 0.647，中间无合理值，只在「保留否决权 /
+  取消否决权」间选后者）。
+- 早期单靠原始字面重合在 C4/C15/C18 误判覆写（等于误删记忆）；剥壳与骨架化用于消解该交错。
 """
 
 from __future__ import annotations
@@ -139,7 +150,7 @@ def analyze(text: str, candidates: list | None = None, matcher=None) -> IntentFr
                 Act.SUPERSEDE, text, top.candidate_id, top.score,
                 ["bound", "margin=%.2f" % m] + top.evidence,
             )
-        # 有绑定但分差太小：说明可能是另一件事，宁可新写也不误删
+        # 有绑定但分差不足 MARGIN_MIN：可能是另一件事；走 WRITE 另起一条，不触发覆写
         return IntentFrame(
             Act.WRITE, text, top.candidate_id, top.score,
             ["ambiguous", "margin=%.2f" % m] + top.evidence,

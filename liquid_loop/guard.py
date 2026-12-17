@@ -1,12 +1,16 @@
-"""蒸馏 #197 + #198 守卫原语：能力菜单 + 升级刹车 + 确认闸。
+"""守卫原语：能力菜单 + 升级刹车 + 确认闸。
 
-#197 MCP 安全边界：能力描述/标签只是提示语，不是沙箱；隔离靠部署层。
-      → CapabilityMenu：声明带名字/参数/风险等级的能力；高危调用前插确认闸。
-#198 Agent 停下问人：升级条件 = 低置信 ∨ 不可逆 ∨ 超预算；审批=方向盘。
-      → should_escalate(confidence, irreversible, over_budget) + confirm_gate。
+## 输入 / 输出槽位
+- 能力菜单：声明名字 / 参数 / 风险等级的能力；``should_escalate`` 输出升级判定；``confirm_gate`` 输出放行与否。
+- 风险等级封闭集：``RISK_LEVELS = ("low", "medium", "high")``。
 
-液环 cli 已有 --force 确认雏形（cpe_check）；本模块提供通用原语，供破坏性操作接入，
-让「动作前问人」成为可配置策略而非散落各处的硬编码。零依赖：仅标准库。
+## 现行判定条件
+- 升级条件：低置信 ∨ irreversible ∨ over_budget，命中任一即交回人；审批是方向盘纠偏，不是终止。
+- 能力描述 / 标签只是提示语，不是沙箱；隔离由部署层承担。
+- 纯标准库；供破坏性操作接入，使动作前问人成为可配置策略。
+
+## 历史与边界依据
+- 蒸馏 #197（MCP 安全边界）+ #198（Agent 停下问人）；cli 的 --force 确认雏形在 cpe_check。
 """
 from __future__ import annotations
 

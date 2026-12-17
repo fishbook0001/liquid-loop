@@ -1,8 +1,13 @@
-"""
-赫布关联引擎（Hebbian Association Engine）
-基于洞察二：一起激活的记忆单元自动建立关联，关联强度随共现次数增加。
-参考D541大脑计算神经回路激活次数 + D527大脑可塑性。
-赫布法则：Neurons that fire together, wire together.
+"""赫布关联引擎：共现记忆单元的关联强度累积。
+
+## 输入 / 输出槽位
+- 输入：记忆单元对与共现事件；输出关联强度与持久化记录。
+
+## 现行判定条件
+- 一起激活的单元自动建立关联；关联强度随共现次数增加；含衰减常数与捷径阈值参数。
+
+## 历史与边界依据
+- 赫布法则：Neurons that fire together, wire together；参考 D541 神经回路激活次数 + D527 大脑可塑性。
 """
 import json
 import math

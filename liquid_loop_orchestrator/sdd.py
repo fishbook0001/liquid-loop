@@ -1,14 +1,16 @@
-"""N3 SDD 六阶段状态机 — 蒸馏军师调研 #201 sdlc-subagent-drive。
+"""N3 SDD 六阶段状态机：需求澄清到评审的纯逻辑流转。
 
-① INQUIRE 反问需求（先澄清真实目标，不直接执行跑偏）
-② SPEC    spec 分块确认（分块给人消化确认）
-③ DESIGN  设计签字（签字后进入执行）
-④ PLAN    计划含验收（清晰到无品味初级工也能做，附验收标准）
-⑤ EXECUTE 执行（TDD 红/绿、YAGNI、DRY 纪律，由外部派发）
-⑥ REVIEW  多 sub-agent 互查/验收（不通过回退 EXECUTE）
+## 输入 / 输出槽位
+- 输入：阶段迁移触发；``confirm_cb`` 注入 spec 确认 / 设计签字回调。
+- 输出：当前阶段状态与快照；人工交互由编排层 ask_user 接入。
 
-纯逻辑状态机，零依赖；spec 确认 / 设计签字通过注入回调（confirm_cb）完成，
-人工交互由编排层（ask_user）接入；状态快照可配合 liquid_loop.session 落盘。
+## 现行判定条件
+- 阶段：INQUIRE 反问需求 → SPEC 分块确认 → DESIGN 设计签字 → PLAN 计划含验收 → EXECUTE 执行 →
+  REVIEW 多代理互查；REVIEW 不通过回退 EXECUTE。
+- 纯逻辑状态机、零依赖；状态快照可配合 liquid_loop.session 落盘。
+
+## 历史与边界依据
+- 蒸馏军师调研 #201 sdlc-subagent-drive；执行由外部派发，本模块不跑任务。
 """
 from __future__ import annotations
 

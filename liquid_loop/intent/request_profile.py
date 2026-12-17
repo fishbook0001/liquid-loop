@@ -1,16 +1,20 @@
 """请求画像层：把一句粗需求拆成九个意图维度，标出缺失项并约束追问次数。
 
-来源对照：军师调研 q_20261217_1247（GitHub nidhinjs/prompt-master，SKILL.md
-九维意图表 + 硬规则「追问不超过 3 个问题」）。本地落地只取两条可审计原则：
+## 输入 / 输出槽位
+- 输入：用户原文 ``text``；``known`` 为上游已解析维度（非空值即视为该维度满足）。
+- 输出 ``RequestProfile``：``text``、``filled``、``missing``、``questions``；``complete`` = 无缺失维度。
+- 九维度：task / target_tool / output_format / constraints / input / context / audience /
+  success_criteria / examples。
 
-  1. 意图维度逐项核对：任务、目标工具、输出形态、约束、输入材料、上下文、
-     受众、成功判据、样例；缺失项才进入追问清单。
-  2. 追问次数硬上限：缺失维度再多，一次最多产出 MAX_CLARIFY_QUESTIONS 个问题，
-     不进入无限重问循环。
+## 现行判定条件
+- 维度满足：``known`` 非空，或文本命中该维度检测词集合；否则计入 ``missing``。
+- 追问清单只覆盖缺失维度，长度 ≤ ``MAX_CLARIFY_QUESTIONS(3)``，不进入无限重问循环。
+- 检测词是「字面命中标记」：命中只表示存在字面依据，不等于该维度已被充分定义。
 
-边界（与感知层一致）：本模块不判意图类别、不绑定记忆、不生成提示词；只做
-只读的完整性核对。判据全部是字面关键词，零 LLM、零向量依赖；宁可漏标一个
-维度，也不把模糊词硬判成已满足。
+## 历史与边界依据
+- 来源对照：军师调研 q_20261217_1247（nidhinjs/prompt-master 九维表 + 追问上限）；本地只取两条可审计原则。
+- 边界：本模块不判意图类别、不绑定记忆、不生成提示词；只读完整性核对；字面关键词判据，零 LLM、零向量；
+  漏标优于把模糊词硬判成已满足。
 """
 
 from __future__ import annotations
@@ -46,7 +50,8 @@ DIMENSION_LABELS: dict[str, str] = {
     "examples": "参考样例",
 }
 
-#: 每个维度的字面标记。只收可判定、可复核的词面；不加同义词自动扩展。
+#: 每个维度的字面命中标记（检测词，不是禁止规则）。命中只提供字面依据；只收可判定、
+#: 可复核的词面，不加同义词自动扩展。
 _MARKERS: dict[str, frozenset[str]] = {
     "task": frozenset({
         "帮我", "写", "做", "生成", "重构", "修复", "查", "分析", "部署",
@@ -119,7 +124,7 @@ class RequestProfile:
 
 
 def _hit(text_lower: str, markers: frozenset[str]) -> bool:
-    """子串命中，不做词边界切分；方向保守——漏标优于误标，边界由调用方知晓。"""
+    """子串命中，不做词边界切分；命中不足时漏标，不把模糊词判为已满足；边界由调用方知晓。"""
     return any(m in text_lower for m in markers)
 
 

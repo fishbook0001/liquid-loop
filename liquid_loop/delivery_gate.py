@@ -1,12 +1,15 @@
-"""效用感知三档交付门控（蒸馏 ProAct / 军师 #04 candidate03）。
+"""效用感知三档交付门控：把「值不值得打断用户」收敛为可复现算式。
 
-纯函数、零外部依赖。把「值不值得打断用户」收敛成一个可复现的算式：
-PushScore = clip(Value - Cost + 50, 0, 100)。
+## 输入 / 输出槽位
+- 输入：价值、成本等结构化事实；输出动作 push / queue / store / drop。
 
-- >=70：高优先级 push
-- >=40：queue（用户在线时可 push，但同一窗口只允许一条）
-- <40：store（静默入库）
-- 重复 / 同主题冷却 / 单主题超限：drop
+## 现行判定条件
+- PushScore = clip(Value - Cost + 50, 0, 100)；``>=70`` push；``>=40`` queue（同窗口仅一条）；
+  ``<40`` store；重复 / 同主题冷却 / 单主题超限 → drop。
+- 纯函数、零外部依赖。
+
+## 历史与边界依据
+- 蒸馏 ProAct / 军师 #04 candidate03。
 """
 
 from __future__ import annotations

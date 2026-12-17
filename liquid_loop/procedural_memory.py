@@ -1,23 +1,23 @@
-"""程序性记忆层（distill_registry 实现 · D3 + 几轮军师调研蒸馏整合）
+"""程序性记忆层：技能 / 配方（行动处方）作为独立记忆类型，与声明式记忆正交。
 
-蒸馏这几轮调研的「必要内容」，落地为液环一等公民组件：
+## 输入 / 输出槽位
+- 输入：任务标签、行动处方、成功证据、契约（inputs/outputs）；准入经三道验证门。
+- 输出：``ProceduralMemory`` 条目；``gate_status`` 状态 pending → shadow → canary → active，
+  或 rejected；可召回条件：``active`` / ``canary``。
+- 持久化：sidecar ``.liquid/procedural.json``，独立 fcntl 锁；不触碰 WorkspaceState 序列化。
 
-  - PlugMem(#124 / #170 第二信源): procedural(行动处方)记忆一等公民，按任务召回
-      → 本模块把「技能/配方」作为独立记忆类型，与声明式 Anchor/Evidence/Memory 正交
-  - Skill1(#169): 单一任务信号拆三份 → 此处落地为「选择/利用/蒸馏」三类信用：
-      选择信用 = 任务标签匹配度；利用信用 = 复用成功率；蒸馏信用 = 改进增量
-  - EvoC2F(#172): 验证门控技能进化(功能测试+契约验证+回归评估)+分阶段部署
-      (shadow→canary→active) + 不可逆操作交人工(↔ ops_gate 不可逆确认)
-  - RE-TRAC(#165, 已落 structured_note): 技能笔记用 {answer, evidence, open} 三组分
+## 现行判定条件
+- 路由：结构化 tag 精确 / 子串匹配；不使用 cosine / embedding。
+- 准入：确定性规则、零 LLM；任何异常返回安全默认（空列表 / 降级状态），不阻断主流程。
+- 晋级：回归成功率 ≥ ``REGRESSION_EPS(0.6)``；出 shadow 需使用次数 ≥ ``MIN_USES_SHADOW(3)``；
+  进 active 需 ≥ ``MIN_USES_ACTIVE``（= 2 × shadow 阈值）；功能门不过 → rejected；
+  被拒 / 降级条目保留，可审计、可解冻。
+- 不可逆技能晋级到 canary 后需人工放行（↔ ops_gate）。
 
-守液环铁律：
-  - 禁向量：任务路由用结构化 tag 精确/子串匹配，绝不 cosine / embedding
-  - 提取式/确定性：准入判定为确定性规则，零 LLM 依赖
-  - fail-open：任何异常返回安全默认(空列表/降级状态)，不阻断主流程
-  - 零丢失：被拒/降级的技能仍保留(gate_status=rejected)，可审计、可解冻
-
-持久化：sidecar `.liquid/procedural.json`，独立 fcntl 锁，不触碰 WorkspaceState 序列化
-（与 storage.py 同风格，但独立文件避免扩大 WorkspaceState 改动面）。
+## 历史与设计依据
+- 调研蒸馏来源：PlugMem(#124/#170) 第二信源、Skill1(#169) 三类信用（选择 / 利用 / 蒸馏）、
+  EvoC2F(#172) 验证门控 + 分阶段部署、RE-TRAC(#165) 笔记三组分 {answer, evidence, open}。
+- 与声明式 Memory（结晶自 ≥2 一致证据）正交：本模块记录「怎么做」，不记录「是什么」。
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from .context_compress import structured_note
 from .workspace import now
 
 
-# ── 阈值（环境变量可覆写，缺省保守）─────────────────────────────────────
+# ── 阈值（环境变量可覆写；缺省值来自规则需要与实测，非人为压低）─────────────
 def _env_float(name: str, default: float) -> float:
     try:
         v = float(os.environ.get(name, default))
@@ -154,8 +154,8 @@ class ProceduralRegistry:
     def _with_lock(self, fn):
         """对 sidecar 加排他锁后执行 fn，保证 load→modify→save 原子。
 
-        非阻塞锁 + fail-open：锁被占用(竞争/陈旧进程)时立即返回错误，
-        绝不阻塞调用方(否则会拖垮整个 HTTP 端点)。这符合液环 fail-open 铁律。
+        非阻塞锁 + fail-open：锁被占用（竞争 / 陈旧进程）时立即返回错误，不等待调用方；
+        锁竞争不阻断主流程，避免拖垮 HTTP 端点。
         """
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)

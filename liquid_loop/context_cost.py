@@ -1,9 +1,14 @@
-"""上下文编辑的前缀复用 FLOPs 计量（蒸馏 CLM / 军师 #05 candidate03）。
+"""上下文编辑前缀复用 FLOPs 相对计量。
 
-不是精确硬件计数，而是可复现的相对口径：
-- 未编辑：只 prefill 新增 token，复用上一轮完整前缀；
-- 中段编辑：从第一个不匹配点起，旧后缀要 re-prefill，新后缀要 prefill；
-- decode：每轮生成 token 照常计。
+## 输入 / 输出槽位
+- 输入：模型常量与编辑前后序列；输出可复现的相对成本口径（非精确硬件计数）。
+
+## 现行判定条件
+- 未编辑：只 prefill 新增 token，复用上一轮完整前缀。
+- 中段编辑：从第一个不匹配点起，旧后缀 re-prefill，新后缀 prefill；decode 每轮生成 token 照常计。
+
+## 历史与边界依据
+- 蒸馏 CLM / 军师 #05 candidate03。
 """
 
 from __future__ import annotations

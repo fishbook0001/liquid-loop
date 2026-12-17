@@ -1,10 +1,16 @@
-"""查询期当前态前提拦截（STALE/CUPMem Premise Resistance 的本地纯规则映射）。
+"""查询期前提拦截：判断证据能否作为当前作答前提。
 
-只判断一条证据能否作为作答前提：
-- 未归档、未被软取代、未失效、未被观察期拒绝；
-- 不属于上一轮裁定仍未解决（UNKNOWN / unresolved-current）的候选。
+## 输入 / 输出槽位
+- 输入：证据条目列表 ``items``、待排除的未解决候选 id 集合 ``unresolved_ids``。
+- 输出 ``PremiseFilter``：``retained`` 可进入当前态；``excluded`` 附排除原因留审计。
 
-模块不做相似度检索、不调用 LLM；过滤结果保留原对象，零删除、零改写。
+## 现行判定条件（命中任一即排除，原因逐条记录）
+- 未解决候选 unresolved-current；已归档 archived；被软取代 superseded；已失效 invalidated；
+  观察期拒绝 rejected。
+- 不做相似度检索、不调用 LLM；过滤保留原对象，零删除、零改写。
+
+## 历史与边界依据
+- 本地规则映射自 STALE/CUPMem Premise Resistance。
 """
 from __future__ import annotations
 

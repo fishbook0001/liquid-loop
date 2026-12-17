@@ -1,16 +1,16 @@
-"""N6 验收门 — 蒸馏 #205 验收契约 + #201 多 sub-agent 互查共识。
+"""N6 验收门：确定性规则检查 + 多代理投票共识。
 
-检查器（acceptance 规则子集，保持确定性、可解释）：
-  contains:<text>     结果须包含子串
-  not_contains:<text> 结果不得包含子串
-  regex:<pattern>     结果须匹配正则（re.search）
-  length>=<n>         结果文本长度 ≥ n
-  length<=<n>         结果文本长度 ≤ n
-  truthy              结果非空/非 None
-  file_exists:<path>  指定路径文件存在（相对路径基于 workdir）
+## 输入 / 输出槽位
+- 输入：结果文本、验收规则列表、多代理答案集合。
+- 输出：各规则判定结果；consensus 投票结论；异常 fail-open。
 
-互查共识：consensus(answers) 复用 liquid_loop.self_eval.majority_vote /
-consensus_self_check 做多 sub-agent 结果投票；异常 fail-open。
+## 现行判定条件
+- 规则子集：contains / not_contains / regex（re.search）/ length>=n / length<=n / truthy /
+  file_exists（相对 workdir）。
+- 共识复用 self_eval.majority_vote 与 consensus_self_check；检查器保持确定性、可解释。
+
+## 历史与边界依据
+- 蒸馏 #205 验收契约 + #201 多 sub-agent 互查共识。
 """
 from __future__ import annotations
 

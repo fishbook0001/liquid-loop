@@ -1,22 +1,16 @@
-"""液环召回相关性过滤（蒸馏自 RobSelf arXiv:2602.18822，落地 recall 过滤）
+"""召回相关性过滤：jaccard 主相关性之外的内容感知与错位容忍辅助打分。
 
-RobSelf 两大组件：
-  ① 错位感知特征转换器：局部窗口搜索吸收空间错位（无需预对齐）
-  ② 内容感知参考滤波器：按内容相似度保留/抑制参考（去噪）
-蒸馏到液环 recall：在 jaccard 主相关性之外，加一层「内容感知 + 错位容忍」的
-辅助相关性打分，并可选抑制近零权重噪声候选。
+## 输入 / 输出槽位
+- 输入：查询与候选记忆；输出附加 metadata 字段的候选列表（content_aware_weight、aligned_score）。
 
-  - content_aware_weight：token 词频向量的余弦相似度（分布级相关性）。
-    比 jaccard 更能识别「只共享个别稀有 token 的噪声候选」→ RobSelf 去噪。
-  - aligned_score：错位容忍对齐分 = max(jaccard, 含容度(q⊆c), 含容度(c⊆q))。
-    吸收查询与记忆间的措辞/语序错位（paraphrase / 子集包含），即 RobSelf ①。
+## 现行判定条件
+- content_aware_weight：token 词频向量余弦相似度（分布级相关性）。
+- aligned_score = max(jaccard, 含容度 q⊆c, 含容度 c⊆q)，吸收措辞 / 语序错位。
+- 默认仅增强、不重排 recall 顺序；仅当调用方显式给 θ∈(0,1) 时抑制 weight<θ 的噪声候选。
+- 异常 fail-open：返回原样，由 caller 兜底；纯标准库。
 
-零爆破半径设计：
-  - 默认仅增强（给每条候选附加两个 metadata 字段），绝不重排 recall 顺序。
-  - 仅当调用方显式给 θ∈(0,1) 时才抑制 content_aware_weight<θ 的噪声候选。
-  - fail-open：异常由 caller 兜底（返回原样）。
-
-零依赖：仅 Python 标准库（math, re, collections）。
+## 历史与边界依据
+- 蒸馏 RobSelf（arXiv:2602.18822）：错位感知特征转换器 + 内容感知参考滤波器。
 """
 from __future__ import annotations
 

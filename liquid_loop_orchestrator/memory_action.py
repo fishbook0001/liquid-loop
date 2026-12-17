@@ -1,17 +1,17 @@
-"""N7 memory_action 薄封装 — 统一动作名路由到液环现有机制（不复制实现）。
+"""N7 记忆动作薄封装：统一动作名路由到液环现有机制，不复制实现。
 
-动作表：
-  consolidate → WorkspaceState.add_evidence(support) —— 触发 _on_evidence_added 自适应结晶链
-  corrupt     → WorkspaceState.add_evidence(relation="contradiction") —— v0.8 反证轨降稳
-  merge       → WorkspaceState.merge_similar_anchors —— 锚点相似合并
-  attention   → WorkspaceState.recall / list_for + update_hebbian_associations —— 赫布注意增强
-  supersede   → WorkspaceState.supersede_evidence —— 证据胜出替换
-  dissolve    → WorkspaceState.dissolve_as —— 内存民主溶解
-  delete      → WorkspaceState.delete_as —— 软删除
-  lifecycle   → WorkspaceState.lifecycle_sweep —— 生命周期清扫
+## 输入 / 输出槽位
+- 输入：动作名 + 关键字参数；``WorkspaceState`` 实例或 ``state_loader`` 回调二选一注入。
+- 输出 ``ActionResult``：``ok``、``action``、``result``、``error``、``fallback``。
 
-设计：state 实例或 state_loader 回调二选一注入；统一 dispatch(name, **kw) 入口，
-未知动作/异常一律 fail-open（ok=False + fallback 标记），绝不抛断编排。
+## 现行判定条件
+- 动作映射：consolidate（support 证据）、corrupt（contradiction 反证）、merge（锚点合并）、
+  attention（召回 + 赫布关联更新）、supersede（胜出替换）、dissolve（民主溶解）、delete（软删除）、
+  lifecycle（生命周期清扫）。
+- 未知动作或执行异常 → fail-open：ok=False + fallback 标记，不抛断编排。
+
+## 历史与边界依据
+- 本模块只做门面路由；记忆实现留在 WorkspaceState，不复制到编排层。
 """
 from __future__ import annotations
 

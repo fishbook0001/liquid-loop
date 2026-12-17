@@ -1,20 +1,18 @@
-"""保形预测集——把「有多不确定」变成带覆盖率保证的候选集。
+"""保形预测集：把「有多不确定」变成带覆盖率保证的候选集。
 
-来源：Conformal Intent Classification and Clarification (CICC), Findings of
-NAACL 2024。核心就一件事：拿一个小的校准集，把分类器的置信度分数换成
-一个阈值，使得
+## 输入 / 输出槽位
+- ``calibrate(samples, alpha)``：``samples = [(probs_dict, y)]``，输出 qhat 阈值。
+- ``predict_set(probs, qhat)``：输出候选标签集合；空集 → 追问澄清。
 
-    P(真实意图 ∈ 预测集合) >= 1 - alpha
+## 现行判定条件
+- 覆盖率保证：``P(真实意图 ∈ 预测集合) >= 1 - alpha``，有限样本下分布无关成立；
+  这是数学保证，不是「调阈值调到看起来还行」。
+- 与现有做法区别：当前 ``weak`` 按 kind 硬判（self_zh 一律弱）；保形给可验证覆盖率，代价是需要校准集。
 
-这是有限样本下成立的分布无关保证，不是「调阈值调到看起来还行」。
-
-和我们现在做法的区别：现在 `weak` 是按 kind 硬判（self_zh 一律弱），
-正确率多少没人知道。保形给了可验证的覆盖率，代价是要一个校准集。
-
-**前提必须写清楚**：保证成立要求校准集与使用时的输入「可交换」
-（exchangeable）。对话轮次不满足——话题成簇，同一段对话里的句子高度相关。
-所以这里给出的覆盖率是在「随机抽轮次」口径下的，真实流式使用时会偏乐观。
-本文件不掩饰这一点：`coverage_note` 会把它带出来。
+## 历史与边界依据
+- 来源：Conformal Intent Classification and Clarification (CICC), Findings of NAACL 2024。
+- 前提限制：保证要求校准集与使用输入可交换（exchangeable）；对话轮次话题成簇、不满足可交换性，
+  覆盖率在「随机抽轮次」口径下成立，流式使用偏乐观；``coverage_note`` 会带出该限制，不掩饰。
 
 用法：
     qhat = calibrate(samples, alpha=0.1)          # samples: [(probs_dict, y)]
