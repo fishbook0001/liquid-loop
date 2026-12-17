@@ -1,13 +1,13 @@
-"""Tool Self-Report 协议（蒸馏自 LC_460 VIVA·喂 mobile-mcp 模式）。
+"""工具自报告协议：工具 schema / 版本 / 参数边界对外公开。
 
-mobile-mcp 洞察 (LC_460):
-  - mobile-mcp 通过 accessibility tree 读 UI,工具"自报告"参数与状态
-  - 目标: 服务端 Agent 同样公开工具 schema + 版本 + 参数边界,便于 LLM 正确调用
-  
-液环适配:
-  - ToolDef dataclass: {name, description, parameters, returns, risk, version}
-  - ToolRegistry: 中心注册表,支持动态注册/卸载
-  - LLM-ready schema export: 输出为 JSON,可直接注入 system prompt
+## 输入 / 输出槽位
+- ``ToolDef``：name、description、parameters、returns、risk、version；``ToolRegistry`` 中心注册表，支持动态注册 / 卸载；schema 导出为 JSON，可直接注入 system prompt。
+
+## 现行判定条件
+- 服务端 Agent 公开工具 schema + 版本 + 参数边界，便于 LLM 正确调用。
+
+## 历史与边界依据
+- 蒸馏 LC_460 VIVA · mobile-mcp 模式；mobile-mcp 通过 accessibility tree 读 UI、工具自报告参数与状态。
 """
 
 from __future__ import annotations

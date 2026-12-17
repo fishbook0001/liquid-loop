@@ -1,15 +1,15 @@
-"""liquid_loop/ontology_reasoner.py — v2.4 本体化 Phase2：轻量描述逻辑推理机。
-基于 relation_constraints.py 的公理系统，实现：
-1. 概念包含（subsumption）：A generalizes B ∧ B generalizes C → A generalizes C
-2. 实例类型推导：a instanceOf B ∧ B generalizes C → a instanceOf C
-3. 对称补全：contradicts(A,B) → contradicts(B,A)
-4. 逆关系推导：supersedes(A,B) → superseded_by(B,A)
-5. 冲突检测：支持+矛盾在同一对锚点间共存
-6. OWL-DL 兼容的类表达式（简化：仅支持原子类 + 传递角色）
+"""本体化 Phase2：轻量描述逻辑推理机，基于 relation_constraints 公理系统。
 
-零破坏性：纯函数工具，不修改 state.json。查询时调用，结果仅写入新 anchor/relation。
+## 输入 / 输出槽位
+- 输入：概念、实例、关系断言；输出包含推导、类型推导、对称补全、逆关系推导与冲突检测结果。
 
-参考：OWL 2 EL Profile 子集（仅 GCIs + Role Chains + 传递角色），覆盖液环实际需求的 80%。
+## 现行判定条件
+- 概念包含：A generalizes B ∧ B generalizes C → A generalizes C；实例类型：a instanceOf B ∧ B generalizes C → a instanceOf C。
+- 对称补全：contradicts(A,B) → contradicts(B,A)；逆关系：supersedes(A,B) → superseded_by(B,A)；冲突检测：支持 + 矛盾在同一对锚点间共存。
+- 纯函数工具，不修改 state.json；查询时调用，结果仅写入新 anchor / relation。
+
+## 历史与边界依据
+- v2.4 Phase2；OWL 2 EL Profile 子集（GCIs + Role Chains + 传递角色），覆盖液环实际需求约 80%。
 """
 from __future__ import print_function
 

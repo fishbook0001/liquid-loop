@@ -1,15 +1,13 @@
-"""框架-参数分离（蒸馏自 LC_459 DSH 模式 + 液环 v2.3.0 架构整理）。
+"""框架-参数分离：执行逻辑与运行时配置经 ConfigPort 解耦。
 
-核心思路:
-  - 框架 = 执行逻辑 (不可变,零 side effect)
-  - 参数 = 运行时配置 (环境变量 / CLI flag / JSON 文件)
-  - 二者通过 ConfigPort 协议解耦,框架只读端口,不读全局状态
+## 输入 / 输出槽位
+- ``FrameworkConfig`` 统一读取入口（env > cli > default）；``ConfigPort`` 抽象协议供测试注入；``describe()`` 返回参数清单。
 
-落地形态:
-  - FrameworkConfig: 统一读取入口 (env > cli > default)
-  - ConfigPort: 抽象协议,方便测试注入
-  - 所有模块统一从本模块读参数,不再直接 os.environ
-  - schema 自文档: describe() 返回参数清单
+## 现行判定条件
+- 框架 = 执行逻辑（不可变、零 side effect）；参数 = 运行时配置（环境变量 / CLI flag / JSON 文件）；框架只读端口，不读全局状态；模块统一从本模块读参数，不直接 os.environ。
+
+## 历史与边界依据
+- 蒸馏 LC_459 DSH 模式 + 液环 v2.3.0 架构整理。
 """
 
 from __future__ import annotations

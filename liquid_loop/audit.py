@@ -1,3 +1,14 @@
+"""轻量级审计链：每次变更追加 SHA256 链式哈希。
+
+## 输入 / 输出槽位
+- 输入：变更条目；输出链式哈希审计记录。
+
+## 现行判定条件
+- 每条变更追加到审计链，哈希沿前一条链接形成可校验链。
+
+## 历史与边界依据
+- 审计原语；供 approval_ledger、junshi_landing 等模块复用。
+"""
 from __future__ import annotations
 
 import hashlib
