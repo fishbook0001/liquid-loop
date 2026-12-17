@@ -1,11 +1,14 @@
-"""liquid_loop/lifecycle_hourly.py — v2.4 本体化 Phase4：自演化增强。
-将 anchor_lifecycle_sweep 增强为：
-1. 支持按小时级频率执行（而非仅日历日）
-2. 活跃度自动分级（hot/warm/cold/frozen）→ 驱动价值密度自动调整
-3. 孤儿检测（无证据 anchor 自动归档候选）
-4. 热点自动提升（新证据爆发锚点自动升级为 hot）
+"""本体化 Phase4：anchor 生命周期 sweep 的小时级自演化增强。
 
-零破坏性：仅扩展 sweep 逻辑，不破坏原有 anchor_lifecycle_sweep()。
+## 输入 / 输出槽位
+- 输入：anchor 集合与活跃度证据；输出：hot / warm / cold / frozen 分级、归档候选与升级结果。
+
+## 现行判定条件
+- 支持小时级频率执行；活跃度自动分级驱动价值密度调整；无证据 anchor 进入孤儿归档候选；新证据爆发锚点自动升级 hot。
+- 仅扩展 sweep 逻辑，不破坏原有 anchor_lifecycle_sweep()。
+
+## 历史与边界依据
+- v2.4 Phase4。
 """
 from __future__ import print_function
 

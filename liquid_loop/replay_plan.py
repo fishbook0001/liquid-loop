@@ -1,14 +1,14 @@
-"""确定性重放计划 — 成功轨迹固化为可重放计划（蒸馏 RoboAgentLab，军师 #03）。
+"""确定性重放计划：成功轨迹固化为可重放计划。
 
-机制：
-  - 已解决 session → canonical call trace → ReplayPlan
-  - 计划可导出为 units / tools / code 三种格式
-  - 重放前必须校验环境锚点；锚点漂移或缺失 → abort，绝不在漂移环境里盲跑
+## 输入 / 输出槽位
+- 输入：canonical call trace + 环境锚点 dict；输出：ReplayPlan；重放产生同构调用序列。
 
-契约：
-  in : canonical call trace + 环境锚点（dict）
-  out: ReplayPlan；重放产生同构调用序列
-  edge: 锚点缺失/不一致 → ReplayAnchorMismatch（执行器一次都不调用）
+## 现行判定条件
+- 已解决 session → canonical call trace → ReplayPlan；计划可导出 units / tools / code 三种格式。
+- 重放前必须校验环境锚点；锚点漂移或缺失 → ReplayAnchorMismatch，执行器一次都不调用，绝不在漂移环境盲跑。
+
+## 历史与边界依据
+- 蒸馏 RoboAgentLab，军师 #03。
 """
 
 from __future__ import annotations

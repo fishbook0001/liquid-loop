@@ -1,3 +1,14 @@
+"""通用时间 / 路径 / 文本工具与生命周期效率编码常量。
+
+## 输入 / 输出槽位
+- ``now`` 返回 UTC ISO 时间；``uid`` 返回唯一标识；``_derive_lifecycle_thresholds`` 由常量推导归档阈值；``_tokenize`` 做零依赖分词。
+
+## 现行判定条件
+- LIFECYCLE_ACCURACY_PRIORITY=0.85（α，偏向保留准确性、防误归档）；LIFECYCLE_ENTROPY_COST_WEIGHT=0.15（β，熵增成本权重）；LIFECYCLE_MEMORY_HORIZON=180×86400（回忆效用半衰期，与 rar.py 180 天衰减对齐）。
+
+## 历史与边界依据
+- 常量原属 workspace 顶部，随阈值推导函数迁入本模块。
+"""
 from __future__ import annotations
 
 from datetime import datetime, timezone

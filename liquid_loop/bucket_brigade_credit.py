@@ -1,30 +1,16 @@
 #!/usr/bin/env python3
-"""
-bucket_brigade_credit.py — Bucket-Brigade 信用分配原语（蒸馏 DeepMind arXiv:2610.22201 + Harvard/MIT MPT 2610.22322）
-=========================================================================================================================
-集体结果 -> 局部训练信用，替代中央 credit assignment。同构液环 distill 归因 / 价值记账。
+"""Bucket-Brigade 信用分配原语：集体结果 → 局部训练信用，替代中央 credit assignment。
 
-论文核心（已一手核验）：
-  - 2610.22201：decentralized workflows 中，信用沿"成功链路"向后传递，每个 agent 的
-    局部训练信用由其促成的下游成功部分决定（bucket-brigade：信用像桶一样沿链路传递）。
-  - 2610.22322 (Yilun Du, Harvard/MIT MPT)：self-orchestration in decentralized agent
-    swarms，学习"谁该为集体结果负多少责"——即去中心化 credit assignment。
+## 输入 / 输出槽位
+- ``assign_credit(collective_outcome, contributions, links=None)`` → ``dict[agent_id, weight]``。
 
-本原语把它极简成零依赖、可被 liquid_loop / vera 编排 import 的通用信用分配底座：
-  assign_credit(collective_outcome, contributions, links=None) -> dict[agent_id, weight]
+## 现行判定条件
+- 信用沿成功链路向后传递；每个 agent 的局部信用由其促成的下游成功部分决定；CHAIN_DECAY=0.5 为链路传导衰减系数。
+- 保留信用绝对值（不强制归一化到 sum=1）；fail-open：空贡献返回 {}；负激活截断为 0；floor 保底避免全零梯度消失。
+- 仅标准库、3.9.6 兼容。
 
-与液环同构：
-  - 信用沿链路向后传递 ↔ 液环 distill 归因（某条蒸馏资产的"价值"由下游消费成效反推上游）。
-  - 集体结果 -> 局部权重 ↔ 液环价值记账（记忆资产的 importance / weight 由 recall 成效更新）。
-  - 去中心化 credit assignment ↔ 权限网关：信用分配不依赖中央评分，而是沿贡献链路计算。
-
-设计约束（蒸馏铁律）：
-  - 保留信用**绝对值**（不强制归一化到 sum=1）：正 outcome 整体信用高、负 outcome 整体低，
-    各 agent 相对比例由 activation 决定 —— 这样集体结果的好坏能反映到信用总量上。
-  - fail-open：空贡献返回 {}；负激活截断为 0；floor 保底避免全零梯度消失。
-
-依赖：仅 Python 标准库。零外部依赖。生产路径 3.9.6 兼容。
-接活范式：落 liquid_loop 包 + __init__ 导出 + bridge 消费方正对照。
+## 历史与边界依据
+- 蒸馏 DeepMind arXiv:2610.22201 + Harvard/MIT MPT 2610.22322；同构液环 distill 归因 / 价值记账。
 """
 from __future__ import annotations
 
