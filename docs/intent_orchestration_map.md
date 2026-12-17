@@ -1,6 +1,6 @@
 # 意图编排与军师台账技术地图（宏观 → 微观）
 
-更新时间：2026-12-16。代码基线：`liquidloop-core/` 与 `/Volumes/Fishbook/液环/junshi/`。
+更新时间：2026-12-17。代码基线：`liquidloop-core/`（全量回归 837 passed / 22 skipped / 4 xfailed / 0 failed）与 `/Volumes/Fishbook/液环/junshi/`（registry 闸门 7 passed，dual / report 对账 issues=0）。
 
 ## 0. 结论先行
 
@@ -52,6 +52,12 @@
 - 但 pending 标题里的“删除”“推送”不能自动把当前零指代短语升级成 `irreversible` 或 `external`。
 - 副作用动词必须由当前语句显式表达；高风险级别进入 `clarify`，不自动派发。
 
+**观察帧 / 结论帧分层（2026-12-17 实测接线）**
+
+- 观察帧：`liquid_loop/intent/sidecar.py::observe_turn(text) -> dict`，输出 `label / abstain / top_score / margin`；由 `freehand_local.LocalSession.run` 的 `_observe_intent` 调用，记录到 `session.intent_sidecar` 与 journal `intent_sidecar`。只读：不改写 transcript、不追加消息、不触发工具、不参与派发决策；导入失败返回 `None`，主循环照常运行。
+- 结论帧：`liquid_loop/intent/analysis.py::analyze(text, candidates=None, matcher=None) -> IntentFrame`，产出覆写判定结论；判定器异常降级 `insufficient`，不产出覆写帧。
+- 两帧职责分离，不存在第二个判定后端；边界耦合复发时复核，不新增判定后端（对照备忘 G3，状态 mitigated）。
+
 ### L2 编排与执行层
 
 **模块**：`liquid_loop_orchestrator/orchestrator.py`
@@ -64,6 +70,9 @@
 | `OrchestratorCore.precheck(task_id)` | 安全刹车预检 |
 | `OrchestratorCore.dispatch(task_id)` | 按出价/路由派发执行代理 |
 | `OrchestratorCore.complete(task_id, result)` | 验收结果；验收不通过则任务不冒充完成 |
+| `progress_guard.py` | `precheck_action(contract, action, state)` / `postcheck_result(contract, action, result, state)`；生产调用点 `orchestrator.py:224` / `:278` | 动作前复核契约 schema、inputs 接地、重复动作签名；结果复核越界与事实冲突。现状不复核目标对象身份在规划后变更（备忘 G1，待离线夹具复现漂移用例） |
+| `refuse_rules.py` | `match_prohibited_condition(text)` / `refuse_condition_record(condition)` | 确定性禁止条件注册表纯函数判定；**当前无生产调用点**（骨架，阻塞于 refuse 契约冻结，备忘 B4 / G2）。模块禁止导入 safety / orchestrator / storage / memory_action / Bid / route |
+| `liquid_loop/approval_ledger.py`（不在 `liquid_loop_orchestrator/` 下） | `ApprovalLedger`, `ApprovalRecord`, `StaleApproval` | 审批票据台账；`status` ∈ waiting / approved / rejected / reworked / bypassed，`decision` ∈ approve / reject / rework / direct_push；未接入编排派发链路；无「只读观察 vs 动作委派」模式枚举（备忘 G4，待 B6 卡片契约与显式授权） |
 
 **契约模块**：`liquid_loop_orchestrator/contract.py`
 
@@ -110,7 +119,7 @@
 ### 2.1 数据流
 
 1. 调研报告 Markdown 落盘，§六写候选 JSON。
-2. 候选登记进共享 `junshi_registry.json`；私有 `~/.workbuddy/distill/distill_registry.json` 是双账本镜像。
+2. 候选登记进共享 `junshi_registry.json`（唯一真相源）。私有 `~/.workbuddy/distill/distill_registry.json` 随 WorkBuddy 于 2026-12-15 物理删除，双账本机制整体废止；`check_dual_registry.py` 文件名保留，功能已改为单账本自洽检查，不访问私有路径。
 3. `feed_junshi.py` 跑 wire-gate / ab-gate；未授权只 dry-run。
 4. 授权后写入 8790 `/remember`；`/list` 复查 `memory_id`。
 5. `check_recall.py` 跑正向冷查询与负向查询，回写 `recall_status`、rank 列表、负向 rank、验收时间。
@@ -123,12 +132,12 @@
 | `orchestrator/pre_landing_check.py` | 报告标识、证据锚、章节、评级、落地判断、反方视角、推荐标签检查 |
 | `orchestrator/check_report_registry.py` | 报告候选 JSON 与 registry 的存在性、`memory_id`、applied 状态、`distill_type` 对账 |
 | `orchestrator/check_registry.py` | 当前 `LC_` / `junshi_` 域严格校验：缺失 status、重复 ID；历史遗留只输出 HINT |
-| `orchestrator/check_dual_registry.py` | 共享主账与私有账本 applied 条目一致性 |
-| `orchestrator/check_recall.py` | 冷查询召回验收；同一 registry_id / memory_id 在 `tools`、`items` 两段的匹配行都回写，并同步双账本 |
-| `orchestrator/debt_state.py` | 债务状态枚举、退役行与活跃 fed 候选公共判定；R1b、R2b 与双账本口径共用 |
+| `orchestrator/check_dual_registry.py` | 单账本自洽检查：status 不得缺失；applied 条目必须有 `memory_id`；不访问 `~/.workbuddy` 或任何私有路径 |
+| `orchestrator/check_recall.py` | 冷查询召回验收；同一 registry_id / memory_id 在 `tools`、`items` 两段的匹配行都回写（单账本两段同步） |
+| `orchestrator/debt_state.py` | 债务状态枚举、退役行与活跃 fed 候选公共判定；R1b、R2b 与单账本口径共用 |
 | `orchestrator/sync_index.py` | 报告索引可定位性校验 |
 | `orchestrator/aigc_guard.py` | AIGC 头块/正文污染扫描 |
-| `orchestrator/closure_pipeline.py` | 收口管线；R2b 读取共享台账，要求已投喂候选有 `recall_status=pass`；私有账本由 `check_dual_registry.py` 对账 |
+| `orchestrator/closure_pipeline.py` | 收口管线；R2b 读取共享台账，要求已投喂候选有 `recall_status=pass`；台账自洽由 `check_dual_registry.py` 检查 |
 | `feed_junshi.py` | 唯一投喂入口；wire-gate、ab-gate、幂等去重、`memory_id` 双侧回写 |
 
 ### 2.3 台账字段口径
@@ -142,6 +151,7 @@
 - `recall_negative_rank`: 负向查询中目标记忆出现的 rank；未出现为 `None`。
 - `recall_checked_at`: 验收时间，ISO 秒级时间戳。
 - 债务状态由 `debt_state.py` 统一判定：`open` / `mitigated` / `retired` / `waiting-data` / `closed`；退役行保留证据，但不进入活跃 fed 候选校验。
+- `recommendation` 为投喂前路由标签；`--apply` 写入成功、状态切 `applied` 后该字段被清除，台账只保留已落地结论与 `memory_id` / 召回验收记录。
 
 ## 3. 一次任务的完整调用链
 
@@ -215,7 +225,7 @@ L0 收到结构化结果；失败/阻塞时重新规划或向用户澄清
 | 问题 | 修复位置 | 结果口径 |
 |---|---|---|
 | 投喂成功后 `register-only` 状态未切 applied | `feed_junshi.py._writeback_memory_id` | 空状态、candidate、register-only 均可在成功写入后切到 applied；rejected 等人工结论不覆盖 |
-| recall fail 被存储成功掩盖；同 ID 在 tools/items 两段只回写一段 | `check_recall.py.writeback_recall` + `closure_pipeline.py` R2b | 召回结论回写双账本、两段匹配行；缺失或 fail 都阻断完整收口 |
+| recall fail 被存储成功掩盖；同 ID 在 tools/items 两段只回写一段 | `check_recall.py.writeback_recall` + `closure_pipeline.py` R2b | 召回结论回写 `tools` / `items` 两段匹配行；缺失或 fail 都阻断完整收口 |
 | 报告 JSON 与 registry 双写漂移 | `check_report_registry.py` + closure R1b | 对账存在性、memory_id、applied 状态、distill_type |
 | 历史债务与当期问题混在一起 | `check_registry.py` | `LC_` / `junshi_` 当前域 FAIL；其余历史条目 HINT |
 | pending 风险词被 continue/confirm 继承 | `intent_plan._escalate_auth` | 授权升级只看当前语句；pending 只提供任务对象与能力 |
@@ -233,6 +243,13 @@ L0 收到结构化结果；失败/阻塞时重新规划或向用户澄清
 | OOD 失效模式无目录与回归锚点 | `docs/intent_audit/ood_failure_modes.md` + `tests/test_intent_ood_failure_modes.py` | 10 条模式按原型/头/保形分类复核当前基线；锁定空集合/多候选 → ask、uncalibrated 兜底、OOD 阈值休眠现状；不新增派发护栏 |
 | 校准集重复与原型原话泄漏待清洗 | `experiments/intent_engine/audit_20261212/clean_calibration.py` + `calibration_clean.jsonl` + `calibration_clean_ledger.json` | 清洗集 106 行；118 = 106 + 12（重复 7 + 泄漏 9 − 行级重叠 4）；幂等；原始 `live/` 文件哈希未变，产物不进入生产路径 |
 | theory 候选登记前无可读 wire 预览 | junshi `feed_junshi.preview_wired()` / `preview_wired_by_id()` / CLI `--preview` | 只读快照含 core/extra tokens、落点路径、调用点与判定；复用 `judge_wired` 等既有口径；投喂硬门与 register-only 状态不变 |
+| 分类器零重合静默归到首位 | `userintent.classify_detail(text, matcher)` | `top_score == 0`（与全部 exemplar 无词面重合）时 `abstain=True`；`classify()` 返回形状与行为不变，旧调用方零改动；abstain 标记目前只记录，不触发澄清兜底 |
+| 意图侧车未接入主循环 | `intent/sidecar.py::observe_turn` → `freehand_local.LocalSession.run._observe_intent` | 只读旁路：记录 `session.intent_sidecar` 与 journal；不改写 transcript、不追加消息、不触发工具、不参与派发决策；导入失败返回 `None` |
+| 影子覆写判定无 outcome 回填；undo 恢复后证据状态脱节 | `intent/shadow.py::reconcile` / `reconcile_state` + `storage.restore_undo` | 按 `anchor_id` 分组证据回填待判定记录（confirmed / rejected / pending，不提前判 rejected）；undo 覆盖快照后 fail-open 重跑 reconcile，计数计入返回字典 `intent_reconcile`；异常不阻断恢复 |
+| 承接短语四处重复维护；normalize 未接入判定预处理 | `intent/phrases.py`（CONTINUE / SAME / CONFIRM / EXPAND / ANAPHOR / CONTINUE_OR_SAME）+ `matcher.skeleton` | 共享短语集合单点维护，旧本地别名保留测试引用；骨架抹除取值槽前先过 `normalize` 同义归一；gate 18 case 回归保持通过 |
+| Freefall 上游四原则对照（调研 `junshi_doubao_20261217_01`） | junshi registry 4 条 theory 候选 → 8790；本地落点复核见备忘 §2.G | G3（观察 / 结论分层）本地已被 sidecar / analysis 覆盖（mitigated）；G1（动作前身份漂移复核）、G2（确定性快路径共享闸门）、G4（审批模式分级）保持原状，待本地故障证据、refuse 契约冻结或显式授权；本轮生产代码零改动、未新增生产枚举或 state 字段 |
+
+> 意图引擎七轮整改的完整条目、测试编号与基线变化见 `docs/intent_engine_review_20261217.md` §7；本表只登记与编排链路直接相关的落点。
 
 ### 5.1 外部参考对照：LoopDrive 循环架构（arXiv:2612.06316v1）
 
@@ -252,7 +269,7 @@ LoopDrive 将 ViT 编码器与轨迹解码器改为共享循环块以压缩参�
 
 - 核心意图与记忆回归：48 passed（`test_intent_plan` 27、`test_invalidation_fanout` 3、`test_premise_guard` 2、`test_state_adjudicator` 3、`test_bounded_replan` 11）。
 - 2026-12-12 收口新增规则与回归：`test_intent_boundary_rules.py` 45 passed、`test_intent_ood_failure_modes.py` 19 passed；全量 `pytest tests/` = **670 passed / 3 xfailed / 0 failed**（基线 606 + 45 + 19）。
-- `orchestrator/test_registry_gates.py`：6 passed。
+- `orchestrator/test_registry_gates.py`：7 passed。
 - `check_registry.py --quiet`：PASS，issues=0；`check_dual_registry.py --quiet`：PASS，issues=0。
 - 两份当前报告 closure：R0/R1/R1b/R2/R2b/R3 全部 PASS；退役行只显示 retired，不再作为活跃 fed 候选阻断。
 - `sync_index.py --verify`：G4 PASS。
@@ -261,12 +278,14 @@ LoopDrive 将 ViT 编码器与轨迹解码器改为共享循环块以压缩参�
 - 保形预测测试：11 passed；空预测集合动作已从 reject 改为 ask；规划层 `_conformal_decision` 仍将 reject 降级为 ask。
 - 收口产物：边界规则 `docs/intent_audit/label_boundary_rules.md`；失效模式目录 `docs/intent_audit/ood_failure_modes.md`；校准集清洗台账 `experiments/intent_engine/audit_20261212/calibration_clean_ledger.json`（清洗集 106 行；118 = 106 + 12，重复 7 + 泄漏 9 − 行级重叠 4 = 12）。
 - 2026-12-16 本地调度器与审计回归：`test_failure_pair_audit.py` 7 passed；`test_local_controlled_tool_dispatcher.py` 14 passed；全量 `pytest tests/` = **766 passed / 22 skipped / 4 xfailed**。本地审计直接函数与 CLI smoke 通过；本地调度器文件链路、路径穿越拦截、禁用 code_run、注入浏览器/审批/SOP 调度 smoke 通过。
+- 2026-12-17 意图引擎整改收口与 Freefall 投喂复核：全量 `pytest tests/` = **837 passed / 22 skipped / 4 xfailed / 0 failed**；`check_dual_registry.py` 与报告对账 `check_report_registry.py` 均 PASS，issues=0。Freefall 4 条 theory 候选已 applied 入 8790（memory_id：G1 `477b757fbf3e`、G2 `b9c05c383038`、G3 `916f8166e880`、G4 `bebadf25fe60`）；四条负向查询均未进入 top-5。
 - 本地运行时模块地图：`docs/local_runtime_modules.md`；记录本地失败配对审计、液环本地受控工具调度器、上下文压缩、结构化事件记忆、程序性 SOP 记忆和工具注册表的调用边界。
 
 ### 未清债务（不得记为已完成）
 
 - 5 条冷查询 fail 记忆已按授权从 8790 删除；共享/私有台账共 20 行标记 `retired` + `closed-removed`，保留 `memory_id`、rank 与冷查询证据备查。这不是召回通过，只是运行时失败资产退役留痕。
 - 历史台账缺 `status` 与重复 ID 已做可逆元数据清账：缺状态回填为中性历史标签；重复 ID 保留两行信息，副本改 `__legacy-dup-*`；备份位于 `junshi/_scratch/ledger-backup/`。此操作不等于历史条目通过业务验收。
+- Freefall 4 候选冷召回复核（top-k 5，agent=doubao）：G4 3/3 pass；G1 1/3、G2 2/3、G3 1/3 fail。未命中查询为上游 GUI 措辞，与本地规则书词汇不重叠；检索口径与既有 C1 债务同类，不改检索器、不回填生产阈值。本地落点：G3 已被 sidecar / analysis 覆盖；G1（身份漂移复核）、G2（快路径共享闸门）、G4（审批模式分级）无本地故障证据或授权，未改生产守卫、refuse 路径与审批枚举。
 - theory 候选 wire 预览（**已落地**，junshi 1.2.6）：`feed_junshi.preview_wired()` / `preview_wired_by_id()` 与 CLI `--preview` 提供登记/投喂前只读快照（core/extra tokens、落点路径、模块外调用点、`judge_wired` 判定）；判定口径复用 `judge_wired`/`wire_tokens`/`runtime_call_sites`，未复制第二份判据；硬门仍在 `cmd_feed` 内 `verify_wired`，未过闸 theory 保持 register-only。残余后续：批量预览、与 closure 管线 R2 标签联动、`post_feed` 阶段批量审计。
 - ACON / GenericAgent 来源边界（2026-12-16 实测口径）：本地只验证受控调度器与失败配对审计；原始 GenericAgent 的完整前端、ADB、运行时装包、动态工具自写入、持久浏览器登录态和真实浏览器/网络调用未验证。ACON 本地未做任务成功率或误删状态 A/B，论文中的压缩收益不得外推为液环本地轨迹成功率提升。当前环境缺 ruff，静态 lint 未跑通，文档不记为 lint 通过。
 - 意图模型治理——本轮已收口：

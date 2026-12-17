@@ -1,6 +1,6 @@
 # 本地运行时模块与机制地图
 
-更新时间：2026-12-16。代码基线：`liquidloop-core/liquid_loop/`。
+更新时间：2026-12-17。代码基线：`liquidloop-core/liquid_loop/`；全量回归 837 passed / 22 skipped / 4 xfailed / 0 failed。
 
 本文只记录液环本地、确定性运行时内的模块、公共符号、调用方式和边界。外部模型权重、LoRA 蒸馏、Agent 训练、基准 runner、真实浏览器驱动和设备 ADB 能力不在本地运行时范围内。
 
@@ -219,6 +219,7 @@ sops = registry.recall_for_task("patch a workspace text file", top_k=3)
 
 - 本地失败配对审计定向测试：7 passed。
 - 液环本地受控工具调度器定向测试：14 passed。
-- 全量回归：766 passed / 22 skipped / 4 xfailed。
+- 全量回归：837 passed / 22 skipped / 4 xfailed / 0 failed（2026-12-17）。
 - 本次运行时 smoke 已验证：本地审计直接函数 + CLI；本地调度器文件链路、边界拦截、注入依赖调度和 SOP 落库。
 - 调度器成功只代表本地受控工具可用，不代表原始 GenericAgent 的完整前端、设备控制或浏览器自动化能力可用。
+- 编排层守卫、拒绝规则与审批台账（`progress_guard.py` / `refuse_rules.py` / `approval_ledger.py`）的接线现状见 [intent_orchestration_map.md](intent_orchestration_map.md) L2 层，不在本文本地运行时清单内。
