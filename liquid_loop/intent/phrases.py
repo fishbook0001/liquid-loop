@@ -1,11 +1,13 @@
 """承接 / 确认 / 追加 / 回指短语的单一共享词表。
 
-## 槽位
+## 输入 / 输出槽位
 - ``CONTINUE`` 推进未完事项；``SAME`` 重复上一轮做法；``CONFIRM`` 确认批准；``EXPAND`` 在已有约束上追加。
 
-## 现行规则
-- 集合为 frozenset，纯字面、无模型依赖；context、coupling_gate、intent_plan 共用本表，
-  避免同一承接短语多处漂移。
+## 现行判定条件
+- 集合为 frozenset，纯字面、无模型依赖；context、coupling_gate、intent_plan 共用本表，避免同一承接短语多处漂移。
+
+## 历史与边界依据
+- 无外部模型标定；与 lexicon.py 同为纯字面 frozenset。
 """
 
 from __future__ import annotations
