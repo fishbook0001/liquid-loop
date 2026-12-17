@@ -1,30 +1,14 @@
-"""液环记忆分类+自动归纳（蒸馏自 Marvis knowledgebase.db, LC_457 破甲落地）
+"""记忆分类 + 自动归纳：anchor 聚类成 topic，访问热度驱动生命周期。
 
-Marvis 破甲洞察:
-  - Marvis 的 knowledgebase.db 自动生成 topic (topic_id, topic_name, topic_type,
-    topic_category, summary, suggestions, last_llm_request_time)
-  - 每条 memory 标 type (knowledge / gotcha / preference / workflow)
-  - 按 accessed_times + last_accessed_at + status(active/terminated/pending) 三维生命周期
+## 输入 / 输出槽位
+- 输入：anchor（concept / person / project / event / evidence / mechanism / principle / general_rule）与访问痕迹；输出 topic anchor（type="mechanism"）、promote / demote 生命周期状态与评估 / 检索标注。
 
-蒸馏到液环:
-  ① 将 anchor.type (concept/person/project/event/evidence/mechanism/principle/general_rule)
-     自动聚类: 同 type + 共享关键词 → 生成 topic anchor (type="mechanism")
-  ② 访问热度驱动的 promote/demote lifecycle (7 天扫描)
-  ③ 遗忘曲线 importance + 1 时提升稳定性
+## 现行判定条件
+- ① 同 type + 共享关键词 → 生成 topic anchor；② 访问热度驱动 promote / demote lifecycle（7 天扫描）；③ 遗忘曲线 importance +1 时提升稳定性。
+- 写入契约（LC_462 M1/D02）：每次 write_memory 必须携带 source_ptr = {file, range, content_hash}，无 source 则 fail-fast；CoverageGauge（LC_458 A2）：写入前计算 source vs summary 关键词覆盖率，低于阈值（默认 0.7）触发告警或拒绝；Benefit-Tax Sweep（LC_458 A3）：7 天扫描末尾追加 benefit_tax_report；Source-RAG（LC_458 A1）：AgentCard.retrieval_modes 声明 memory+raw_history 合并 rerank；Certified Evaluation（LC 469 RSIHub）：写入产出绑定评估条件 + 评估器版本，评估链路独立于写入方法，结果防篡改、可审计回溯。
 
-── 第二波蒸馏 (2026-10-30, 军师调研 LC_458+462) ──────────────────────────────
-  ④ Exact Sources 写入契约 (LC_462 M1/D02): 每次 write_memory 必须携带
-     source_ptr = {file, range, content_hash} 三元组; 无 source 则 fail-fast
-  ⑤ Faithfulness CoverageGauge (LC_458 A2): 写入前计算 source vs summary 的
-     关键词覆盖率, <阈值(默认 0.7) 触发告警或拒绝
-  ⑥ Benefit-Tax Sweep (LC_458 A3): 7 天扫描末尾追加 benefit_tax_report,
-     记录访问效率净值 (access_count / staleness_score)
-  ⑦ Source-RAG 双通道检索 (LC_458 A1): AgentCard.retrieval_modes 字段声明
-     本 agent 是否支持 memory+raw_history 合并 rerank
-
-── 第三波蒸馏 (2026-10-31, 军师调研 LC 469 RSIHub) ──────────────────────────
-  ⑧ Certified Evaluation (RSIHub 原则落地):写入产出绑定评估条件 + 评估器版本,
-     评估链路独立于写入方法,结果防篡改,可审计回溯。
+## 历史与边界依据
+- 蒸馏 Marvis knowledgebase.db，LC_457 破甲落地；第二波 2026-10-30（LC_458+462）；第三波 2026-10-31（LC 469 RSIHub）。
 """
 
 from __future__ import annotations

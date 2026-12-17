@@ -10,7 +10,17 @@ if TYPE_CHECKING:
     from .workspace import WorkspaceState, Anchor
 
 class SelfRefineEngine:
-    """液环后向自进化引擎。借鉴 MemMA 原位自进化三步法。"""
+    """后向自进化引擎：借鉴 MemMA 原位自进化三步法。
+
+    ## 输入 / 输出槽位
+    - 输入：当前任务结果与历史反馈；输出自改进后的记忆 / 规则更新。
+
+    ## 现行判定条件
+    - 仅在自进化流程内读写 state；边界以引擎方法实现为准。
+
+    ## 历史与边界依据
+    - 借鉴 MemMA 原位自进化三步法。
+    """
 
     def __init__(self, state: WorkspaceState):
         self.state = state

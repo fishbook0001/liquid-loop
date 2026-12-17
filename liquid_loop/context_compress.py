@@ -1,17 +1,14 @@
-"""长会话/长上下文提取式压缩（蒸馏自 Octomind condense.rs，落地液环）
+"""长会话 / 长上下文提取式压缩：选行保留，非生成式摘要。
 
-把外部 runtime 的「提取式上下文压缩」蒸馏为液环一等公民组件：
-  - 超阈值触发 → 选行保留（非生成式摘要）
-  - 单条 < MIN_CANDIDATE_TOKENS 绝不触碰
-  - 压后 ≥ 压前则保留原文（no-gain 保护）
-  - 任何异常保留原文（fail-open）
+## 输入 / 输出槽位
+- 输入：上下文文本与 token 计数；输出压缩后文本；no-gain / 异常场景保留原文。
 
-契合液环哲学：零向量、确定性、零丢失。
-压缩仅裁剪噪声行，原文语义结构（决策/错误/文件路径/代码/结论）保留；
-底层 storage 完整存档，「蒸馏」与「归档」互不干扰。
+## 现行判定条件
+- 超阈值触发选行保留；单条 < MIN_CANDIDATE_TOKENS 绝不触碰；压后 ≥ 压前则保留原文（no-gain 保护）；任何异常保留原文（fail-open）；压缩仅裁剪噪声行，决策 / 错误 / 文件路径 / 代码 / 结论等语义结构保留。
+- 触发阈值：环境变量 LIQUID_CONTEXT_COMPRESS_TOKENS（默认 0 = 不压缩），与 LIQUID_EVIDENCE_BUDGET 运维风格一致；底层 storage 完整存档，蒸馏与归档互不干扰。
 
-触发阈值：环境变量 LIQUID_CONTEXT_COMPRESS_TOKENS（默认 0 = 不压缩），
-与 LIQUID_EVIDENCE_BUDGET 运维风格一致。
+## 历史与边界依据
+- 蒸馏 Octomind condense.rs，落地液环；契合零向量、确定性、零丢失哲学。
 """
 from __future__ import annotations
 

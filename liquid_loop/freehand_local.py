@@ -1,27 +1,14 @@
-"""FreeHand 本地化轻量运行时（军师 20261205_FreeHand · 源码 a60d2bf 本地化集成）。
+"""FreeHand 本地化轻量运行时：照源码语义重写的单文件版本，非整包 vendoring。
 
-上游：microsoft/FreeHand（MIT）。本文件是**照着源码语义重写的单文件版本**，不是整包 vendoring：
-上游 186 个 `.py` / 24 MB，含 TUI、桌面端、Web、四种 provider、MCP、快照、导出；
-本机只需要它真正的那条主干，所以只留四件东西：
+## 输入 / 输出槽位
+- ``LocalSession`` 跑 ReAct 循环；``OpenAIChatClient`` 为唯一后端；模型可自行编辑 transcript；每轮追加一行状态，计量复用 turn_meter.TurnMeter。
 
-  1. 一个 ReAct 循环（上游 `runtime/agent.py::Agent.run`）
-  2. 一个 bash 工具，超时由模型自己按次给（上游 `TOOLS` / `_bash`，第 295-330、1490-1570 行）
-  3. 一份**模型可自己编辑**的 transcript，外部改了就采纳（上游 `load_transcript_if_edited`）
-  4. 每轮追加一行状态（上游 `status_line()`，格式逐字对齐），计量用本仓 `turn_meter.TurnMeter`
+## 现行判定条件
+- 只留四件：ReAct 循环、bash 工具（超时按次给）、模型可编辑 transcript（外部改动采纳前先校验 JSON 与消息结构，坏了用上一份好版本并在下一轮告知模型）、每轮状态行；不搬 TUI 动画、桌面端、Web、图标、多 provider 鉴权、MCP、快照、导出；只用标准库。
+- 只实现 OpenAI 兼容 /chat/completions 一种后端；不做压缩阈值、reasoning items、图片附件；默认不联网，client=None 直接抛错，测试走注入假 transport。
 
-刻意不搬：TUI 动画（`meter.py` 那 304 行是进度条关键帧，不是计量）、桌面端、Web、机器图标、
-多 provider 鉴权、MCP、快照、导出。上游 runtime 本来就声称 stdlib-only，本文件同样只用标准库。
-
-与原版的差异（都写在这里，不藏）：
-  · 只实现 OpenAI 兼容的 `/chat/completions` 一种后端（本机 ollama / vLLM / 网关都吃这个）；
-  · 不做压缩阈值、不做 reasoning items、不做图片附件；
-  · 外部编辑 transcript 时**先校验 JSON 与消息结构**，坏了就用上一份好版本并在下一轮告知模型；
-  · 默认不联网：`client=None` 时直接抛错，测试走注入的假 transport。
-
-用法：
-    from liquid_loop.freehand_local import LocalSession, OpenAIChatClient
-    s = LocalSession("/tmp/fh", model="qwen3:8b")
-    s.run("把 /tmp/a.txt 里的行数数出来", OpenAIChatClient(base_url="http://127.0.0.1:11434/v1"))
+## 历史与边界依据
+- 军师 20261205_FreeHand，源码 a60d2bf 本地化集成；上游 microsoft/FreeHand（MIT）；上游 186 个 .py / 24 MB，本机只取主干。
 """
 from __future__ import annotations
 

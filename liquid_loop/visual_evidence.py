@@ -1,25 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""visual_evidence_sidecar：视觉证据旁挂 + 粒度路由（MemEye 蒸馏候选 1 落地）
+"""视觉证据旁挂 + 粒度路由：MemEye 蒸馏候选 1 落地。
 
-来源：MemEye: A Visual-Centric Evaluation Framework for Multimodal Agent Memory
-      arXiv:2605.15128（2026-05-14，Rutgers / Notre Dame / Princeton / UMN）
-      军师调研 junshi_doubao_20261203_02_candidate01
+## 输入 / 输出槽位
+- 文本证据旁挂原图引用（img:// 本地路径 + 可选 region）；输出视觉门禁结果与粒度标注。
 
-核心不变量：
-  1. 文本证据可以旁挂原图引用（img:// 本地路径 + 可选 region），但不把图塞进
-     content，不引入图像 embedding，守液环「禁向量」铁律。
-  2. 视觉证据有粒度（X1 场景 / X2 区域 / X3 实例 / X4 像素）。查询要求的粒度
-     高于证据实际粒度时，不允许用 caption 冒充细节，必须标 revalidate。
-  3. 语义相关不等于当前有效。已被 superseded_by / invalidated_at 标记的视觉
-     证据一律 stale，不参与当前回答，只给 revalidate。
-  4. 缺原图、路径不存在、时间戳缺失 → 一律降级 caption_only / unknown，
-     不伪造像素级细节；任何异常都不抛出，返回可解释的 gate 结果。
+## 现行判定条件
+- 不把图塞进 content，不引入图像 embedding，守禁向量铁律；粒度分 X1 场景 / X2 区域 / X3 实例 / X4 像素；查询粒度高于证据实际粒度时，不用 caption 冒充细节，必须标 revalidate。
+- 已被 superseded_by / invalidated_at 标记的视觉证据一律 stale，不参与当前回答，只给 revalidate；缺原图、路径不存在、时间戳缺失 → 降级 caption_only / unknown，不伪造像素细节；异常不抛出，返回可解释 gate 结果。
+- 只认 img:// scheme；只检查文件存在，不读取 / 解码图像；不依赖 PIL 或模型；默认只标注、不重排 recall 顺序。
 
-边界：
-  - 只认 `img://` scheme，避免把任意字符串当文件路径。
-  - 只检查文件存在，不读取/解码图像；不依赖 PIL、不依赖模型。
-  - 默认只标注、不重排 recall 顺序；调用方可按 visual_gate.allowed 自行过滤。
+## 历史与边界依据
+- MemEye: A Visual-Centric Evaluation Framework for Multimodal Agent Memory，arXiv:2605.15128（2026-05-14，Rutgers / Notre Dame / Princeton / UMN）；军师调研 junshi_doubao_20261203_02_candidate01。
 """
 from __future__ import annotations
 

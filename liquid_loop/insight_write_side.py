@@ -1,42 +1,16 @@
 #!/usr/bin/env python3
-"""
-D4/D5 写侧接线模块（8791 进程内后台喂送）
-=========================================
-治理背景（T2 D4/D5 写侧接线，2026-09-21）：
-  8790 侧 orc_probe.py 已实现 D4/D5 的**只读观测端**（_probe_hebbian /
-  _probe_regeneration，标注 write_side=delegated_to:5insights(8791)），
-  但 8791 只有 HTTP 端点、**无任何生产调用方**在喂数据，导致：
-    - hebbian_associations.json 长期停留在 2026-09-02 的 3 条测试数据
-    - regeneration_metrics.json 只有 1 条 history
-  即「观测端已通、写侧空转」。本模块把写侧落到 8791 进程内，
-  由 8791 后台线程周期性从液环主状态**只读**派生激活信号并写入 D4/D5 store。
+"""D4/D5 写侧接线：8791 进程内后台线程，从液环主状态只读派生激活信号写入 D4/D5 store。
 
-D4（赫布关联）喂送策略：
-  - 数据源：state.json evidences 的 last_recall_at / recall_hits（真实召回痕迹，只读）
-  - 增量模式：按「小时桶」聚合同一召回窗口内被激活的记忆 id，
-    同窗口内 ≥2 个 id 视作一次共激活事件 → update_from_activation(ids, context)
-  - 冷启动：首次运行（无游标）时，取 recall_hits>0 中 last_recall_at 最新的 Top-K
-    作为一次种子共激活（context=bootstrap_recent_recall），只执行一次
-  - 游标持久化于 insight_feeder_state.json，避免重复计数
+## 输入 / 输出槽位
+- D4 赫布关联：数据源 state.json evidences 的 last_recall_at / recall_hits（只读召回痕迹）；按小时桶聚合，同窗口 ≥2 个记忆 id 视作一次共激活事件 → update_from_activation(ids, context)；游标持久化 insight_feeder_state.json。
+- D5 再生指标：周期内新蒸馏数、新领域数、新关联数、激活多样性、total_memories → collect_metrics(...) 落 regeneration_metrics.json。
 
-D5（再生抗衰指标）喂送策略：
-  - 周期内新蒸馏数：新增 evidence 且锚点名含 distill/军师调研 的数量
-  - 周期内新领域数：锚点名单相对上一周期的新增名数
-  - 周期内新关联数：赫布引擎 total_associations 的周期增量（D4 产出的直接度量）
-  - 激活多样性：周期内被召回记忆 id → 次数映射
-  - total_memories：evidences + memories 总数
-  → collect_metrics(...) 落 regeneration_metrics.json
+## 现行判定条件
+- 冷启动：首次无游标时取 recall_hits>0 中 last_recall_at 最新 Top-K 作一次种子共激活（context=bootstrap_recent_recall），只执行一次。
+- 安全边界：只写 STORE_DIR 下 hebbian_associations.json / regeneration_metrics.json / insight_feeder_state.json；绝不写 state.json / junshi_state.json / agent_registry.json；state.json 全程只读，解析失败跳过本轮并记录错误、不修补；异常 fail-open；无任何删除行为。
 
-安全边界（硬约束）：
-  1. 本模块**只写** STORE_DIR 下三个文件：hebbian_associations.json /
-     regeneration_metrics.json / insight_feeder_state.json；
-     **绝不写** state.json / junshi_state.json / agent_registry.json 等业务状态。
-  2. 对 state.json 全程只读，解析失败即跳过本轮并记录错误，不做任何修补。
-  3. 所有异常 fail-open：单轮失败不影响 8791 主服务（HTTP 端点）运行。
-  4. 无任何删除行为。
-
-生效条件：本模块由 liquid_loop_5insights_api.py 在进程启动时装载并起线程，
-**须重启 8791 才生效**（进程内代码 + plist 环境变量）。
+## 历史与边界依据
+- T2 D4/D5 写侧接线，2026-09-21；8790 侧 orc_probe.py 已实现只读观测端；本模块由 liquid_loop_5insights_api.py 进程启动时装载起线程，须重启 8791 才生效。
 """
 import json
 import os
