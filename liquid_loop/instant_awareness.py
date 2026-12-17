@@ -1,21 +1,14 @@
 """即时觉醒模块：越界事件实时检测与日志。
 
-设计目标：
-- 在关键操作（remember/recall/governance）后即时检测越界事件
-- 越界事件实时记录到 state.instant_events
-- 觉醒率统计：detected / total_events
-- 双判据：事件类型 + 严重程度
+## 输入 / 输出槽位
+- 在 remember / recall / governance 等关键操作后检测；越界事件写入 state.instant_events；觉醒率 = detected / total_events；双判据：事件类型 + 严重程度。
 
-越界事件分类：
-  技术越界：
-    - duplicate_remember: 相同内容短时间内多次remember
-    - unauthorized_write: 未授权agent尝试写操作
-    - state_corruption: state加载/保存失败
-    - interface_error: 接口HANDLER-ERROR
-  认知越界：
-    - recall_failure_spike: 连续多次recall空结果
-    - user_dissatisfaction: content中包含不满关键词
-    - workflow_drift: 蒸馏决策无推荐项等流程漂移
+## 现行判定条件
+- 技术越界：duplicate_remember（短时相同内容重复 remember）、unauthorized_write（未授权 agent 写操作）、state_corruption（state 加载 / 保存失败）、interface_error（接口 HANDLER-ERROR）。
+- 认知越界：recall_failure_spike（连续多次 recall 空结果）、user_dissatisfaction（内容含不满关键词）、workflow_drift（蒸馏决策无推荐项等流程漂移）；各事件严重程度阈值见 _SEVERITY_THRESHOLDS。
+
+## 历史与边界依据
+- 不满关键词表 _DISSATISFACTION_KEYWORDS 供认知越界匹配；阈值以源码常量为准。
 """
 from typing import Any
 from datetime import datetime

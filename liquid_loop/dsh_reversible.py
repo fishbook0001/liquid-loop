@@ -1,27 +1,16 @@
 #!/usr/bin/env python3
-"""
-dsh_reversible.py — Cordis 可逆副作用（Disposable Pattern）零依赖原语
-==============================================================================
-**[STATUS: infrastructure-reserved]** — 底座已完整实现 + 单元测试通过，当前生产
-路径暂零调用（预留给 undo_snapshot / supersede rollback 等可逆写路径的后续接入）。
-删除前务必确认无调用方——见 `__init__.py` 的 re-export 链路与 `tests/` 中的自测。
+"""Cordis 可逆副作用（Disposable Pattern）零依赖原语。
 
-蒸馏自 DeepSeek Harness #204（2026-08-14 一手核验），2026-08-28 接活进液环运行时。
+## 输入 / 输出槽位
+- ``register()`` 登记副作用 + 撤销函数；``dispose()`` 自动按序回滚；供 undo_snapshot / supersede rollback 等可逆写路径接入。
 
-Cordis 的核心机制（Koishi/Shigma 元框架，DeepSeek vendored + 北大联合扩展）：
-  - 每个插件运行在一个 Context 里，凡是它"占用的东西"都挂在 Context 上
-  - dispose 时按"子先于父、注册逆序"自动撤销全部副作用
-  - 副作用全追踪、卸载自动回滚、生命周期包含（provider 比 consumer 活得久）
+## 现行判定条件
+- dispose 按子先于父、注册逆序撤销全部副作用；副作用全追踪、卸载自动回滚；本原语无特权对象，全部副作用一视同仁可回滚。
+- 当前生产路径暂零调用（infrastructure-reserved）；删除前必须确认 __init__ re-export 链路与 tests 自测均无调用方。
+- 仅标准库；状态由调用方提供。
 
-本原语把它极简成可被液环/vera 脚本 import 的通用"可回滚状态变更"底座：
-  register() 登记一个副作用 + 其撤销函数 → dispose() 时自动按序回滚。
-
-与液环同构：append-only + supersede/tombstone（软删除可回滚）↔ 可逆副作用；
-  "no privileged core" ↔ 本原语无特权对象，全部副作用一视同仁可回滚。
-与 Vera 红线#1 safe_rm 同构：删除/移动先登记 undo，dispose 时 mv 回原位即无损回滚。
-
-依赖：仅 Python 标准库。零外部依赖。
-接活范式（08-12 三段式）：挂模块 + __init__ 暴露 + 自测 → server 经 liquid_loop 包 import。
+## 历史与边界依据
+- 蒸馏 DeepSeek Harness #204（2026-08-14 一手核验），2026-08-28 接活；Cordis = Koishi/Shigma 元框架，DeepSeek vendored + 北大联合扩展；与 Vera 红线 #1 safe_rm 同构：删除 / 移动先登记 undo，dispose 时 mv 回原位无损回滚。
 """
 from __future__ import annotations
 

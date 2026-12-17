@@ -1,30 +1,14 @@
-"""FreeHand 落地原语：每轮计量回灌 + 硬止损判据（军师 20261205_FreeHand · 零 LLM）。
+"""FreeHand 落地原语：每轮用量计量回灌 + 硬止损判据，零 LLM。
 
-来源：arXiv:2612.02442《Freehand: The Bitter Lesson Comes to Agent Harnesses》
-（microsoft/FreeHand，MIT，一手核验 2026-12-05）。
+## 输入 / 输出槽位
+- ``observe()`` 每轮读一次用量累计快照（纯记账，不调模型）；``status_line()`` 写成确定性一行可塞回上下文；``advise()`` 给出 continue / compress / stop 三选一 + 理由。
 
-FreeHand 的极简 harness 只给模型一个 shell、一份自己可编辑的记忆、一块计量表。
-这块表不是给人看的装饰，而是**每轮往对话里追加一行状态**，源码
-`src/freehand/runtime/agent.py::status_line()` 的原样格式：
+## 现行判定条件
+- 硬止损：max_cost_usd（累计成本越过即停）、max_turns；时间由调用方传入，不读系统时钟；仅标准库。
+- model_tier="small" 建议更保守：同样上下文占用，小模型先压缩。
 
-    [harness] turn 7 | context 41,203 / 200,000 tokens | total in 88,110
-    (cached 60,032) out 2,140 | $0.42 | 3.6 min elapsed
-
-配套两个硬止损：`max_cost_usd`（累计成本越过即停）、`max_turns`。
-
-液环现状：`cost_meter` 只有**调用前**的 `period_spend` / `check_budget`，
-没有任何东西把「这轮花了多少、上下文占多少、还剩多少」回灌给决策方。
-本原语补这一层，只做三件事：
-
-  · observe()      —— 每轮读一次用量，累计成快照（纯记账，不调模型）
-  · status_line()  —— 把快照写成确定性的一行，可直接塞回上下文
-  · advise()       —— 由快照给出 continue / compress / stop 三选一 + 理由
-
-论文自己的限定写进了 `model_tier`：极简 harness 只在前沿模型上赢，
-「with lower-tier models the first-party harnesses win again」。所以弱模型
-（`model_tier="small"`）拿到的建议更保守——同样的上下文占用，小模型先压缩。
-
-依赖：仅标准库。确定性：时间由调用方传入，不读系统时钟。
+## 历史与边界依据
+- 军师 20261205_FreeHand；来源 arXiv:2612.02442《Freehand: The Bitter Lesson Comes to Agent Harnesses》（microsoft/FreeHand，MIT，一手核验 2026-12-05）；补 cost_meter 仅有调用前 period_spend / check_budget、缺用量回灌决策方的缺口。
 """
 from __future__ import annotations
 
