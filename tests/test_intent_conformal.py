@@ -1,7 +1,7 @@
-"""保形预测与线性头的数学正确性测试。
+"""保形预测数学正确性测试（纯 Python，不依赖 numpy 或实验线性头）。
 
-只测数学，不测效果。效果在 experiments/intent_engine/train_head.py 里，
-需要加载 embedding 模型，不适合放进 CI。
+只测数学，不测效果。效果评估在 experiments/intent_engine/ 离线脚本里，
+需要已下线的 bge 特征源，不适合放进 CI。
 
 关键的一条是 test_coverage_matches_nominal：如果保形的分位数算错了，覆盖率
 不会落在名义值附近，这是唯一能真正证伪实现的方式。
@@ -9,12 +9,11 @@
 
 from __future__ import annotations
 
+import math
+import random
+
 import pytest
 
-# numpy 为实验线性头 / 本测试样本生成的可选依赖；缺失时整模块跳过，不阻断其余测试收集。
-np = pytest.importorskip("numpy")
-
-from liquid_loop.intent import head
 from liquid_loop.intent.conformal import (
     aps_scores,
     calibrate,
@@ -23,15 +22,18 @@ from liquid_loop.intent.conformal import (
 )
 
 
-def _make(n, k=5, seed=0):
-    """构造校准良好的样本：标签从预测概率里采样。"""
-    rng = np.random.default_rng(seed)
+def _make(n: int, k: int = 5, seed: int = 0):
+    """构造校准良好的样本：标签从预测概率里采样（stdlib 随机，无 numpy）。"""
+    rng = random.Random(seed)
     out = []
     for _ in range(n):
-        z = rng.normal(size=k)
-        p = np.exp(z) / np.exp(z).sum()
-        y = int(rng.choice(k, p=p))
-        out.append(({str(i): float(p[i]) for i in range(k)}, str(y)))
+        z = [rng.gauss(0.0, 1.0) for _ in range(k)]
+        m = max(z)
+        ex = [math.exp(x - m) for x in z]
+        total = sum(ex)
+        p = [e / total for e in ex]
+        y = rng.choices(range(k), weights=p)[0]
+        out.append(({str(i): p[i] for i in range(k)}, str(y)))
     return out
 
 
@@ -91,25 +93,3 @@ def test_decide_boundaries():
     assert decide(("a", "b", "c")) == "ask"
     assert decide(tuple("abcdef")) == "reject"
     assert decide(tuple("abcde"), max_ask=5) == "ask"
-
-
-def test_head_probabilities_sum_to_one():
-    rng = np.random.default_rng(0)
-    X = rng.normal(size=(60, 8))
-    yi = rng.integers(0, 3, 60)
-    W, b = head.fit(X, yi, 3, iters=200)
-    p = head.probs(X[0], W, b, ["a", "b", "c"])
-    assert abs(sum(p.values()) - 1.0) < 1e-9
-    assert set(p) == {"a", "b", "c"}
-
-
-def test_head_save_load_roundtrip(tmp_path):
-    rng = np.random.default_rng(0)
-    X = rng.normal(size=(30, 4))
-    yi = rng.integers(0, 2, 30)
-    W, b = head.fit(X, yi, 2, iters=100)
-    d = tmp_path / "h.npz"
-    head.save(d, W, b, ["x", "y"])
-    W2, b2, cls = head.load(d)
-    assert cls == ["x", "y"]
-    assert np.allclose(W, W2)

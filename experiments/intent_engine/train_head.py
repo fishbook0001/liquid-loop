@@ -33,7 +33,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from liquid_loop.intent import head  # noqa: E402
+from experiments.intent_engine import head  # noqa: E402
 from liquid_loop.intent.conformal import calibrate, decide, predict_set  # noqa: E402
 from liquid_loop.intent.context import _MATCHER_POOL  # noqa: E402
 from liquid_loop.intent.userintent import ALL  # noqa: E402

@@ -30,6 +30,7 @@ from typing import Any, Optional
 from liquid_loop.auction_route import Bid, RouteDecision, route
 from liquid_loop.identity import require_agent_id
 from liquid_loop.intent import conformal, evaluate_coupling_gate
+from liquid_loop.intent.phrases import CONFIRM, CONTINUE_OR_SAME, EXPAND
 from . import card_schema, intent_candidates
 from .contract import TaskContract
 from .premise_guard import filter_premises
@@ -150,12 +151,10 @@ OOD_MIN_SIMILARITY = 0.0
 _CLAUSE_SPLIT_RE = re.compile(r"[，;；]|然后|另外|追加|再加|再者|同时")
 
 # 零指代短语：必须结合 pending 开放任务判定；纯句子本身无法区分继续 / 确认 / 追加。
-_CONTINUE_PHRASES = frozenset({
-    "继续", "接着", "往下", "下一步", "再来", "接着来", "接着做", "继续做",
-    "往下推进", "同上", "照旧", "同样",
-})
-_CONFIRM_PHRASES = frozenset({"好", "好的", "接受", "批准", "确认", "同意"})
-_EXPAND_PHRASES = frozenset({"补充", "另外", "追加", "拓宽", "再加", "再补", "加一条", "补充一点"})
+# 词表定义收敛至 liquid_loop.intent.phrases；本地别名保持既有测试与内部引用不变。
+_CONTINUE_PHRASES = CONTINUE_OR_SAME
+_CONFIRM_PHRASES = CONFIRM
+_EXPAND_PHRASES = EXPAND
 _CONTEXT_CONFIDENCE = 0.82
 # 无对象的模糊动作短语：必须结合 pending 开放任务；裸句不能自动补造任务对象。
 _VAGUE_TASK_OBJECT_PHRASES = frozenset({

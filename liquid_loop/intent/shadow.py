@@ -36,13 +36,64 @@ def _new_log_id() -> str:
 def enabled() -> bool:
     """默认开启。
 
-    observe 只追加一行日志，不读改写结果、异常全部吞掉，所以常开的风险面只有一个：
-    每次写入多一次向量编码（单条约 20–50ms）。记忆写入本来就不频繁，这个代价可以接受。
+    observe 只追加一行日志，不读改写结果、异常全部吞掉；判据是字面骨架 Dice，
+    无模型加载、无向量编码。记忆写入本来就不频繁，常开的代价只有一次本地字典比对。
 
     需要停时显式设 LIQUID_INTENT_SHADOW=0——默认值写成「不等于 0」而不是「等于 1」，
     是因为后者会让任何一个没继承到环境变量的子进程静默关掉观察，日志就断片了。
     """
     return os.environ.get("LIQUID_INTENT_SHADOW", "1") != "0"
+
+
+def _ev_field(evidence: object, name: str) -> str:
+    """兼容证据对象与 dict 两种形态，取字符串字段。"""
+    if isinstance(evidence, dict):
+        return str(evidence.get(name) or "")
+    return str(getattr(evidence, name, "") or "")
+
+
+def reconcile(anchor_id: str, evidences: list, log: str | None = None) -> dict:
+    """按当前证据状态回填同 anchor 待判定记录的 outcome（自动闭环）。
+
+    判据只看可观测状态，不猜未来：
+    - target 已被 ``superseded_by`` 标记 → ``confirmed``（真实覆写发生）；
+    - target 已被 ``invalidated_at`` 失效 → ``rejected``（非本建议路径失效）；
+    - target 仍活跃，或已不在库中 → 保持 pending，不提前判 rejected。
+
+    ``evidences`` 为同 anchor 的证据对象或 dict 列表（含 id / superseded_by / invalidated_at）。
+    返回 ``reconciled / confirmed / rejected / pending`` 计数。
+    """
+    counts = {"reconciled": 0, "confirmed": 0, "rejected": 0, "pending": 0}
+    p = Path(log or os.environ.get("LIQUID_INTENT_SHADOW_LOG", DEFAULT_LOG))
+    if not p.is_file():
+        return counts
+    recs = _load(p)
+    by_id = {_ev_field(e, "id"): e for e in evidences}
+    for lid, record in recs.items():
+        if record.get("anchor_id") != anchor_id:
+            continue
+        if record.get("act") != "supersede":
+            continue
+        if record.get("outcome") in (OUT_CONFIRMED, OUT_REJECTED):
+            continue
+        target = record.get("target") or ""
+        evidence = by_id.get(target)
+        if evidence is None:
+            counts["pending"] += 1
+            continue
+        superseded = _ev_field(evidence, "superseded_by")
+        invalidated = _ev_field(evidence, "invalidated_at")
+        if superseded:
+            outcome, note = OUT_CONFIRMED, f"superseded_by={superseded}"
+        elif invalidated:
+            outcome, note = OUT_REJECTED, "invalidated_at"
+        else:
+            counts["pending"] += 1
+            continue
+        if backfill(lid, outcome, note, log=str(p)):
+            counts["reconciled"] += 1
+            counts[outcome] += 1
+    return counts
 
 
 def observe(anchor_id: str, content: str, olds: list[tuple[str, str]],

@@ -101,7 +101,7 @@ def analyze(text: str, candidates: list | None = None, matcher=None) -> IntentFr
         try:
             mm = matcher if matcher is not None else _default_matcher()
             dec, score, tgt = mm.judge3(text, [c.content for c in candidates])
-        except (FileNotFoundError, ImportError) as exc:
+        except (FileNotFoundError, ImportError, TypeError, ValueError) as exc:
             dec, score, tgt = DEC_INSUFFICIENT, 0.0, None
             hit = False
             reason_note = [f"semantic_unavailable:{type(exc).__name__}"]
@@ -145,13 +145,13 @@ def analyze(text: str, candidates: list | None = None, matcher=None) -> IntentFr
             ["ambiguous", "margin=%.2f" % m] + top.evidence,
         )
 
-    # ② 成形规则句且没对上已有记忆：新规则
+    # ④ 成形规则句且没对上已有记忆：新规则
     if sig.has_rule_shape:
         return IntentFrame(
             Act.WRITE, text, reason=["rule_shape", "norms:" + ",".join(sorted(sig.norms))],
         )
 
-    # ③ 祈使但不成形：仍入记忆，但标记低置信由写入侧决定
+    # ⑤ 祈使但不成形：仍入记忆，但标记低置信由写入侧决定
     if sig.is_imperative:
         return IntentFrame(Act.WRITE, text, reason=["imperative"])
 

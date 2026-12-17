@@ -43,6 +43,13 @@ from .context import Context, Turn, entities_of
 from .normalize import normalize
 from .perception import Signals, TurnSignals, feed, perceive, perceive_turn
 from .matcher import StructuralMatcher
+from .request_profile import (
+    MAX_CLARIFY_QUESTIONS,
+    DIMENSIONS,
+    RequestProfile,
+    profile_request,
+)
+from . import sidecar
 
 __all__ = [
     "Act", "IntentFrame", "analyze",
@@ -52,4 +59,6 @@ __all__ = [
     "Signals", "TurnSignals", "perceive", "perceive_turn", "feed",
     "Context", "Turn", "entities_of",
     "StructuralMatcher", "normalize",
+    "MAX_CLARIFY_QUESTIONS", "DIMENSIONS", "RequestProfile", "profile_request",
+    "sidecar",
 ]

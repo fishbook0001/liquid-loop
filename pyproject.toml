@@ -53,7 +53,7 @@ docs = [
     "mkdocs-material>=9.4.0",
     "mkdocstrings[python]>=0.24.0",
 ]
-# 实验线性头与保形数学测试使用 numpy；生产原型分类路径不依赖。
+# 仅 experiments/ 归档离线脚本使用 numpy；生产原型分类路径与 CI 测试不依赖。
 experiments = [
     "numpy>=1.26",
 ]

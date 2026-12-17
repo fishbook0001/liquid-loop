@@ -9,11 +9,12 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from .anchor_analysis import tokenize_text
+from .phrases import CONFIRM, CONTINUE_OR_SAME, EXPAND
 
 CONTEXT_PHRASES: dict[str, frozenset[str]] = {
-    "continue": frozenset({"继续", "接着", "往下", "下一步", "再来", "接着来", "接着做", "继续做", "往下推进", "同上", "照旧", "同样"}),
-    "confirm": frozenset({"好", "好的", "接受", "批准", "确认", "同意"}),
-    "expand": frozenset({"补充", "另外", "追加", "拓宽", "再加", "再补", "加一条", "补充一点"}),
+    "continue": CONTINUE_OR_SAME,
+    "confirm": CONFIRM,
+    "expand": EXPAND,
 }
 
 CONTEXT_DEPENDENT_LABELS = tuple(CONTEXT_PHRASES)

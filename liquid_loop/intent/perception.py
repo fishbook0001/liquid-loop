@@ -36,8 +36,17 @@ class Signals:
         return len(self.norms) >= 2 or (len(self.norms) >= 1 and bool(self.strong))
 
 
-def _hits(text: str, vocab: frozenset) -> frozenset:
-    return frozenset(w for w in vocab if w in text)
+def _hits(text: str, vocab: frozenset, boundary: bool = False) -> frozenset:
+    """词面命中。boundary=True 时单字中文词按字边界匹配，避免「反应」里的「应」、
+    「刚才」里的「才」误命中；指代词与疑问标记保持子串匹配。"""
+    out = set()
+    for w in vocab:
+        if boundary and len(w) == 1 and "一" <= w <= "鿿":
+            if re.search(r"(?<![一-鿿])" + re.escape(w) + r"(?![一-鿿])", text):
+                out.add(w)
+        elif w in text:
+            out.add(w)
+    return frozenset(out)
 
 
 def perceive(text: str) -> Signals:
@@ -46,8 +55,8 @@ def perceive(text: str) -> Signals:
     if not raw:
         return Signals(text="")
 
-    norms = _hits(raw, lexicon.NORM)
-    increments = _hits(raw, lexicon.INCREMENT)
+    norms = _hits(raw, lexicon.NORM, boundary=True)
+    increments = _hits(raw, lexicon.INCREMENT, boundary=True)
     deixis = _hits(raw, lexicon.DEIXIS)
     strong = frozenset(_STRONG.findall(raw.lower()))
     numbers = frozenset(_NUM.findall(raw))

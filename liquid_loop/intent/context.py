@@ -19,21 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from . import lexicon
-
-# 承接未完成事项
-CONTINUE = frozenset("""
-继续 接着 下一步 然后 再来 往下 往下走 接着做 继续做 往下推进
-""".split())
-
-# 重复上一轮的做法
-SAME = frozenset("""
-同上 照旧 还是那个 一样 同样 照这个 按这个来
-""".split())
-
-# 需要回指到具体对象
-ANAPHOR = frozenset("""
-这个 那个 它 它们 这 那 上面 上述 前面 刚才 之前说的 那个东西 此 该
-""".split())
+from .phrases import ANAPHOR, CONTINUE, SAME
 
 # 弱推断的 kind：解出来了，但不足以直接拿去执行。
 #   self_zh  纯中文片段被当实体，多半是谓词短语

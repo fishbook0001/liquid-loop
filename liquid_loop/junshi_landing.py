@@ -18,6 +18,7 @@ from liquid_loop.audit import AuditChain
 from liquid_loop.eval_governance import (
     split_tasks, detect_leak, check_exempt, pair_arms,
 )
+from liquid_loop.intent.request_profile import profile_request as _profile_request
 
 
 def apply_joint_edits(workspace_root: Path | str, node_edits: dict | None = None,
@@ -54,3 +55,18 @@ def control_arm_gain(cases, run_with, run_without, metric, alpha: float = 0.05,
     """无机制对照臂判决：把增益归因到被移除的机制。"""
     return pair_arms(cases, run_with, run_without, metric,
                      alpha=alpha, min_pairs=min_pairs)
+
+
+def profile_request(text: str, known: dict | None = None) -> dict:
+    """请求画像：九维完整性核对 + 追问上限 3；只读，不判意图类别、不生成提示词。
+
+    对应意图引擎感知层的补充视图：缺失维度交给上游决定是否澄清，本函数不
+    自行发起追问。`known` 为上游已解析出的维度（如目标工具已路由确定）。
+    """
+    profile = _profile_request(text, known)
+    return {
+        "filled": list(profile.filled),
+        "missing": list(profile.missing),
+        "questions": list(profile.questions),
+        "complete": profile.complete,
+    }

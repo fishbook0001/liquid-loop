@@ -1,4 +1,8 @@
-"""线性分类头——bge 向量之上的十类 softmax。
+"""线性分类头——bge 向量之上的十类 softmax（离线归档资产，位于 experiments/）。
+
+生产包 `liquid_loop.intent` 与运行时路径无 importer；仅本目录冻结的离线脚本引用。
+numpy 隔离在 optional `experiments` extra，生产依赖（click / pyyaml）不含它。
+特征源（bge embed）已下线，本模块与其调用脚本均不可运行，归档仅为重启时对比口径。
 
 为什么需要它：原型分类（每类取 exemplar 均值）在这批真实语料上 5 折只有
 62.7%，配保形要 4.19 个候选才能达到 90% 覆盖，等于没用。换成在标注集上

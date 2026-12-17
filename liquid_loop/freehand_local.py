@@ -115,6 +115,7 @@ class LocalSession:
         self.cfg = dict(DEFAULT_CONFIG)
         self.cfg.update({k: v for k, v in config_overrides.items() if v is not None})
         self._last_good: list[dict] | None = None
+        self.intent_sidecar: dict | None = None
         self._load_or_init()
 
     # ---- 会话文件 ------------------------------------------------------------
@@ -187,6 +188,14 @@ class LocalSession:
         with open(self.log_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
+    def _observe_intent(self, task: str) -> dict | None:
+        """只读侧车：记录本轮任务的意图判定；导入或分类失败时返回 None，不阻断循环。"""
+        try:
+            from .intent import sidecar
+        except ImportError:
+            return None
+        return sidecar.observe_turn(task)
+
     # ---- bash ---------------------------------------------------------------
     def run_bash(self, args: dict) -> str:
         """上游 _bash 的同构实现：参数校验 → 起进程组 → 超时杀组 → 中间截断 → 尾部状态。"""
@@ -247,6 +256,9 @@ class LocalSession:
             messages = [{"role": "user", "content": task}]
         if messages[0].get("role") != "system":          # 上游 prompt.md → system
             messages.insert(0, {"role": "system", "content": self.system_prompt()})
+        self.intent_sidecar = self._observe_intent(task)
+        if self.intent_sidecar is not None:
+            self.journal("intent_sidecar", **self.intent_sidecar)
         meter = meter or TurnMeter(
             window_tokens=int(self.cfg.get("context_window") or 0),
             max_cost_usd=self.cfg.get("max_cost_usd"),

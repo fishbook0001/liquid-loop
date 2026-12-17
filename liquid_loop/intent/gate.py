@@ -156,6 +156,14 @@ def structural_diff(old: str, new: str) -> dict[str, bool]:
     return out
 
 
+_CLAUSE_SPACE = re.compile(r"[\s，。；、,;\n]+")
+
+
+def _clause_key(text: str) -> str:
+    """抹掉空白与句读标点后再做包含判断：标点/空格差异不该让同一子句漏配。"""
+    return _CLAUSE_SPACE.sub("", text)
+
+
 def is_append(old: str, new: str) -> bool:
     """旧内容的每个子句都原样留在新内容里，且新内容更长 —— 是追加，不是替换。
 
@@ -165,7 +173,8 @@ def is_append(old: str, new: str) -> bool:
     if len(new) <= len(old):
         return False
     clauses = [c.strip() for c in _CLAUSE.split(old) if len(c.strip()) >= 5]
-    return bool(clauses) and all(c in new for c in clauses)
+    new_key = _clause_key(new)
+    return bool(clauses) and all(_clause_key(c) in new_key for c in clauses)
 
 
 @dataclass

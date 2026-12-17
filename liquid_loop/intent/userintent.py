@@ -107,22 +107,20 @@ EXEMPLARS: dict[UserIntent, tuple[str, ...]] = {
 
 ALL = tuple(UserIntent)
 
-# 原型缓存：10 类 × 5 句 = 50 次 embed，只用算一次。老机器上这一步是主要
-# 开销，重复算会拖到秒级。
-_PROTO: dict = {}
-
 # 温度。bge 的余弦集中在 0.3~0.8 之间，不平移直接 softmax 会得到接近均匀
 # 的分布，保形集合永远是全集。0.05 是让 top1 与其余拉开约一个数量级的位置，
 # 不是调出来的最优值——这里没有验证集可调，写死并说明来源。
 TEMP = 0.05
 
 
-def prototypes(matcher=None):
-    """已废弃：原型之一是向量均值，零向量铁律下不再存在。
+def _softmax(raw: dict) -> dict:
+    """把原始相似度映射为和为 1 的概率分布（温度 TEMP）。"""
+    import math
 
-    保留空实现只为不打断仍在 import 的旧代码；新代码请直接用 classify。
-    """
-    return {}
+    mx = max(raw.values())
+    ex = {k: math.exp((s - mx) / TEMP) for k, s in raw.items()}
+    z = sum(ex.values())
+    return {k: e / z for k, e in ex.items()}
 
 
 def classify(text: str, matcher=None) -> dict:
@@ -135,16 +133,33 @@ def classify(text: str, matcher=None) -> dict:
     TEMP 沿用 0.05：余弦和字面相似度都在 0~1，缩放区间一致，
     不重新猜一个温度。
     """
-    import math
+    return _softmax(prototype_similarity(text, matcher))
 
-    from .matcher import similarity
 
-    raw = {k: max((similarity(text, e) for e in exs), default=0.0)
-           for k, exs in EXEMPLARS.items()}
-    mx = max(raw.values())
-    ex = {k: math.exp((s - mx) / TEMP) for k, s in raw.items()}
-    z = sum(ex.values())
-    return {k: e / z for k, e in ex.items()}
+def classify_detail(text: str, matcher=None) -> dict:
+    """分类结果 + 证据分数 + 拒识标记，供规划层做拒识兜底。
+
+    返回字段：
+    - ``label``：top1 类别枚举的 value（字符串）；
+    - ``probs``：与 :func:`classify` 同形的概率字典；
+    - ``top_score``：top1 类别的原始字面相似度（softmax 之前）；
+    - ``margin``：top1 与次高原始相似度之差；
+    - ``abstain``：top_score 为 0（与全部 exemplar 无词面重合）时为 True，
+      此时调用方应走澄清/拒识分支，而不是采信 label。
+    """
+    raw = prototype_similarity(text, matcher)
+    probs = _softmax(raw)
+    top_enum = max(probs, key=probs.get)
+    scores = sorted(raw.values(), reverse=True)
+    top_score = scores[0]
+    margin = scores[0] - scores[1] if len(scores) > 1 else 0.0
+    return {
+        "label": top_enum.value if isinstance(top_enum, UserIntent) else str(top_enum),
+        "probs": probs,
+        "top_score": top_score,
+        "margin": margin,
+        "abstain": top_score <= 0.0,
+    }
 
 
 def prototype_similarity(text: str, matcher=None) -> dict[str, float]:

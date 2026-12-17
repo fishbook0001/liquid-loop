@@ -253,6 +253,13 @@ class WorkspaceOps1:
         )
         self.evidences.append(e)
         target.evidence_ids.append(e.id)
+        # 影子 outcome 闭环：按当前证据状态回填待判定记录；fail-open，不影响写入。
+        try:
+            from .intent.shadow import reconcile
+
+            reconcile(target.id, [x for x in self.evidences if x.anchor_id == target.id])
+        except Exception:
+            pass
         self._last_added_evidence_id = e.id  # 标记最新添加的evidence，供 _try_adaptive_crystallization 定向
         # 统一调用 on_evidence_added 触发衰减→成核→稳定性刷新→自适应结晶
         self._on_evidence_added(target.id)

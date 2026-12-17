@@ -31,6 +31,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
+from .normalize import normalize
 from .semantic import DEC_DISJOINT, DEC_INSUFFICIENT, DEC_SUPERSEDE, _check_olds, _prep
 
 # 判定线。用 18 case 实测扫描得到，不是拍的：见模块末尾标定说明。
@@ -76,8 +77,11 @@ _VALUE_SLOT = re.compile(
 
 @lru_cache(maxsize=8192)
 def skeleton(text: str) -> str:
-    """剥离取值后的规则骨架。缓存是因为全量对撞要对同一条规则算上百万次。"""
-    return _VALUE_SLOT.sub("<V>", _prep(text).lower())
+    """剥离取值后的规则骨架；先做同义归一，再抹取值槽。
+
+    缓存是因为全量对撞要对同一条规则算上百万次。
+    """
+    return _VALUE_SLOT.sub("<V>", normalize(_prep(text)).lower())
 
 
 def skeleton_similarity(a: str, b: str) -> float:

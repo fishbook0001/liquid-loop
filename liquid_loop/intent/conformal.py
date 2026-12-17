@@ -111,3 +111,12 @@ def coverage_note() -> str:
         "覆盖率在「随机抽轮次」口径下成立；对话相邻轮次高度相关，"
         "流式使用时实际覆盖率会低于名义值。"
     )
+
+
+def decide_with_note(pred_set: tuple, max_ask: int = 4) -> dict:
+    """动作决策 + 前提声明一起进决策记录，避免调用方漏掉可交换性前提。
+
+    返回 ``{"action": decide(...), "note": coverage_note()}``；
+    :func:`decide` 的纯字符串形状保持不变，旧调用方零改动。
+    """
+    return {"action": decide(pred_set, max_ask), "note": coverage_note()}
