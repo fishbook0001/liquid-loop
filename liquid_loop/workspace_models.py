@@ -1,8 +1,13 @@
-"""workspace_models — 常量 + 共识守卫 + 7 个核心 dataclass。
+"""常量 + 共识守卫 + 7 个核心 dataclass：workspace.py 的模型拆分薄壳。
 
-2026-09-24 从 workspace.py（原 1912 行）拆分，**内容零改写搬运**。
-拆分背景：绝对 LOC 铁律（>600 行 = 黑盒，应拆）。
-拆分纪律：薄壳符号集等价（dir() 冻结对比，见 workspace.py 门面）。
+## 输入 / 输出槽位
+- dataclass：Anchor、Evidence、WorkingMemoryItem、Memory、Conflict、AnchorRelation、StateSnapshot；锚点门槛常量；共识参与方与授权由 _load_consensus_parties / _load_consensus_grants 读取。
+
+## 现行判定条件
+- ANCHOR_STALE_FLOOR=0.85（陈旧度 ≥ 此值且零证据零访问 → 死锚点候选）；ANCHOR_SPLIT_CAP=100（单锚点 evidence 超此数触发分裂）；ANCHOR_MERGE_SIM=0.6（相似度 ≥ 此值可合并，禁向量：关键词重叠 + Jaccard）；ANCHOR_DEAD_GRACE_DAYS=30（死锚点归档最低年龄门槛）。
+
+## 历史与边界依据
+- 2026-09-24 从 workspace.py（原 1912 行）拆分，内容零改写搬运；拆分背景为 LOC 铁律（>600 行 = 黑盒应拆）；拆分纪律：薄壳符号集等价（dir() 冻结对比，见 workspace.py 门面）。
 """
 from __future__ import annotations
 

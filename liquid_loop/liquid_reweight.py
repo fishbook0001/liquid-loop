@@ -1,42 +1,16 @@
 #!/usr/bin/env python3
-"""液环 v1.2 · 液态重排引擎  Liquid Reweighting Layer（激活态持久化 · 跨会话保持「活」）
-========================================================
-实质提升：把 LNN 的「液态」特征接入液环成核 / 双轨逻辑，
-让记忆本身能**流动重排**（非仅观测）。
+"""液态重排引擎：成核后拓扑流动唤醒，激活态持久化、跨会话保持活。
 
-现状短板（已读 workspace.py / selfspin.py 确认）：
-  - 成核是静态集合式（_nucleate：同 content ≥2 即结晶，不流动）
-  - step() 衰减是常数率，无 τ(x) 自适应
-  - anchor 间虽有 AnchorRelation 拓扑骨架，但从未用于动态重排 → 记忆不会因邻接被「唤醒」
-  - 检索是纯字面 overlap top-N，相关但字面不重叠的记忆漏召
+## 输入 / 输出槽位
+- LiquidReweight 操作本地 WorkspaceState 内存态；重排快照结构化写回 8790（隔离 namespace exp:liquid-reweight:*）；检索输出并入被激活唤醒的邻接记忆。
 
-本引擎补这三处，核心三机制（全部守禁向量：用结构化 token 重叠 / 离散特征，非 embedding）：
+## 现行判定条件
+- 三机制（全部守禁向量，用结构化 token 重叠 / 离散特征，非 embedding）：① 激活拓扑传播——关联图基于 keyword containment 结构性推断，新证据注入某 anchor 时邻居按边权被 τ(x) 黏滞唤醒；② 液态时间常数 τ(x)——重叠高 → τ 小快吸收，重叠低 → τ 大慢渗透，黏滞窄带封顶重排幅度防震荡（lnn_cfc_demo 实测 τ∈[0.656,0.78]）；③ 液态召回——字面不直接匹配但被激活唤醒的邻接记忆加权并入。
+- 客户端引擎，不改 server 成核逻辑；与 selfspin 正交：selfspin 管跨源聚类加速成核，本引擎管成核后拓扑流动唤醒；不污染生产 vera/trae/parlant/qiucai/mirofish 记忆。
+- 用法：``python3 liquid_reweight.py selftest [--live]``。
 
-  ① 激活拓扑传播（Activation Topology Propagation）
-     — 锚点间建立关联图（基于 keyword containment 结构性推断，非向量）
-     — 新证据注入某 anchor 时，其**邻居 anchor** 按边权(拓扑关联度)被 τ(x) 黏滞唤醒
-       → 相关记忆被「唤醒」，对应 LNN 的 dh/dt = -h/τ(x) + f(h,x,θ)
-
-  ② 液态时间常数 τ(x)（Liquid Time Constant）
-     — 重排敏感度随「新证据与自身重叠度」自适应：
-       重叠高 → τ 小 → 快吸收（强相关立即并入）
-       重叠低 → τ 大 → 慢渗透（弱相关缓慢演化）
-     — 黏滞窄带约束（参考 lnn_cfc_demo 实测 τ∈[0.656,0.78]）：重排幅度封顶，防震荡
-
-  ③ 液态召回（Liquid Recall）
-     — 给定 query，不仅按字面 overlap 召回，还把「被激活唤醒的邻接记忆」加权并入
-     — 即：记忆因之前成核/注入而「活」(激活态)，在后续字面不直接匹配的查询中被唤醒
-     — 这是成核前置增强：若把激活加成注入 selfspin 聚类阈值，弱相关记忆会被合并成核
-
-落地方式（守极致稳态 + 不碰生产 server）：
-  — 客户端引擎，操作本地 WorkspaceState 内存态（不改动 server 成核逻辑）
-  — 重排快照结构化写回 8790（隔离 namespace exp:liquid-reweight:*，守禁向量）
-  — 与 selfspin 双层自转正交：selfspin 管「跨源聚类加速成核」，本引擎管「成核后拓扑流动唤醒」
-  — 不污染生产 vera/trae/parlant/qiucai/mirofish 记忆
-
-用法：
-  python3 liquid_reweight.py selftest            # 纯逻辑单测（不写 8790）
-  python3 liquid_reweight.py selftest --live     # 真实写 8790（隔离 ns）
+## 历史与边界依据
+- 液环 v1.2；针对现状短板：成核静态集合式、step() 常数衰减无 τ(x) 自适应、AnchorRelation 拓扑未用于动态重排、纯字面 overlap top-N 漏召；对应 LNN dh/dt = -h/τ(x) + f(h,x,θ)。
 """
 import os
 import re

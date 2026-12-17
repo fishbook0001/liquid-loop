@@ -1,3 +1,15 @@
+"""工作区状态持久化：加锁读写、归档追加、写前快照回滚与状态回归守卫。
+
+## 输入 / 输出槽位
+- 公开接口：load / save / locked_state / list_undo / restore_undo / get_audit_chain；异常 WorkspaceStateMissingError、StateRegressionGuardError；状态落 state.json，审计 audit.log，归档 archive.jsonl，快照存 undo 目录。
+
+## 现行判定条件
+- 文件锁 fcntl；写前快照轮转 UNDO_KEEP=5 份，UNDO_MIN_INTERVAL=60 秒内多次 save 只生成 1 次快照；回归守卫 GUARD_MIN=10（磁盘全量低于此值不拦，冷启动 / 小工作区），GUARD_RATIO=0.1（传入态 < 磁盘 × 此比例 → 判定灾难性回退）。
+
+## 历史与边界依据
+- 存储原语；目录常量 LIQUID_DIR=.liquid；阈值口径以源码常量为准。
+"""
+
 import fcntl
 import json
 import os

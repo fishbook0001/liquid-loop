@@ -1,4 +1,14 @@
-"""workspace_ops_2 — WorkspaceState Mixin②：记忆/证据运营 + 分析与撤销（零改写搬运）。"""
+"""WorkspaceState Mixin②：记忆 / 证据运营 + 分析与撤销，零改写搬运。
+
+## 输入 / 输出槽位
+- WorkspaceOps2 类方法挂到 WorkspaceState；处理记忆 / 证据运营、分析与撤销操作。
+
+## 现行判定条件
+- 纯 Mixin 拆分，判定逻辑与原 workspace.py 一致，本文件不新增规则。
+
+## 历史与边界依据
+- 从 workspace.py 拆分的 Mixin②，内容零改写搬运。
+"""
 from __future__ import annotations
 
 from .textutil import (

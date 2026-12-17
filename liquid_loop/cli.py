@@ -1,3 +1,15 @@
+"""命令行入口：click 命令组，对 WorkspaceState 执行锚点 / 证据 / 关系 / 审计等运营操作。
+
+## 输入 / 输出槽位
+- main 为 click 命令组；各命令以命令参数为输入，经 storage.load / save 读写本地状态，输出终端文本；_load / _save 为命令间状态存取辅助。
+
+## 现行判定条件
+- 工作区根目录 WORKSPACE = Path.cwd()；本文件只做命令路由与参数接线，判定规则分散在被调用的引擎模块（workspace、storage、cpe 等），CLI 层不另设阈值。
+
+## 历史与边界依据
+- 版本号取自包 __version__；命令清单以源码 def 为准。
+"""
+
 import json
 import click
 from pathlib import Path

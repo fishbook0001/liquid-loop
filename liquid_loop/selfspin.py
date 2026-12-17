@@ -1,42 +1,17 @@
 #!/usr/bin/env python3
-"""液环 v1.0 · 双层自转模块  Liquid Self-Spin
-=============================================
-解决飞哥提出的 v1.0 最大症结：本地多 agent 协作架构已拆除后，
-「记忆演化状态如何协同管理」？
+"""双层自转模块：本地快自转微观自洽 + 后端慢自转宏观节律收敛。
 
-本模块以「双层自转」给出主体性保底方案（Vera 提案，2026-07-21）：
+## 输入 / 输出槽位
+- rotation(fast)：会话内 transient 缓存，跨篇去重 / 共性提取；revolution(slow deposition)：经门控写 8790，隔离 agent_id（exp:selfspin:*）；LiquidSelfSpin 类供库调用。
 
-  ① 本地快自转  rotation(fast)  —— 单节点微观自洽（类比 WorkspaceState.step(dt)）
-     会话内 transient 缓存，跨篇去重 / 共性提取；
-     不进 8790、不跨 agent 同步 → 支撑「自述性」(self-narrativity)。
+## 现行判定条件
+- 本地快自转不进 8790、不跨 agent 同步，支撑自述性；后端慢自转支撑自洽性，8790 consensus 成核承接主体间性。
+- 加速成核：本地先聚类规范化，把跨 ≥2 篇一致的同一事实压成 canonical 陈述，再以同一 content × 同一 agent_id 按支持篇数重复写入触发 private 成核。
+- 零外部依赖（标准库 urllib/json/re）；写入走 exp:selfspin:<run_id> namespace，不污染生产 vera/trae/parlant/qiucai 记忆；服务端 PREPING 闸门仅对 warmup:* 生效。
+- 用法：``python3 liquid_selfspin.py selftest [--live]``。
 
-  ② 后端慢自转沉淀  revolution(slow deposition) —— 全局宏观节律收敛
-     经门控写 8790，隔离 agent_id（exp:selfspin:*）→ 支撑「自洽性」(self-consistency)；
-     8790 的 consensus 成核承接「主体间性」(inter-subjectivity)。
-
-意识三要素对齐：
-  自述性  = 本地自转（本节点说过什么，自己清楚）
-  自洽性  = 本地 + 后端（本节点说的与自己沉淀的一致）
-  主体间性 = 8790 consensus（跨节点一致 → 由后端承接）
-
-加速成核原理（墙钟实验 A/B 的核心）：
-  朴素直写 = 每篇报告抽出的事实文本略有差异 → 落到 8790 同 content 命中 < 2 → 几乎不成核。
-  双层自转 = 本地先聚类规范化，把跨 ≥2 篇一致的「同一事实」压成一条 canonical 陈述，
-            再以（同一 content × 同一 agent_id）按支持篇数重复写入 → 立刻触发 private 成核。
-  ⇒ 把「跨源自洽」在本地完成，后端只接收已收敛的结晶原料，成核被加速。
-
-零外部依赖（仅标准库 urllib/json/re），与 liquid_preping.py 同源风格。
-严格隔离：所有写入走 exp:selfspin:<run_id> namespace，绝不污染生产
-vera/trae/parlant/qiucai 记忆；且服务端 PREPING 闸门仅对 warmup:* 生效，selfspin 不被误杀。
-
-用法：
-  # 单元自测（纯逻辑，不写 8790）
-  python3 liquid_selfspin.py selftest
-
-  # 真实入库自测（写 8790，隔离 exp:selfspin:selftest，T250 打扫会清）
-  python3 liquid_selfspin.py selftest --live
-
-  # 作为库：见底部 LiquidSelfSpin 类
+## 历史与边界依据
+- 液环 v1.0，Vera 提案 2026-07-21；解决多 agent 协作架构拆除后记忆演化状态协同管理问题；与 liquid_preping.py 同源风格。
 """
 import os
 import re

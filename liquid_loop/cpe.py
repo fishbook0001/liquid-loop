@@ -1,3 +1,15 @@
+"""CPE 泛化侵蚀正则化：证据添加前的能力保留裁决 + 聚合型锚点豁免名单。
+
+## 输入 / 输出槽位
+- CPERegularizer 在证据添加前裁决动作；AGGREGATE_ANCHOR_NAMES 为聚合型锚点豁免集；场景阈值见类内 _THRESHOLDS。
+
+## 现行判定条件
+- 豁免仅作用于依赖 pairwise overlap 的 generalization_erosion 判定；retrospective_decay / behavioral_drift 不依赖 overlap，聚合锚点同样适用、不受豁免影响。
+
+## 历史与边界依据
+- 豁免名单 2026-09-12 对齐 workspace.py 同口径；资产 / 类目汇集型锚点证据天然跨主题，低词面重叠由定义决定，不构成泛化崩塌信号；单一命题型锚点出现低重叠仍判真实侵蚀并保留告警。
+"""
+
 from __future__ import annotations
 
 from .textutil import (
@@ -42,22 +54,16 @@ AGGREGATE_ANCHOR_NAMES = frozenset({
 
 
 class CPERegularizer:
-    """CPE 正则化引擎：在证据添加前做能力保留裁决
+    """CPE 正则化引擎：证据添加前做能力保留裁决。
 
-    v2.4 修正（2026-09-13）：
-    - P5: 修复 EVOLVE 死支 —— EVOLVE 不再嵌套在 risk>block 内，改由 evolve 阈值
-      独立把关（normal: block 0.7 / evolve 0.5），使"方向一致+低重叠"的扩展型
-      洞察真实可达；evolve_max=5 与观察期转正/拒绝机制保持不变。
+    ## 输入 / 输出槽位
+    - 输入：待添加证据与锚点状态；输出裁决动作（block / evolve / flag）；场景阈值见 _THRESHOLDS。
 
-    v2.3 补强（2026-09-01）：
-    - P3: 场景感知（learning/normal），学习模式下阈值动态放宽
-    - P4: EVOLVE灰色空间并发上限（默认5条），防膨胀
-    - 阈值随场景动态调整，不再硬编码
+    ## 现行判定条件
+    - 阈值随场景动态调整：normal {block 0.7, evolve 0.5, flag 0.4}；learning {block 0.85, evolve 0.55, flag 0.30}；EVOLVE 由 evolve 阈值独立把关，不嵌套在 risk>block 内；EVOLVE 灰色空间并发上限默认 5 条。
 
-    v2.2 优化（2026-09-01）：
-    - P0: 漂移评分区分"漂移"与"演化"，增加方向一致性检查
-    - P1: 新增EVOLVE动作，临时写入+观察期，给新洞察试错空间
-    - P2: 保护权重上限从1.0降到0.5，方向一致的新内容保护权重再降70%
+    ## 历史与边界依据
+    - v2.2：P0 漂移 / 演化方向一致性区分；P1 EVOLVE 临时写入 + 观察期；P2 保护权重上限 1.0 降到 0.5，方向一致新内容保护权重再降 70%。v2.3：P3 场景感知学习模式放宽阈值；P4 EVOLVE 并发上限。v2.4 P5（2026-09-13）：EVOLVE 死支修复，evolve 独立取值 0.5；evolve_max=5 与观察期转正 / 拒绝机制保持不变。
     """
 
     # 场景阈值配置：learning模式更宽松（允许更多演化），normal模式用默认

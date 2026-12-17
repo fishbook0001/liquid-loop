@@ -1,20 +1,14 @@
-"""检索基准测试架 — symbolic vs keyword vs hybrid-rerank vs 向量就绪槽位。
+"""检索基准测试架：多策略检索对比，只产出数据不选边。
 
-冲突分析结论 (write-first vs retrieval-first):
-  DSH 赌写入质量 → 检索自然好 (单用户可信写入)
-  Marvis 赌双索引重投资 (sqlite-512dvec + Tantivy)
-  液环赌符号本体+时序 (多Agent不可信写入)
+## 输入 / 输出槽位
+- 输入：锚点集 + 查询用例；输出各策略 recall@k、latency、precision 指标，CSV + 文本摘要报告与策略拐点。
 
-本模块不选边,只产出对比数据:
-  ① 多策略检索: symbolic / keyword / hybrid-rerank / 向量槽位(未实装)
-  ② 规模扫描:   100 / 1K / 5K / 10K / 38K 锚点
-  ③ 指标:       recall@k + latency + precision
-  ④ 报告:       CSV + 文本摘要,输出各策略拐点
+## 现行判定条件
+- 多策略：symbolic / keyword / hybrid-rerank / 向量槽位（未实装占位）；规模扫描 100 / 1K / 5K / 10K / 38K 锚点；向量槽位仅占位，不引入 embedding。
+- 用法：``python3 -m liquid_loop.retrieval_benchmark [--export] [--scale 5000]``。
 
-用法:
-  python3 -m liquid_loop.retrieval_benchmark           # 跑全量基准
-  python3 -m liquid_loop.retrieval_benchmark --export  # 输出 CSV
-  python3 -m liquid_loop.retrieval_benchmark --scale 5000  # 仅 5K 规模
+## 历史与边界依据
+- 冲突分析：DSH 赌写入质量（单用户可信写入）；Marvis 赌双索引重投资（sqlite-512dvec + Tantivy）；液环赌符号本体 + 时序（多 Agent 不可信写入）；本模块不选边。
 """
 
 from __future__ import annotations
