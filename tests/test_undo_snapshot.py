@@ -67,6 +67,21 @@ class TestUndoSnapshot(unittest.TestCase):
         r = restore_undo(self.root, "19900101000000000000")
         self.assertFalse(r["ok"])
 
+    def test_restore_reconciles_shadow_records_fail_open(self):
+        self._seed("A")
+        self._seed("B")
+        snaps = list_undo(self.root)
+        ts = snaps[0]["ts"]
+        _past = time.time() - 61
+        os.utime(snaps[0]["path"], (_past, _past))
+        r = restore_undo(self.root, ts)
+        self.assertTrue(r["ok"])
+        self.assertIn("intent_reconcile", r)
+        self.assertEqual(
+            set(r["intent_reconcile"]),
+            {"reconciled", "confirmed", "rejected", "pending"},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -96,6 +96,33 @@ def reconcile(anchor_id: str, evidences: list, log: str | None = None) -> dict:
     return counts
 
 
+def _state_evidences(state: object) -> list:
+    """从 WorkspaceState / dict / 对象形态取出证据列表；缺字段返回空表。"""
+    if state is None:
+        return []
+    ev = state.get("evidences") if isinstance(state, dict) else getattr(state, "evidences", None)
+    return list(ev or [])
+
+
+def reconcile_state(state: object, log: str | None = None) -> dict:
+    """整份状态恢复/载入后重新回填：按 anchor_id 分组证据，逐锚点调用 reconcile。
+
+    ``state`` 可为 WorkspaceState、含 ``evidences`` 列表的 dict，或同名属性对象；
+    缺字段静默跳过。计数口径与 ``reconcile`` 一致：reconciled / confirmed / rejected / pending。
+    """
+    totals = {"reconciled": 0, "confirmed": 0, "rejected": 0, "pending": 0}
+    by_anchor: dict[str, list] = {}
+    for ev in _state_evidences(state):
+        aid = _ev_field(ev, "anchor_id")
+        if aid:
+            by_anchor.setdefault(aid, []).append(ev)
+    for aid, evs in by_anchor.items():
+        counts = reconcile(aid, evs, log=log)
+        for key in totals:
+            totals[key] += counts[key]
+    return totals
+
+
 def observe(anchor_id: str, content: str, olds: list[tuple[str, str]],
             agent_id: str = "") -> dict | None:
     """跑一次判定并落盘。olds 必须是 [(evidence_id, content)]，且已限定同 anchor。

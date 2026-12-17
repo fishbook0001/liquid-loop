@@ -296,7 +296,19 @@ def restore_undo(workspace_root: Path, ts: str) -> dict:
         # 2) 覆盖恢复
         dst = _ensure_dir(workspace_root) / STATE_FILE
         shutil.copy2(snap, dst)
-        return {"ok": True, "restored_ts": ts, "previous_snapshot": cur_ts}
+        # 影子闭环：按恢复态证据重新回填待判定记录；fail-open，异常不阻断恢复。
+        intent_counts = None
+        try:
+            from .intent.shadow import reconcile_state
+
+            data = json.loads(dst.read_text(encoding="utf-8"))
+            intent_counts = reconcile_state(data)
+        except Exception:
+            intent_counts = None
+        result = {"ok": True, "restored_ts": ts, "previous_snapshot": cur_ts}
+        if intent_counts is not None:
+            result["intent_reconcile"] = intent_counts
+        return result
 
 
 def save(state: WorkspaceState, workspace_root: Path):

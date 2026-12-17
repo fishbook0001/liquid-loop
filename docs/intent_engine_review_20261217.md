@@ -155,7 +155,7 @@ Review 只读取源码与运行 probe，未修改 `liquid_loop/`、`liquid_loop_
 
 ## 7. 整改记录（2026-12-17）
 
-测试基线：整改前 783 passed / 22 skipped / 4 xfailed；当前 **833 passed / 22 skipped / 4 xfailed**，无失败。
+测试基线：整改前 783 passed / 22 skipped / 4 xfailed；当前 **836 passed / 22 skipped / 4 xfailed**，无失败。
 
 ### 第一轮：分类器加固 + 专属测试
 
@@ -207,3 +207,21 @@ Review 只读取源码与运行 probe，未修改 `liquid_loop/`、`liquid_loop_
 **未落地（数据边界，非代码缺口）**
 - **校准样本标注与接入**：采集链路在位；pending 行需经真实标签确认后才进入 `conformal.calibrate`，本轮不手工编造 case。预测集合仍无运行时调用方，待确认样本积累后接入。
 - **固有字面边界（保留登记，不本轮扩写）**：否定/纠正句法抽取、封闭取值槽词表、弱实体推断占比、认知层绑定权重写死——属零依赖字面判据的确定损失，方向为保守漏判。
+
+### 第六轮：undo 恢复与影子闭环衔接 + 惰性资产清点
+
+**已落地**
+20. **undo 恢复后重跑 reconcile**：新增 `shadow.reconcile_state(state, log=None)`——按 `anchor_id` 分组证据，逐锚点回填待判定记录；接受 WorkspaceState、dict、同名属性对象三种形态。`storage.restore_undo` 覆盖恢复快照后 fail-open 调用，回填计数计入返回字典 `intent_reconcile`；任何异常都不阻断恢复。测试 `test_intent_shadow_reconcile.py` 2 条 + `test_undo_snapshot.py` 1 条。
+21. **惰性资产清点（只登记，不删除）**：
+    - `liquid_loop/` 下 9 个 `.bak_*` 源码备份（cli、cpe、guard、rar×5、workspace_models）；
+    - `experiments/` 离线研究资产（脚本、审计台账、live 样本、shadow 日报）；pytest `testpaths=["tests"]`，不被测试收集；生产代码无 import 引用，仅注释提及；
+    - 2 个 skip 测试文件（`test_intent_ood_failure_modes.py`、`test_intent_shadow.py`），skip 原因为向量判据已下线；
+    - `liquid_loop/_archive/` 历史 changelog 与旧召回脚本。
+    去留待显式授权；本轮保持原状，未做删除或迁移。
+
+**测试基线**：当前 **836 passed / 22 skipped / 4 xfailed**，无失败。
+
+**未落地（边界保留）**
+- **校准标签接入**：pending 行待真实标注确认后进入 `conformal.calibrate`；本轮不编造 case。
+- **核心模块测试补盲**：storage、session、guard、workspace_ops 等先逐个复核 tests 子目录覆盖情况，再按风险补 case；本轮未新增。
+- **大模块拆分**：cli.py（1593 行）、session.py（876 行），待改动频繁、触发回归时再拆，当前不提前重构。
