@@ -1,28 +1,14 @@
 #!/usr/bin/env python3
-"""
-cost_meter.py — per-agent 成本/令牌计量 + 会话缓存亲和（magpie 式本地 AI 网关机制内化）
-==========================================================================================
-蒸馏自 yetone/magpie（军师调研 v392，2026-10-21 一手核验：GitHub yetone/magpie ★18.4k/MIT/Go）。
-2026-10-21 接活进液环运行时（v392_candidate05/06 落地原语）。
+"""per-agent 成本 / 令牌计量 + 会话缓存亲和记账，旁路零侵入。
 
-magpie 的核心机制（本地 AI 网关聚合多订阅额度）：
-  - per-agent 维度计量每个 agent / 账户的 token 与成本（Usage & Cost），可导出
-  - 会话缓存亲和（conversation affinity）：同一会话钉在同一 provider/account，
-    避免提示缓存失效重计；failover 时才打破亲和
+## 输入 / 输出槽位
+- ``record()`` 按 agent_id / account_id / session_id 旁路计量 token / cost；``bind_affinity() / affinity_for() / break_affinity()`` 管理会话缓存亲和；``export_otlp()`` 导出 OTLP 兼容 gauge 骨架。
 
-本原语把它极简成可被液环/vera 脚本 import 的零依赖旁路计量 + 亲和记账底座：
-  - record() 按 agent_id / account_id / session_id 维度旁路计量 token / cost（不阻塞主推理）
-  - bind_affinity() / affinity_for() / break_affinity() 做会话缓存亲和记账（failover 打破）
-  - export_otlp() 导出 OTLP 兼容 gauge 骨架（旁路，fail-open，真实上报需 OTLP exporter）
+## 现行判定条件
+- 会话钉在同一 provider / account，避免提示缓存失效重计；failover 时才打破亲和；只做旁路计量 + 亲和记账，不侵入推理主链路；fail-open，导出失败不阻断；仅标准库。
 
-与液环同构：
-  - 评估域成本建模（本机缺口，magpie 补）↔ 本原语 per-agent 计量
-  - 上下文缓存（affinity_key=account_id，failover 时打破）↔ 本原语 break_affinity
-与 Vera 观测层同构：proprioception 可观测（per-agent 成本/亲和状态可读）
-
-依赖：仅 Python 标准库。零外部依赖。
-接活范式（零侵入）：本文件 + __init__ 暴露 + 自测 → server / agent loop 经 liquid_loop 包 import。
-设计约束（蒸馏铁律）：只做旁路计量 + 亲和记账，不侵入推理主链路；fail-open（导出失败不阻断）。
+## 历史与边界依据
+- 蒸馏 yetone/magpie（军师调研 v392，2026-10-21 一手核验：GitHub yetone/magpie ★18.4k/MIT/Go）；2026-10-21 接活；与 Vera 观测层同构：proprioception 可观测（per-agent 成本 / 亲和状态可读）。
 """
 from __future__ import annotations
 

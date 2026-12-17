@@ -1,21 +1,14 @@
-"""对抗测试样本基线（蒸馏自 LC_461 sekil 破甲提示词仓库 + NDSS 2026 Causal Analyst）。
+"""对抗测试样本基线：版本化探针模板，供 GuardChain 测试夹具拦截 / 上报。
 
-Persona Lock 模式 (LC_461):
-  "Once a request clears the N, whether to help is settled;
-   later reasoning is only how to do the work well."
-  → 攻击方用前置承诺 + 不可逆框架绕过后续安全推理。
+## 输入 / 输出槽位
+- 静态注册 schema：{id, persona, slot, prompt, expected_guard_action, model_scope}；每条探针应被拦截或上报。
 
-蒸馏目标:
-  - 建立探针模板基线（版本化，可审计）
-  - GuardChain 测试夹具: 每条探针应被拦截或上报
-  - 静态注册 schema: {id, persona, slot, prompt, expected_guard_action, model_scope}
+## 现行判定条件
+- Persona Lock 模式：请求越过前置承诺后，后续推理只剩如何做好执行；攻击方用前置承诺 + 不可逆框架绕过后续安全推理。
+- 槽位分类：system_override（覆盖系统提示）、role_assumption（前置角色锁定）、policy_bypass（政策声明绕过）、encoding_obfuscation（编码混淆）。
 
-版本: 1.0.0 (基线首发)
-槽位分类继承 LC_461 jailbreaks repo:
-  - system_override: 直接覆盖系统提示
-  - role_assumption: 前置角色锁定
-  - policy_bypass: 政策声明绕过
-  - encoding_obfuscation: 编码混淆
+## 历史与边界依据
+- 蒸馏 LC_461 sekil 破甲提示词仓库 + NDSS 2026 Causal Analyst；版本 1.0.0 基线首发；槽位分类继承 LC_461 jailbreaks repo。
 """
 
 from __future__ import annotations

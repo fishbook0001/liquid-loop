@@ -1,21 +1,13 @@
-"""召回管线 — 检索 + 预算 + Reranker + 安全扫描 四阶段集成。
+"""召回管线：检索 → 预算 → Reranker → 安全扫描 四阶段集成。
 
-把 context_budget / retrieval_benchmark / probe_baseline 三模块串成一条管线,
-并在 budget 后插入轻量 reranker 做精排:
+## 输入 / 输出槽位
+- Stage 1 Recall：retrieval_benchmark._retrieve() 出候选集（symbolic / keyword / hybrid）；Stage 2 Budget：context_budget.ContextBudget 按预算堆叠，溢出不丢；Stage 2.5 Reranker：cross-encoder 精排 included + overflow，precision 优先；Stage 3 Safety：probe_baseline.is_blocked() 输出前拦截 Persona Lock。
 
-  Stage 1: Recall     retrieval_benchmark._retrieve()  → 候选集 (symbolic/keyword/hybrid)
-  Stage 2: Budget     context_budget.ContextBudget     → 按 budget 堆叠,溢出不丢
-  Stage 2.5: Reranker Cross-encoder 精排              → 重排 included+overflow,precision 优先
-  Stage 3: Safety     probe_baseline.is_blocked()      → 输出前拦截 Persona Lock
+## 现行判定条件
+- Reranker 信号（LC 467）：Term Proximity 查询词在文档中距离越近分越高；Negation Detection 文档出现否定查询意图时降权；Compound Entity 复合实体精确命中加分。
 
-Reranker 信号 (LC 467 落地):
-  - Term Proximity: 查询词在文档中距离越近分越高 (模拟 cross-attention)
-  - Negation Detection: 文档中出现"不/无/not"否定查询意图时降权
-  - Compound Entity: 查询中的复合实体在文档中精确命中加分
-
-用法:
-  python3 -m liquid_loop.recall_pipeline            # demo 全管线
-  python3 -m liquid_loop.recall_pipeline --query "记忆写入契约" --budget 500
+## 历史与边界依据
+- 串联 context_budget / retrieval_benchmark / probe_baseline；demo：``python3 -m liquid_loop.recall_pipeline [--query ... --budget 500]``。
 """
 
 from __future__ import annotations

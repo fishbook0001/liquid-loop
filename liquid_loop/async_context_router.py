@@ -1,25 +1,13 @@
-"""async_context_router.py — 慢规划 / 快执行上下文路由原语（蒸馏 AHA-WAM #d922）
+"""慢规划 / 快执行上下文路由原语：异步双流最小底座。
 
-把 AHA-WAM 的异步双流抽象成液环可调用的最小底座：
+## 输入 / 输出槽位
+- slow planner 低频率写入 PlanFrame（滚动窗口，默认 6 帧）；fast executor 每个执行步只读缓存，用最新观测生成 routing queries，对缓存条目门控加权，不重跑 slow planner；``route()`` 返回路由结果。
 
-    slow planner  → 低频率写入 PlanFrame（滚动窗口，默认 6 帧）
-    fast executor → 每个执行步只读缓存，用最新观测生成 routing queries
-                   对缓存条目做门控加权，不重跑 slow planner
+## 现行判定条件
+- 只处理后端路由，不绑定机器人动作、不加载 7.23B 权重；纯标准库、Python 3.9 兼容；fail-open：缓存空 / 路由异常 → 返回上一版上下文，不阻塞执行。
 
-设计边界：
-    - 只处理后端路由，不绑定机器人动作、不加载 7.23B 权重；
-    - 纯标准库，零外部依赖，Python 3.9 兼容；
-    - 失败 fail-open：缓存空 / 路由异常 → 返回上一版上下文，不阻塞执行。
-
-用法：
-    router = AsyncContextRouter(agent_id="doubao", max_frames=6, top_k=3)
-    router.publish_plan(tick=0, summary="初始规划", items=["整理桌面", "收纳盘子"])
-    router.publish_plan(tick=8, summary="更新规划", items=["叠毛巾", "整理桌面"])
-    routed = router.route("现在先叠毛巾")
-    print(routed.to_dict())
-
-或直接演示：
-    python3 -c "from liquid_loop.async_context_router import main; raise SystemExit(main(['demo']))"
+## 历史与边界依据
+- 蒸馏 AHA-WAM #d922；demo：``python3 -c "from liquid_loop.async_context_router import main; raise SystemExit(main(['demo']))"``。
 """
 from __future__ import annotations
 

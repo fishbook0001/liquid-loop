@@ -1,3 +1,14 @@
+"""熵 / 漂移度量集：从 WorkspaceState 计算锚点漂移、冲突密度、碎片化等熵指标。
+
+## 输入 / 输出槽位
+- 输入：WorkspaceState；输出单项熵指标（anchor_drift、conflict_density、evidence_fragmentation 等）、calculate / calculate_detail 汇总、structural_alerts 告警列表、effective_level 分级结果。
+
+## 现行判定条件
+- temp_attr 为异常安全的临时属性上下文管理器，退出自动还原；各熵函数只读 state，不写回。
+
+## 历史与边界依据
+- 度量原语；具体阈值分级以 calculate / effective_level 源码为准。
+"""
 from __future__ import annotations
 
 from datetime import datetime, timezone, timedelta
