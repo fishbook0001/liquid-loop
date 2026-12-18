@@ -106,8 +106,6 @@ def test_naming_metadata_separates_local_module_from_upstream_source() -> None:
 
 
 def test_cli_command_exposes_audit_as_runtime_call_site(tmp_path) -> None:
-    success = [_event("e1", "read budget", ["预算 30 万"], "status=ready")]
-    failure = [_event("e1", "read budget", ["overview"])]
     runner = CliRunner()
 
     result = runner.invoke(

@@ -160,18 +160,20 @@ class ExtractiveCondenser:
             s -= 1.5
         return s
 
-    def _drop_result_truncate(self, lines: list) -> str:
+    def _drop_result_truncate(self, lines: list) -> tuple[str, list[str]]:
         """中间档 drop_result：保留调用信息行 + 输出详情前N行（fast-jev蒸馏）。
 
         适用于：调用信息需保留，但大段输出详情可截断。
         不是全删（drop_call），也不是全保留（keep），是中间态。
+        返回 (压缩后文本, 被截断的输出行)；尾部行供冷档案归档。
         """
         call_lines = [ln for ln in lines if self._is_call_info(ln)]
         output_lines = [ln for ln in lines if not self._is_call_info(ln)]
+        dropped = output_lines[self.DROP_RESULT_TRUNCATE:]
         truncated = output_lines[:self.DROP_RESULT_TRUNCATE]
-        if len(output_lines) > self.DROP_RESULT_TRUNCATE:
-            truncated.append(f"... [truncated {len(output_lines) - self.DROP_RESULT_TRUNCATE} output lines]")
-        return "\n".join(call_lines + truncated)
+        if dropped:
+            truncated.append(f"... [truncated {len(dropped)} output lines]")
+        return "\n".join(call_lines + truncated), dropped
 
     def condense_round(self, results: list) -> tuple:
         """results: list of dict {"tool": str, "content": str}
@@ -228,12 +230,12 @@ class ExtractiveCondenser:
 
                 if call_ratio >= 0.4 and len(lines) > 10:
                     # 中间档 drop_result：保留调用信息 + 截断输出详情
-                    new_content = self._drop_result_truncate(lines)
+                    new_content, dropped_output = self._drop_result_truncate(lines)
                     after = estimate_tokens(new_content)
                     if after >= before:
                         rep.untouched += 1
                         continue
-                    archive_dropped.append(output_lines[self.DROP_RESULT_TRUNCATE:])
+                    archive_dropped.append(dropped_output)
                     out[idx] = {"tool": r.get("tool", ""), "content": new_content}
                     rep.condensed += 1
                     rep.saved_tokens += (before - after)

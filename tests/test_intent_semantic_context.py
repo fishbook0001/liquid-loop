@@ -15,8 +15,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from liquid_loop.intent.context import Context, resolve_semantic
 from liquid_loop.intent.perception import feed, perceive_turn
 

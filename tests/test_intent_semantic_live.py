@@ -8,8 +8,6 @@
 预处理，断言一条没动。
 """
 
-import pytest
-
 from liquid_loop.intent.matcher import StructuralMatcher
 from liquid_loop.intent.semantic import (
     _prep,

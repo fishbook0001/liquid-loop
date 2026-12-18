@@ -10,7 +10,6 @@ import pytest
 from liquid_loop.intent.gate import (
     DEC_APPEND,
     DEC_CROSS_SCOPE,
-    DEC_DISJOINT,
     DEC_DUPLICATE,
     DEC_SUPERSEDE,
     SIM_FLOOR,

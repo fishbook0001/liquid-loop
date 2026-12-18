@@ -67,6 +67,22 @@ def test_no_archive_when_dir_none():
     assert rep.archive_handle is None and rep.archive_dropped == 0
 
 
+def test_drop_result_truncate_returns_dropped_tail_for_archive():
+    """drop_result 分支：helper 返回被截断的输出行，供冷档案归档（锁 F821 回归契约）。"""
+    cond = ExtractiveCondenser(tokens_threshold=1)
+    lines = [
+        "def run(): return 1",
+        "output line one",
+        "output line two",
+        "output line three",
+        "output line four",
+    ]
+    text, dropped = cond._drop_result_truncate(lines)
+    assert isinstance(text, str)
+    assert dropped == ["output line four"]
+    assert all(line not in text for line in dropped)
+
+
 def test_no_gain_keeps_original():
     # 全是高价值短行（无可裁剪噪声）→ 不应越压越大，保留原文
     cond = ExtractiveCondenser(tokens_threshold=1)

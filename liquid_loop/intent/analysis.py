@@ -29,7 +29,7 @@ from enum import Enum
 
 from .cognition import bind, margin
 from .gate import SIM_FLOOR
-from .perception import Signals, perceive
+from .perception import perceive
 from .semantic import DEC_INSUFFICIENT, DEC_SUPERSEDE
 
 # 绑定分低于此值视为没对上任何已有记忆
