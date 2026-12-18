@@ -28,8 +28,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from liquid_loop.liquid_reweight import LiquidReweight, _containment
 
 # 2026-12-15：原路径 ~/WorkBuddy/Claw/output/军师调研 随 WorkBuddy 删除已不存在（死路径）。
-# 改指军师共享根；glob 仍按原规则匹配「军师调研_*.md」，共享根现行命名为 q_*.md，
-# 若需复用本 A/B 脚本须同步调整 glob 模式。
+# 改指军师共享根；现行报告命名为 q_*.md 且分散在子目录，递归匹配；旧前缀
+# 「军师调研_*.md」属退役 agent 语料，不纳入本 A/B 语料。
 REPORT_DIR = "/Volumes/Fishbook/液环/junshi/reports"
 K = 5
 
@@ -37,7 +37,7 @@ K = 5
 def _load_real_anchors() -> list:
     """从军师调研报告抽真实锚点（标题 + 首段摘要），天然成簇。"""
     anchors = []
-    files = sorted(glob.glob(os.path.join(REPORT_DIR, "军师调研_*.md")))
+    files = sorted(glob.glob(os.path.join(REPORT_DIR, "**", "q_*.md"), recursive=True))
     for fp in files:
         try:
             txt = open(fp, encoding="utf-8").read()
@@ -58,7 +58,7 @@ def _load_real_anchors() -> list:
                 break
         if not desc:
             desc = title
-        rid = os.path.basename(fp).replace("军师调研_", "").replace(".md", "")
+        rid = os.path.basename(fp).removeprefix("q_").replace(".md", "")
         anchors.append({"id": rid, "name": title, "description": desc[:200]})
     return anchors
 
