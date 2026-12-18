@@ -38,7 +38,7 @@ def test_detail_non_abstain_on_exemplar_like_phrase():
 
 def test_detail_keys_and_types():
     detail = userintent.classify_detail("帮我把全部跑完")
-    assert set(detail) == {"label", "probs", "top_score", "margin", "abstain"}
+    assert set(detail) == {"label", "probs", "top_score", "margin", "abstain", "matched_phrase"}
     assert isinstance(detail["margin"], float)
     assert isinstance(detail["abstain"], bool)
     assert isinstance(detail["top_score"], float)
