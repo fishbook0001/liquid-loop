@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass, field
 from typing import Optional
@@ -68,7 +69,8 @@ class CostMeter:
         try:
             if isinstance(usage, Usage):
                 self._records.append(usage)
-        except Exception:
+        except Exception as e:
+            logging.getLogger(__name__).warning("usage record failed: %s", e)
             pass  # fail-open：计量失败不影响主推理
 
     def period_spend(self, agent_id: str, period_start: float) -> float:

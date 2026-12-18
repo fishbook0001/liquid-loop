@@ -76,13 +76,13 @@ def _epoch(ts: str) -> float:
     for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d", "%Y/%m/%d"):
         try:
             return datetime.strptime(ts, fmt).timestamp()
-        except Exception:
+        except ValueError:
             pass
     m = _YEAR.search(ts)
     if m:
         try:
             return datetime(int(m.group()), 1, 1).timestamp()
-        except Exception:
+        except ValueError:
             pass
     return 0.0
 
@@ -172,6 +172,7 @@ def _version_sig(content: str) -> frozenset:
 
 
 def supersede_thresh() -> float:
+    """从环境变量读取胜出阈值，缺省回退常量。"""
     try:
         return float(os.environ.get("LIQUID_SUPERSEDE_THRESH", "0.6"))
     except ValueError:
@@ -412,6 +413,7 @@ def suppression_map(items: list, thresh: float | None = None) -> dict:
 
 
 class RARIndex:
+    """RAR 倒排索引：词项倒排表与邻接表。"""
     def __init__(self):
         self.inv: dict = {}          # token/entity -> set(mid)
         self.adj: dict = {}          # mid -> {nbr: weight}
@@ -652,6 +654,7 @@ _CACHE: dict = {}
 
 
 def build_or_cache(cands: list, version: str, agent_id: str, norm: float = 3.0) -> RARIndex:
+    """按 agent/版本/范数键缓存并构建 RAR 索引。"""
     key = (agent_id, version, norm)
     cached = _CACHE.get(key)
     if cached is not None:

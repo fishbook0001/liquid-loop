@@ -15,6 +15,8 @@
 """
 from __future__ import annotations
 
+import logging
+
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
@@ -125,7 +127,8 @@ class MemoryActionDispatcher:
                     ids.append(mid)
             if ids:
                 update_hebbian_associations(activated_ids=ids, agent_id=agent_id)
-        except Exception:
+        except Exception as e:
+            logging.getLogger(__name__).warning("hebbian update failed: %s", e)
             pass  # fail-open：增强失败不影响召回结果
         return {"recalled": recalled, "hebbian_updated": True}
 

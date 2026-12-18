@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from . import userintent
 
 
@@ -33,7 +35,8 @@ def observe_turn(text: object) -> dict:
             from . import calibration
 
             calibration.record(detail["probs"], label=label, pending=True)
-        except Exception:
+        except Exception as e:
+            logging.getLogger(__name__).warning("calibration record failed: %s", e)
             pass  # 校准落盘失败不得影响侧车主记录
         try:
             from . import exemplar_registry as reg
@@ -46,7 +49,8 @@ def observe_turn(text: object) -> dict:
                 top_score=detail["top_score"],
                 outcome=reg.PENDING,
             )
-        except Exception:
+        except Exception as e:
+            logging.getLogger(__name__).warning("exemplar record failed: %s", e)
             pass  # 结局落盘失败不得影响侧车主记录
         return {
             "label": detail["label"],

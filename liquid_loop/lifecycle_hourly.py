@@ -79,7 +79,7 @@ def _detect_orphans(ws, min_evidence=1, min_age_days=7) -> list:
         try:
             created = datetime.datetime.fromisoformat(a.created_at.replace("Z", "+00:00")) if a.created_at else now
             age_days = (now - created).total_seconds() / 86400
-        except Exception:
+        except (AttributeError, ValueError):
             pass
         if evidence_counts[a.id] < min_evidence and age_days > min_age_days:
             orphans.append((a.id[:8], a.name[:30], age_days))

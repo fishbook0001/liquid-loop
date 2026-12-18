@@ -11,6 +11,7 @@
 """
 
 import fcntl
+import logging
 import json
 import os
 import shutil
@@ -146,7 +147,8 @@ def load(workspace_root: Path) -> WorkspaceState:
         from . import __version__ as _cur_ver
         if getattr(state, 'version', None) != _cur_ver:
             state.version = _cur_ver
-    except Exception:
+    except Exception as e:
+        logging.getLogger(__name__).warning("state version sync failed: %s", e)
         pass  # 版本同步失败不阻断加载
     return state
 

@@ -14,12 +14,15 @@
 """
 from __future__ import annotations
 
+import logging
+
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Callable, Optional
 
 
 class SddStage(Enum):
+    """SDD 阶段枚举：inquire / spec / design / plan / execute / review。"""
     INQUIRE = "inquire"   # ① 反问需求
     SPEC = "spec"         # ② spec 分块确认
     DESIGN = "design"     # ③ 设计签字
@@ -77,7 +80,8 @@ class SddDrive:
         if self.on_transition is not None:
             try:
                 self.on_transition(prev, to, note)
-            except Exception:
+            except Exception as e:
+                logging.getLogger(__name__).warning("transition hook failed: %s", e)
                 pass  # 钩子异常不阻断（fail-open）
         return True
 

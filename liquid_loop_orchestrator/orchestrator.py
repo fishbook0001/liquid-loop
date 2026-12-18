@@ -16,6 +16,7 @@
 """
 from __future__ import annotations
 
+import logging
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -310,7 +311,8 @@ class OrchestratorCore:
         if self.session_root:
             try:
                 mark_abort(task_id, missing_tool_results=missing_tool_results, root=self.session_root)
-            except Exception:
+            except Exception as e:
+                logging.getLogger(__name__).warning("session abort mark failed: %s", e)
                 pass  # fail-open：落盘失败不影响中止状态
         self._persist(task)
         return task
@@ -333,7 +335,8 @@ class OrchestratorCore:
             st = SessionState(task.task_id, status=task.status)
             st.checkpoint = task.to_dict()
             save_session(st, root=self.session_root)
-        except Exception:
+        except Exception as e:
+            logging.getLogger(__name__).warning("session persist failed: %s", e)
             pass  # fail-open：落盘失败不阻断主流程
 
     def load_task(self, task_id: str) -> Optional[OrchestratorTask]:

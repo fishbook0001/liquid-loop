@@ -27,6 +27,7 @@
 from __future__ import annotations
 
 import copy
+import logging
 import hashlib
 import json
 import os
@@ -133,7 +134,8 @@ def load(path: str | Path | None = None) -> dict:
                 "updated_at": str(data.get("updated_at", "")),
                 "changed_by": str(data.get("changed_by", "rule")),
             }
-    except Exception:
+    except (AttributeError, OSError, TypeError, ValueError) as e:
+        logging.getLogger(__name__).warning("registry snapshot load failed: %s", e)
         pass
     return _empty_snapshot()
 
@@ -154,7 +156,8 @@ def save(snapshot: dict, path: str | Path | None = None) -> bool:
             try:
                 old_version = int(json.loads(old_text).get("version", 0))
                 p.with_suffix(f".v{old_version}.json").write_text(old_text, encoding="utf-8")
-            except Exception:
+            except Exception as e:
+                logging.getLogger(__name__).warning("registry backup write failed: %s", e)
                 pass
         return True
     except Exception:

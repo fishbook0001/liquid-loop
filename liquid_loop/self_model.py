@@ -112,7 +112,7 @@ class SelfModel:
                     last = datetime.datetime.fromisoformat(stats["last_fired"])
                     if (now - last).total_seconds() > hours * 3600:
                         cold.append({"mechanism": name, "status": "silent_for_{}h".format(hours), "last": stats["last_fired"][:19]})
-                except Exception:
+                except (KeyError, ValueError):
                     pass
         return cold
 
@@ -130,4 +130,5 @@ _model = SelfModel()
 
 
 def get_model():
+    """返回全局自模型实例。"""
     return _model
