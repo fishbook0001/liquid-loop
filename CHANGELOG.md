@@ -99,12 +99,12 @@
 - **本体化 Phase0 类型系统**：`WorkspaceState` 新增锚点类型（concept/person/project/event/evidence/mechanism/principle/general_rule），缺省向后兼容。
 - **Phase1 关系公理 `relation_constraints.py`**：关系定义域/值域与传递性约束，写入侧校验。
 - **Phase2 描述逻辑推理 `ontology_reasoner.py`**：轻量规则推理，零外部依赖。
-- **Phase3 MCP 动作绑定 `mcp_action_hooks.py`**：工具调用与记忆动作挂钩。
+- **Phase3 MCP 动作绑定 `mcp_action_hooks.py`**〔2026-12-18 已移除〕：工具调用与记忆动作挂钩。
 - **Phase4 小时级自演化 `lifecycle_hourly.py`**：活跃度分级 hot/warm/cold/frozen，驱动价值密度与生命周期清扫。
 - **记忆治理三层分离 `memory_governance.py`**：存储 / 治理 / 使用解耦。
 - **召回管线 `recall_pipeline.py`**：检索 → 上下文预算 → 轻量 reranker → 安全扫描四阶段；配套 `context_budget.py`、`retrieval_benchmark.py`、`probe_baseline.py`。
 - **本机数据加密 `crypto.py`**：age 文件加密 wrapper。
-- **Agent Card 注册表 `agent_cards.py`**、**框架-参数分离 `framework_config.py`**、**自我模型 `self_model.py`**、**子代理检查点 `subagent_checkpoint.py`**、**工具自述 `tool_self_report.py`**、**主题派生 `topic_derive.py`**、**噪声清扫 `noise_sweep.py`**、**感知账本 `perception_ledger.py`**。
+- **Agent Card 注册表 `agent_cards.py`**、**框架-参数分离 `framework_config.py`**、**自我模型 `self_model.py`**、**子代理检查点 `subagent_checkpoint.py`**〔2026-12-18 已移除〕、**工具自述 `tool_self_report.py`**、**主题派生 `topic_derive.py`**、**噪声清扫 `noise_sweep.py`**〔2026-12-18 已移除〕、**感知账本 `perception_ledger.py`**〔2026-12-18 已移除〕。
 
 ### 接线与改造
 - `cli.py` 新增本体/治理/召回相关命令与参数（+965 行）；`session.py` 扩写（+521 行）；`recall_filter.py` 增强；`adaptive_crystallization.py`、`cpe.py`、`guard.py`、`self_refine.py`、`workspace_models.py`、`workspace_ops_1.py` 适配 v2.4。
@@ -156,7 +156,7 @@
 ## v2.1.0 (2026-09-21) — 活锚点结晶 + 即时觉醒 + 分级归档（2.0.4→2.1.0，豆包升级 + Vera 审计）
 
 ### 新机制
-- **自适应结晶 `adaptive_crystallization.py`（新，337行）**：记忆结晶作为**活锚点**——新 evidence 写入时按「关键词重叠 + Jaccard + 同锚点加成 + 原理匹配」自动吸附到最相关 Memory 并加权融合演化（零向量·纯标量，守禁向量公理）；防过度匹配（每 evidence 最多匹配 1 个 Memory、每 Memory 证据上限 50）。
+- **自适应结晶 `adaptive_crystallization.py`（新，337行）**〔2026-12-18 已移除〕：记忆结晶作为**活锚点**——新 evidence 写入时按「关键词重叠 + Jaccard + 同锚点加成 + 原理匹配」自动吸附到最相关 Memory 并加权融合演化（零向量·纯标量，守禁向量公理）；防过度匹配（每 evidence 最多匹配 1 个 Memory、每 Memory 证据上限 50）。
 - **即时觉醒 `instant_awareness.py`（新，212行）**：关键操作（remember/recall/governance）后**实时**检测越界事件（duplicate_remember / unauthorized_write / recall_failure_spike / user_dissatisfaction / state_corruption / interface_error / workflow_drift），写入 `state.instant_events`。
 - **L1 工作记忆层 `WorkingMemoryItem`（workspace.py +211）**：短期任务上下文缓冲，带 TTL + 容量上限 + priority，可 `promote` 提升为 evidence/memory；与 L2 evidences（持久、参与成核）分层。
 - **环境锚时效门实现体（guard.py +136）**：补齐 v3.2 PerceptionGate 的 `env_anchor_probe` 缺口——判定「时效漂移（锚超 TTL）」与「值漂移（live_probe 实测 ≠ 锚值）」；无环境断言的动作返回 None（零影响，不改既有门行为）。
