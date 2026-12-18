@@ -57,6 +57,7 @@ experiments/*/out/
 experiments/intent_engine/shadow/daily_*.json
 experiments/intent_engine/shadow/latest.json
 experiments/intent_engine/shadow/failure_curve.jsonl
+experiments/intent_engine/live/latest.json
 
 # Lockfile: library distribution, CI/publish install via pip; lockfile not consumed
 uv.lock
