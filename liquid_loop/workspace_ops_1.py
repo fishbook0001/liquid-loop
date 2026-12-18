@@ -260,57 +260,20 @@ class WorkspaceOps1:
             reconcile(target.id, [x for x in self.evidences if x.anchor_id == target.id])
         except Exception:
             pass
-        self._last_added_evidence_id = e.id  # 标记最新添加的evidence，供 _try_adaptive_crystallization 定向
-        # 统一调用 on_evidence_added 触发衰减→成核→稳定性刷新→自适应结晶
+        # 统一调用 on_evidence_added 触发衰减→成核→稳定性刷新
         self._on_evidence_added(target.id)
         self.updated_at = now()
         return e
 
     def _on_evidence_added(self, anchor_id: str):
-        """证据添加后的统一后处理：衰减→成核→反证轨稳定性→冲突检测→预算稳态→自适应结晶"""
+        """证据添加后的统一后处理：衰减→成核→反证轨稳定性→冲突检测→预算稳态"""
         self._decay_anchor(anchor_id)
-        mem_count_before = len(self.memories)
         self._nucleate(anchor_id)
-        newly_nucleated = len(self.memories) > mem_count_before
         self._update_memory_stability(anchor_id)
         self._recalc_anchor(anchor_id)
         self._detect_conflicts(anchor_id)
         self._stabilize_budget()
         self._lifecycle_sweep()  # v1.7 老化回收：写入时顺带清理过期证据
-        if not newly_nucleated:
-            # 仅当本次未触发成核时才走 adaptive_crystallization，
-            # 避免同一证据重复增稳（成核已建立基础 stability）
-            # 默认关闭，需显式 LIQUID_AC_ENABLED=1 开启（避免与既有成核/反证轨测试冲突）
-            if os.environ.get("LIQUID_AC_ENABLED") == "1":
-                self._try_adaptive_crystallization(anchor_id)
-
-    def _try_adaptive_crystallization(self, anchor_id: str):
-        """千脑理论引擎：新evidence写入时自动与现有记忆结晶（fail-open）。
-
-        跳过条件：
-        - evidence 已关联到刚成核的 memory（成核已处理）
-        - evidence 为 contradiction/supersedes 关系（专属管线处理，不消费）
-        """
-        try:
-            from .adaptive_crystallization import adaptive_crystallize
-        except ImportError:
-            return  # 依赖缺失时静默跳过
-        # 找该锚点最新添加的evidence（_last_added_evidence_id 由 add_evidence 设置）
-        target_id = getattr(self, '_last_added_evidence_id', None)
-        if target_id:
-            target = next((e for e in self.evidences if e.id == target_id), None)
-        else:
-            # fallback：取该锚点最后一条evidence
-            target = next((e for e in reversed(self.evidences) if e.anchor_id == anchor_id), None)
-        if target is None:
-            return
-        # contradiction/supersedes 关系证据走专属管线，不进入自适应结晶
-        if getattr(target, 'relation', None) in ('contradiction', 'supersedes'):
-            return
-        try:
-            adaptive_crystallize(self, target)
-        except Exception:
-            pass  # fail-open：结晶失败不影响主写入路径
 
     def _stabilize_budget(self):
         """认知预算稳态（PEEK 落地）：超预算时冷归档最低价值证据。默认无预算不动作。"""

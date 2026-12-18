@@ -9,7 +9,7 @@
   N5 load_controller — 负载切换控制器（复用 auction_route / adaptive_recall）
   N3 sdd             — SDD 六阶段状态机
   N6 acceptance      — 验收门
-  N7 memory_action   — memory_action 薄封装（映射 workspace_ops_* / adaptive_crystallization / hebbian_association 等）
+  N7 memory_action   — memory_action 薄封装（映射 workspace_ops_* / hebbian_association 等）
   N1 orchestrator    — 编排核心（任务队列 + 生命周期 + 中央 assessor）
 
 铁律：零向量、确定性规则、fail-open、可解释、不重造已有轮子。
