@@ -1,3 +1,14 @@
+"""后向自进化引擎实现（SelfRefineEngine）。
+
+## 输入 / 输出槽位
+- 输入：任务结果与历史反馈；输出：记忆 / 规则更新（由引擎方法读写 state）。
+
+## 现行判定条件
+- 仅在自进化流程内读写 state；具体判定边界以引擎方法实现为准。
+
+## 历史与边界依据
+- 设计借鉴 MemMA 原位自进化三步法；模块内不引入独立阈值配置。
+"""
 from __future__ import annotations
 
 from .textutil import (
