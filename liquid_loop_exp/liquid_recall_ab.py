@@ -27,7 +27,10 @@ import argparse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from liquid_loop.liquid_reweight import LiquidReweight, _containment
 
-REPORT_DIR = os.path.expanduser("~/WorkBuddy/Claw/output/军师调研")
+# 2026-12-15：原路径 ~/WorkBuddy/Claw/output/军师调研 随 WorkBuddy 删除已不存在（死路径）。
+# 改指军师共享根；glob 仍按原规则匹配「军师调研_*.md」，共享根现行命名为 q_*.md，
+# 若需复用本 A/B 脚本须同步调整 glob 模式。
+REPORT_DIR = "/Volumes/Fishbook/液环/junshi/reports"
 K = 5
 
 
