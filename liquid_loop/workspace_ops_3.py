@@ -1,12 +1,42 @@
 """workspace_ops_3 — WorkspaceState Mixin③：生命周期治理 + 召回 + 删除/溶解（零改写搬运）。"""
 from __future__ import annotations
 
+import re
+
 from .textutil import (
     now,
     uid,
     _load_dissolve_votes,
     _save_dissolve_votes,
 )
+
+# 实体 token 原语（原 adaptive_crystallization 模块下沉，零向量纯标量）
+_ENTITY_TOKEN = re.compile(r"[一-鿿]|[a-zA-Z0-9]+")
+
+
+def _entity_tokens(s: str) -> set:
+    return set(_ENTITY_TOKEN.findall(s or ""))
+
+
+def _entity_overlap(a: str, b: str) -> float:
+    """关键词包含度：命中数 / 查询关键词数（0~1）。"""
+    ka = _entity_tokens(a)
+    kb = _entity_tokens(b)
+    if not ka:
+        return 0.0
+    return len(ka & kb) / len(ka)
+
+
+def _entity_jaccard(a: str, b: str) -> float:
+    """实体 token Jaccard：交集 / 并集（0~1）。"""
+    ta = _entity_tokens(a)
+    tb = _entity_tokens(b)
+    if not ta or not tb:
+        return 0.0
+    union = ta | tb
+    if not union:
+        return 0.0
+    return len(ta & tb) / len(union)
 
 
 from datetime import datetime
@@ -195,10 +225,9 @@ class WorkspaceOps3:
                               dry_run: bool = True) -> dict:
         """相似锚点主动聚合（缺5·merge，区别于 cpe 冲突 MERGE）。
 
-        用禁向量相似度(关键词重叠+Jaccard，复用 adaptive_crystallization 原语)判定；
+        用禁向量相似度(实体 token 包含度 + Jaccard，本地原语)判定；
         evidence 并集上限保护，避免无界膨胀。默认 dry_run。
         """
-        from .adaptive_crystallization import _keyword_overlap, _jaccard
         act = self.active_anchors()
         merged = []
         skip = set()
@@ -218,14 +247,14 @@ class WorkspaceOps3:
                 name_b = (aj.name or "").strip()
                 if not name_a or not name_b:
                     continue
-                name_sim = _jaccard(name_a, name_b)
+                name_sim = _entity_jaccard(name_a, name_b)
                 if name_sim < ANCHOR_MERGE_SIM:
                     continue
                 sa = (ai.name + " " + ai.description).strip()
                 sb = (aj.name + " " + aj.description).strip()
                 if not sa or not sb:
                     continue
-                score = max(_keyword_overlap(sa, sb), _jaccard(sa, sb))
+                score = max(_entity_overlap(sa, sb), _entity_jaccard(sa, sb))
                 if score >= threshold:
                     if not dry_run:
                         ai.merge_with(aj)
