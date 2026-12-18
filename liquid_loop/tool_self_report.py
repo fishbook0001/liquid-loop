@@ -35,6 +35,7 @@ def normalize_args(args: dict | None) -> dict:
 
 @dataclass
 class ToolDef:
+    """工具定义：名称、描述、参数、返回、风险、版本与注册元数据。"""
     name: str
     description: str
     parameters: dict = field(default_factory=dict)       # JSON Schema-like
@@ -230,6 +231,7 @@ _default_registry: ToolRegistry | None = None
 
 
 def get_registry() -> ToolRegistry:
+    """懒加载并返回默认工具注册表。"""
     global _default_registry
     if _default_registry is None:
         _default_registry = _build_default_registry()

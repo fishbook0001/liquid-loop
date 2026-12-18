@@ -165,6 +165,7 @@ def is_append(old: str, new: str) -> bool:
 
 @dataclass
 class GateResult:
+    """门控结果：决策、评分、索引、差值与软标记。"""
     decision: str
     score: float
     index: int = -1          # 命中的 old 下标，-1 表示没有命中

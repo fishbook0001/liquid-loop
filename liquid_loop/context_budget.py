@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class ContextItem:
+    """上下文条目：id、文本、来源、重要度、token 数、时间戳与元数据。"""
     id: str
     text: str
     source: str = "memory"        # memory | raw | external
@@ -30,6 +31,7 @@ class ContextItem:
 
 @dataclass
 class BudgetResult:
+    """预算结果：总预算、已用、入选条目、溢出条目与被排除数。"""
     budget: int                       # 配置的总预算
     used: int                         # 实际使用
     included: list[ContextItem]       # 入选

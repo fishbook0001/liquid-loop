@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class RecallResult:
+    """召回管线结果：查询、策略、各阶段候选/命中、最终输出与耗时。"""
     query: str                        # 原始查询
     strategy: str                     # 使用的检索策略
     stage1_candidates: list[dict]     # Stage 1 检索候选

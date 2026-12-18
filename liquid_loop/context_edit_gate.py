@@ -23,6 +23,7 @@ RULE_SHRINK = "shrink"
 
 @dataclass(frozen=True)
 class EditDecision:
+    """编辑门决策：是否允许、规则、原因及前后对照。"""
     allowed: bool
     rule: str
     reason: str

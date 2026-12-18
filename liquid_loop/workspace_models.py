@@ -138,6 +138,7 @@ ANCHOR_DEAD_GRACE_DAYS = 30   # 死锚点归档最低年龄门槛(天)：防误�
 
 @dataclass
 class Anchor:
+    """锚点记录：标识、名称、描述、稳定性、证据引用、价值密度与生命周期字段。"""
     id: str = field(default_factory=uid)
     name: str = ""
     description: str = ""
@@ -368,6 +369,7 @@ class Anchor:
 
 @dataclass
 class Evidence:
+    """证据记录：所属锚点、内容、时间戳、权重、质量、归档与演化字段。"""
     id: str = field(default_factory=uid)
     anchor_id: str = ""
     anchor_version_hash: str = ""  # 证据采集时所属锚点的 version_hash 快照（缺3·old-logits 一致性对照基准）
@@ -460,6 +462,7 @@ class WorkingMemoryItem:
 
 @dataclass
 class Memory:
+    """记忆记录：内容、形成时间、证据引用、置信度、稳定性与强化字段。"""
     id: str = field(default_factory=uid)
     content: str = ""
     formed_at: str = field(default_factory=now)
@@ -502,6 +505,7 @@ class Memory:
 
 @dataclass
 class Conflict:
+    """锚点冲突记录：双方锚点、描述、检测时间与严重度。"""
     anchor_a: str = ""
     anchor_b: str = ""
     description: str = ""
@@ -511,6 +515,7 @@ class Conflict:
 
 @dataclass
 class AnchorRelation:
+    """锚点关系：源/目标 id、关系类型、权重与创建时间。"""
     source_id: str = ""
     target_id: str = ""
     relation_type: str = "relates_to"
@@ -520,6 +525,7 @@ class AnchorRelation:
 
 @dataclass
 class StateSnapshot:
+    """状态快照：时间戳、熵、锚点/证据/记忆/冲突计数。"""
     timestamp: str = field(default_factory=now)
     entropy: float = 0.0
     anchor_count: int = 0

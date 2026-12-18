@@ -246,12 +246,15 @@ class StructuredMemory:
 
 # ── 接线层（稳定外部符号，禁在别处复制业务逻辑） ─────────────
 def add_event(path, event: dict) -> dict:
+    """薄封装：写入一条结构化事件。"""
     return StructuredMemory(path).add_event(event)
 
 
 def consolidate_events(path, now: float | None = None, force: bool = False) -> dict:
+    """薄封装：合并结构化事件。"""
     return StructuredMemory(path).consolidate(now=now, force=force)
 
 
 def recall_events(path, query: str, top_k: int = 5) -> list[dict]:
+    """薄封装：按查询召回结构化事件。"""
     return StructuredMemory(path).recall(query, top_k=top_k)

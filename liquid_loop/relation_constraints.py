@@ -55,10 +55,12 @@ def get_relation_axioms(relation_name: str) -> tuple:
 
 
 def is_symmetric(relation_name: str) -> bool:
+    """查询关系公理中的对称性标记。"""
     return get_relation_axioms(relation_name)[0]
 
 
 def is_transitive(relation_name: str) -> bool:
+    """查询关系公理中的传递性标记。"""
     return get_relation_axioms(relation_name)[1]
 
 

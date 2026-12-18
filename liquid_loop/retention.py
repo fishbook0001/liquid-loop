@@ -72,6 +72,7 @@ def _step(tier: str) -> float:
 
 @dataclass
 class MemoryItem:
+    """记忆条目：强度、召回时间、当日召回/强化、分层、衰减状态与元数据。"""
     id: str
     strength: float = 0.50
     last_recall_at: Optional[datetime] = None

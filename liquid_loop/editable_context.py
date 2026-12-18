@@ -25,6 +25,7 @@ class ContextParseError(ValueError):
 
 @dataclass(frozen=True)
 class ContextMirror:
+    """可编辑上下文镜像：文本、受保护片段与模板。"""
     text: str
     protected: tuple[dict, ...]
     templates: tuple[dict, ...] = field(default_factory=tuple)

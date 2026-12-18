@@ -25,16 +25,19 @@ from liquid_loop.intent.request_profile import profile_request as _profile_reque
 
 def apply_joint_edits(workspace_root: Path | str, node_edits: dict | None = None,
                       edge_edits: list | None = None) -> dict:
+    """薄封装：委托 ProceduralRegistry.apply_joint_edits。"""
     return ProceduralRegistry(Path(workspace_root)).apply_joint_edits(node_edits, edge_edits)
 
 
 def estimate_trajectory_confidence(trajectory) -> dict:
+    """薄封装：委托 estimate_confidence。"""
     return estimate_confidence(trajectory)
 
 
 def append_action_grounded_reasoning(audit_path: str, context: str, action_kind: str,
                                      candidates: list[str],
                                      action_args: dict | None = None) -> dict:
+    """薄封装：委托 AuditChain.append_reasoning。"""
     return AuditChain(audit_path).append_reasoning(
         context=context, action_kind=action_kind, candidates=candidates,
         action_args=action_args,

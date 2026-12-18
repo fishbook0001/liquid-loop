@@ -283,6 +283,7 @@ feeder: InsightWriteSide | None = None
 
 
 def init_feeder(hebbian_engine=None, regeneration_engine=None, autostart: bool = True) -> InsightWriteSide:
+    """初始化并写入全局 feeder 实例。"""
     global feeder
     feeder = InsightWriteSide(hebbian_engine=hebbian_engine,
                               regeneration_engine=regeneration_engine)
@@ -292,6 +293,7 @@ def init_feeder(hebbian_engine=None, regeneration_engine=None, autostart: bool =
 
 
 def feeder_status() -> dict:
+    """返回 feeder 状态；未初始化返回错误标记。"""
     if feeder is None:
         return {"module": "insight_write_side", "enabled": FEEDER_ENABLED,
                 "thread_alive": False, "error": "feeder_not_initialized"}
@@ -299,6 +301,7 @@ def feeder_status() -> dict:
 
 
 def feeder_run_once(force_d5: bool = False) -> dict:
+    """触发 feeder 单次运行；未初始化返回错误标记。"""
     if feeder is None:
         return {"status": "error", "error": "feeder_not_initialized"}
     return feeder.run_once(force_d5=force_d5)

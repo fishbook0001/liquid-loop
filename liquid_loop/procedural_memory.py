@@ -491,11 +491,13 @@ class ProceduralRegistry:
 
 # ── 便捷函数（供 server / CLI 直接调用）────────────────────────────────
 def procmem_recall(workspace_root: Path, task_query: str, top_k: int = 3) -> list:
+    """薄封装：按任务查询召回过程记忆。"""
     return ProceduralRegistry(workspace_root).recall_for_task(task_query, top_k)
 
 
 def procmem_admit(workspace_root: Path, skill_id: str, task_tags: list,
                   invocation: str, evidence: str = "", contract: dict | None = None,
                   irreversible: bool = False) -> dict:
+    """薄封装：登记一条过程记忆技能。"""
     return ProceduralRegistry(workspace_root).admit(
         skill_id, task_tags, invocation, evidence, contract, irreversible)

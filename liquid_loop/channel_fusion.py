@@ -47,6 +47,7 @@ def score_channels(memory_text: str, cue_weights: dict, cue_grams,
 
 @dataclass
 class CalibrationRecord:
+    """校准样本记录：查询类别、词项、粒度、命中与动作。"""
     query_kind: str
     term: float
     gram: float

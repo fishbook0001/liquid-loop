@@ -30,6 +30,7 @@ from enum import Enum
 
 
 class UserIntent(str, Enum):
+    """用户意图枚举：execute / continue 等取值。"""
     EXECUTE = "execute"      # 下达动作：全量执行、重跑、帮我设置好
     CONTINUE = "continue"    # 推进未完事项：继续、做、修好吧
     CONFIRM = "confirm"      # 认可既有方案：好、接受、批准

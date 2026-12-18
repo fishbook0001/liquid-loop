@@ -26,6 +26,7 @@ KEYCHAIN_ACCOUNT = "age-passphrase"
 
 
 class AgeCryptoError(Exception):
+    """加解密流程自定义异常。"""
     pass
 
 
@@ -72,6 +73,7 @@ def _keychain_delete(key: str) -> None:
 
 
 def init_passphrase() -> str:
+    """生成并写入新口令；已存在则抛错。"""
     if _keychain_read(KEYCHAIN_ACCOUNT):
         raise AgeCryptoError("passphrase 已存在。需要重置请先 crypto.reset_passphrase()")
     pw = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
@@ -80,15 +82,18 @@ def init_passphrase() -> str:
 
 
 def get_passphrase() -> Optional[str]:
+    """读取当前口令；缺失返回 None。"""
     return _keychain_read(KEYCHAIN_ACCOUNT)
 
 
 def reset_passphrase() -> str:
+    """重置口令并返回新口令。"""
     _keychain_delete(KEYCHAIN_ACCOUNT)
     return init_passphrase()
 
 
 def encrypt_data(plaintext: bytes) -> bytes:
+    """用当前口令加密字节，返回密文。"""
     pw = get_passphrase()
     if not pw:
         raise AgeCryptoError("passphrase 未初始化")
@@ -104,6 +109,7 @@ def encrypt_data(plaintext: bytes) -> bytes:
 
 
 def decrypt_data(ciphertext: bytes) -> bytes:
+    """用当前口令解密密文，返回明文。"""
     pw = get_passphrase()
     if not pw:
         raise AgeCryptoError("passphrase 未初始化")
@@ -119,6 +125,7 @@ def decrypt_data(ciphertext: bytes) -> bytes:
 
 
 def encrypt_file(src: Path, dst: Optional[Path] = None) -> Path:
+    """加密源文件到目标 .age 文件。"""
     if dst is None:
         dst = src.with_suffix(src.suffix + ".age")
     data = src.read_bytes()
@@ -127,6 +134,7 @@ def encrypt_file(src: Path, dst: Optional[Path] = None) -> Path:
 
 
 def decrypt_file(src: Path, dst: Optional[Path] = None) -> Path:
+    """解密 .age 文件到目标文件。"""
     if dst is None:
         name = src.name
         if name.endswith(".age"):

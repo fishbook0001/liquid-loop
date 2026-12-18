@@ -26,10 +26,12 @@ class MissingAgentId(ValueError):
 
 
 def normalize(value) -> str:
+    """归一化身份字符串：去空白并转小写。"""
     return str(value or "").strip().lower()
 
 
 def require_agent_id(value, where: str = "") -> str:
+    """校验 agent_id，为空抛错；where 标注调用位置。"""
     agent_id = normalize(value)
     at = (" @%s" % where) if where else ""
     if not agent_id:
@@ -53,4 +55,5 @@ def agent_id_from_env() -> str:
 
 
 def resolve_cli(explicit=None, where: str = "cli") -> str:
+    """解析命令行 / 环境变量中的 agent_id。"""
     return require_agent_id(explicit or agent_id_from_env(), where=where)

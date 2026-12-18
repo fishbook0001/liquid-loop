@@ -26,6 +26,7 @@ Action = Literal["push", "queue", "store", "drop"]
 
 @dataclass(frozen=True)
 class DeliveryDecision:
+    """交付门决策：动作、评分与原因。"""
     action: Action
     score: float
     reason: str

@@ -113,8 +113,10 @@ class CoverageNoveltyGate:
 
 # ── 接线层（稳定外部符号） ───────────────────────────────────
 def observe_novelty(path, item: dict, units=None) -> dict:
+    """薄封装：委托 CoverageNoveltyGate.observe。"""
     return CoverageNoveltyGate(path, units=units or _DEFAULT_UNITS).observe(item)
 
 
 def coverage_report(path, units=None) -> dict:
+    """薄封装：委托 CoverageNoveltyGate.report。"""
     return CoverageNoveltyGate(path, units=units or _DEFAULT_UNITS).report()

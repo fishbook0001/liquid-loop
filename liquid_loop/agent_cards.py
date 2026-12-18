@@ -23,6 +23,7 @@ AGENT_CARDS_DIR = Path.home() / ".liquid" / "agent_cards"
 
 @dataclass
 class AgentCard:
+    """Agent 卡片元数据记录：名称、描述、版本、协议绑定、能力与技能清单。"""
     name: str = ""
     description: str = ""
     version: str = "0.1.0"
@@ -78,6 +79,7 @@ class AgentCard:
 
 
 class AgentCardRegistry:
+    """Agent 卡片注册表：按目录读写卡片文件。"""
     def __init__(self, root: Optional[Path] = None):
         self.root = root or AGENT_CARDS_DIR
         self._cache: dict[str, tuple[float, AgentCard]] = {}

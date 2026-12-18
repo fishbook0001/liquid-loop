@@ -40,6 +40,7 @@ class StaleApproval(ApprovalError):
 
 @dataclass
 class ApprovalRecord:
+    """审批记录：工单、会话、节点、策略、决策与撤销范围。"""
     ticket_id: str
     session_id: str
     node_id: str

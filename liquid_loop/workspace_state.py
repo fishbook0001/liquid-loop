@@ -42,6 +42,7 @@ from .workspace_ops_3 import WorkspaceOps3
 
 @dataclass
 class WorkspaceState(WorkspaceOps1, WorkspaceOps2, WorkspaceOps3):
+    """工作区状态：锚点、证据、记忆、冲突、快照、关系与审计链。"""
     anchors: list[Anchor] = field(default_factory=list)
     evidences: list[Evidence] = field(default_factory=list)
     memories: list[Memory] = field(default_factory=list)

@@ -87,6 +87,7 @@ def save_session(state: SessionState, root: Path | None = None) -> Path:
 
 
 def load_session(session_id: str, root: Path | None = None) -> SessionState | None:
+    """按 session_id 从根目录加载会话状态。"""
     root = root or Path.cwd()
     p = _sid_dir(root) / f"{session_id}.json"
     if not p.exists():
@@ -266,6 +267,7 @@ _run_gate = RunGate()
 
 
 def get_run_gate() -> RunGate:
+    """返回全局运行门控单例。"""
     return _run_gate
 
 
@@ -552,6 +554,7 @@ _goal_tracker = GoalTracker()
 
 
 def get_goal_tracker() -> GoalTracker:
+    """返回全局目标追踪器单例。"""
     return _goal_tracker
 
 
@@ -702,6 +705,7 @@ _guard_chain = GuardChain()
 
 
 def get_guard_chain() -> GuardChain:
+    """返回全局守卫链单例。"""
     return _guard_chain
 
 
@@ -788,6 +792,7 @@ _startup = StartupFSM()
 
 
 def get_startup_fsm() -> StartupFSM:
+    """返回全局启动状态机单例。"""
     return _startup
 
 
@@ -876,4 +881,5 @@ _token_cache = TokenCache()
 
 
 def get_token_cache() -> TokenCache:
+    """返回全局 token 缓存单例。"""
     return _token_cache

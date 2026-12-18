@@ -21,6 +21,7 @@ MIN_CONFIDENCE = 0.6
 
 @dataclass(frozen=True)
 class Candidate:
+    """候选项：主题、取值、成本、来源、置信度与载荷。"""
     topic: str
     value: float
     cost: float

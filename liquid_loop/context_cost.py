@@ -19,6 +19,7 @@ from typing import Any
 
 @dataclass(frozen=True)
 class ModelConstants:
+    """模型规模常量：层数与隐藏维度。"""
     n_layers: int
     hidden: int
 
@@ -29,6 +30,7 @@ class ModelConstants:
 
 @dataclass(frozen=True)
 class CostReport:
+    """成本报告：预填/重填/解码 token、缓存命中与总 FLOPs。"""
     prefill_tokens: int
     reprefill_tokens: int
     decode_tokens: int

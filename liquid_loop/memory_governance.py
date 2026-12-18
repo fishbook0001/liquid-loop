@@ -97,4 +97,5 @@ _governance = MemoryGovernance()
 
 
 def get_governance() -> MemoryGovernance:
+    """返回全局治理实例。"""
     return _governance

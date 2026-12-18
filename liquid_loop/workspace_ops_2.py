@@ -38,6 +38,7 @@ from .workspace_models import (
 
 
 class WorkspaceOps2:
+    """工作区操作第二组：记忆增删等操作混入层。"""
     if TYPE_CHECKING:
         # ── 跨分片成员声明（mypy 专用，见 workspace_ops_1 同款注释）──
         anchors: list[Anchor]

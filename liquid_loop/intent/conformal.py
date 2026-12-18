@@ -105,6 +105,7 @@ def decide(pred_set: tuple, max_ask: int = 4) -> str:
 
 
 def coverage_note() -> str:
+    """返回覆盖率口径说明文本。"""
     return (
         "覆盖率在「随机抽轮次」口径下成立；对话相邻轮次高度相关，"
         "流式使用时实际覆盖率会低于名义值。"

@@ -26,6 +26,7 @@ class UnboundedReplan(ValueError):
 
 @dataclass(frozen=True)
 class ReplanDecision:
+    """重规划决策：是否放行、原因、编辑操作与增删条目。"""
     ok: bool
     reason: str
     edit_ops: int = 0

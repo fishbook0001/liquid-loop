@@ -35,6 +35,7 @@ class Locator:
 
 @dataclass
 class LocateResult:
+    """定位结果：查询、定位符、溢出、已用 token、预算与已见候选数。"""
     query: str
     locators: list[Locator] = field(default_factory=list)
     overflow: list[Locator] = field(default_factory=list)

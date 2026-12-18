@@ -24,9 +24,11 @@ LIFECYCLE_ENTROPY_COST_WEIGHT = 0.15      # β：熵增成本权重 = 归档地�
 LIFECYCLE_MEMORY_HORIZON = 180 * 86400    # 回忆效用半衰期（与 rar.py 180-day decay 对齐）
 
 def now() -> str:
+    """返回当前 UTC 时间 ISO 字符串。"""
     return datetime.now(timezone.utc).isoformat()
 
 def uid() -> str:
+    """返回 12 位十六进制短标识。"""
     return uuid.uuid4().hex[:12]
 
 def _derive_lifecycle_thresholds(

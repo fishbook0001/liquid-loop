@@ -27,6 +27,7 @@ class ReplayAnchorMismatch(RuntimeError):
 
 @dataclass
 class ReplayStep:
+    """回放步骤：工具名与参数。"""
     tool: str
     args: dict = field(default_factory=dict)
 
@@ -38,6 +39,7 @@ class ReplayStep:
 
 @dataclass
 class ReplayPlan:
+    """回放计划：计划 id、步骤、锚点、来源与格式。"""
     plan_id: str
     steps: list[ReplayStep]
     anchors: dict = field(default_factory=dict)

@@ -64,6 +64,7 @@ def _default_matcher():
 
 
 class Act(str, Enum):
+    """意图动作枚举：query / supersede 等取值。"""
     QUERY = "query"
     SUPERSEDE = "supersede"
     APPEND = "append"
@@ -73,6 +74,7 @@ class Act(str, Enum):
 
 @dataclass
 class IntentFrame:
+    """意图帧：动作、文本、目标、评分与原因。"""
     act: Act
     text: str
     target: str = ""          # 绑定的记忆 id，无绑定时为空

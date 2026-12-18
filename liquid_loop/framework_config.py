@@ -19,6 +19,7 @@ from dataclasses import dataclass
 # ── 参数定义 schema ──────────────────────────────────────────────────────────
 @dataclass
 class ParamDecl:
+    """参数声明：名称、类型、默认值、描述与环境变量键。"""
     name: str
     type: str                   # int | float | bool | str | path
     default: str                # 默认值字符串
@@ -117,10 +118,12 @@ _port: ConfigPort = EnvConfigPort()
 
 
 def get_port() -> ConfigPort:
+    """返回当前编排端口配置。"""
     return _port
 
 
 def set_port(port: ConfigPort) -> None:
+    """设置编排端口配置。"""
     global _port
     _port = port
 
@@ -138,6 +141,7 @@ def get(param_name: str) -> str | None:
 
 
 def get_int(name: str, default: int = 0) -> int:
+    """按声明读取整型参数，缺失返回默认值。"""
     decl = _INDEX.get(name)
     if decl is None:
         return default
@@ -149,6 +153,7 @@ def get_int(name: str, default: int = 0) -> int:
 
 
 def get_float(name: str, default: float = 0.0) -> float:
+    """按声明读取浮点参数，缺失返回默认值。"""
     decl = _INDEX.get(name)
     if decl is None:
         return default
@@ -160,6 +165,7 @@ def get_float(name: str, default: float = 0.0) -> float:
 
 
 def get_bool(name: str, default: bool = False) -> bool:
+    """按声明读取布尔参数，缺失返回默认值。"""
     v = get(name)
     if v is None:
         return default

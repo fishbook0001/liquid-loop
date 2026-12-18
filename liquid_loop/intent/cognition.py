@@ -25,12 +25,14 @@ from .perception import Signals, perceive
 
 @dataclass
 class Candidate:
+    """候选意图：id 与内容。"""
     id: str
     content: str
 
 
 @dataclass
 class Binding:
+    """绑定记录：候选 id、评分、强弱、规范、内容与证据。"""
     candidate_id: str
     score: float
     strong: float          # 强标识（英文名、数字、路径）重合，权重最高
