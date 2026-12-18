@@ -8,7 +8,7 @@
 
 ## 现行判定条件
 - ``matcher.StructuralMatcher``：剥出处块与模板 → 取值槽抹成 ``<V>`` → 骨架 bigram Dice；
-  ``SIM_FLOOR 0.60`` 判「同一件事」，``SOFT_CEIL 0.66`` 以上才算证据充分；
+  ``SIM_FLOOR 0.60`` 判「同一件事」，分数 ≥ ``SOFT_CEIL 0.66`` 才算证据达标；
   结构位变化走 structural_diff 精确判定；判不准返回 None 交上游。
 - 带上下文入口 ``perceive_turn(text, ctx)``；不传 ctx 时行为与 ``perceive`` 一致。
 
