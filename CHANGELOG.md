@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.5.6 (2026-12-19) — 四层护栏缺口补齐
+
+### 护栏
+- L1 入模前扫描：`guard.scan_inbound` 复用语法噪音与 Persona Lock 双层规则；FreeHand `run()` 建消息后、调模型前拦截命中请求，不送入模型。
+- L2 调度前审批闸：dispatcher 对 `approval_required` 工具在 handler 执行前校验审批回调结论；回调缺失或未批准按 fail-closed 拦截；`ask_user` 由其 handler 自持回调交互。
+- L3 工具结果隔离：新增 `result_isolation`——剥离零宽 / 双向控制 / BOM / 软连字符，中和伪造的 `[TOOL_RESULT id=...]` / `[TOOL_CALL id=...]` 标记，结果附加 `provenance` 来源元数据。
+- L4 输出脱敏：新增 `output_privacy`，覆盖邮箱、中国大陆手机号、Bearer Token、API Key、JWT；模型最终回复与审计落盘数据先脱敏，审计链哈希基于脱敏后数据计算。
+- 回归：新增 `tests/test_guard_inbound.py`、`test_result_isolation.py`、`test_output_privacy.py`；dispatcher 与 FreeHand 回归补齐审批回调与脱敏断言；core 全量 **866 passed, 22 skipped, 4 xfailed, 0 failed**。
+
+### 版本统一
+`pyproject.toml` · `__init__.__version__` 与模块 docstring · `textutil._get_version` 兜底 · README 当前包版本 → **2.5.6**。角色—权限映射、逐条结果独立打标、高熵密钥推断为显式保留边界，不在本轮实现。
+
 ## v2.5.5 (2026-12-13) — ASR 离线训练候选隔离 schema
 
 ### 意图引擎

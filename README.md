@@ -4,7 +4,7 @@
 
 > **Self-Organizing Cognitive Memory for AI Agents** — Zero LLM dependency, pure Python implementation of the Liquid Loop theory.
 
-> **当前包版本：`2.5.5`**（2026-12-13 v2.5.5：ASR 离线训练候选隔离 schema 与回归；候选与 `live/` 标签分离，不进入训练、校准、类别平衡或阈值标定；2026-12-13 v2.5.4：ASR 之后文本的空白与句尾填充词离线归一，配套噪声夹具与回归；原始语句保留审计，不接入音频前端；2026-12-13 v2.5.3：意图规划调用方必须携带并校验 `agent_id`，身份进入规划上下文、契约元数据与入队簿记；2026-12-13 v2.5.2：模糊指令缺失任务对象时显式澄清并记录契约输入；2026-12-13 v2.5.1：意图规划层只读抽取因果边、关系边与前提过滤审计快照；2026-12-08 v2.5：双路召回分路归因 + 有界融合校准、两段式召回（locate/fetch 分离）、自适应 A/B 精确符号检验 + 序贯判停、记忆授权范围审计与写入/执行双侧闸门、有界重规划闸、FreeHand 轻量运行时与每轮计量硬止损，叠加 2.4 本体化五阶段，详见 [CHANGELOG.md](CHANGELOG.md)。数据 schema `0.4.0` 与 workspace state `0.5.1` 为记忆层数据格式版本，独立于包发布版本）。
+> **当前包版本：`2.5.6`**（2026-12-19 v2.5.6：四层确定性护栏补齐——入模扫描、调度前审批闸、工具结果隔离、输出与审计脱敏；2026-12-13 v2.5.5：ASR 离线训练候选隔离 schema 与回归；候选与 `live/` 标签分离，不进入训练、校准、类别平衡或阈值标定；2026-12-13 v2.5.4：ASR 之后文本的空白与句尾填充词离线归一，配套噪声夹具与回归；原始语句保留审计，不接入音频前端；2026-12-13 v2.5.3：意图规划调用方必须携带并校验 `agent_id`，身份进入规划上下文、契约元数据与入队簿记；2026-12-13 v2.5.2：模糊指令缺失任务对象时显式澄清并记录契约输入；2026-12-13 v2.5.1：意图规划层只读抽取因果边、关系边与前提过滤审计快照；2026-12-08 v2.5：双路召回分路归因 + 有界融合校准、两段式召回（locate/fetch 分离）、自适应 A/B 精确符号检验 + 序贯判停、记忆授权范围审计与写入/执行双侧闸门、有界重规划闸、FreeHand 轻量运行时与每轮计量硬止损，叠加 2.4 本体化五阶段，详见 [CHANGELOG.md](CHANGELOG.md)。数据 schema `0.4.0` 与 workspace state `0.5.1` 为记忆层数据格式版本，独立于包发布版本）。
 
 [![PyPI](https://img.shields.io/pypi/v/liquid-loop.svg)](https://pypi.org/project/liquid-loop/)
 [![Python](https://img.shields.io/pypi/pyversions/liquid-loop.svg)](https://pypi.org/project/liquid-loop/)
