@@ -186,6 +186,8 @@ class LocalSession:
     # ---- bash ---------------------------------------------------------------
     def run_bash(self, args: dict) -> str:
         """上游 _bash 的同构实现：参数校验 → 起进程组 → 超时杀组 → 中间截断 → 尾部状态。"""
+        from .result_isolation import strip_invisible
+
         cmd = str(args.get("command") or "")
         raw_timeout = args.get("timeout_s")
         if raw_timeout is None:
@@ -227,7 +229,9 @@ class LocalSession:
         text = outfile.read_text(encoding="utf-8", errors="replace")
         if text.startswith("$ " + cmd):
             text = text.split("\n", 1)[1] if "\n" in text else ""
-        shown = truncate_middle(text, int(self.cfg.get("tool_output_max_chars") or 40000), str(outfile))
+        shown = strip_invisible(
+            truncate_middle(text, int(self.cfg.get("tool_output_max_chars") or 40000), str(outfile))
+        )
         tail = f"[killed after {timeout}s timeout]" if killed else f"[exit {rc}, {dur:.1f}s]"
         self.journal("tool_result", tool="bash", exit_code=rc, killed=killed,
                      duration_s=round(dur, 2), chars=len(text))
@@ -236,6 +240,15 @@ class LocalSession:
     # ---- 主循环 --------------------------------------------------------------
     def run(self, task: str, client, meter: TurnMeter | None = None, on_turn=None) -> dict:
         """一轮一调用；模型不调工具即收尾。返回 {status, reply, turns, cost, transcript_path}。"""
+        from .guard import scan_inbound
+        from .output_privacy import scrub_text
+
+        meter = meter or TurnMeter(
+            window_tokens=int(self.cfg.get("context_window") or 0),
+            max_cost_usd=self.cfg.get("max_cost_usd"),
+            max_turns=self.cfg.get("max_turns"),
+            model_tier=str(self.cfg.get("model_tier") or "frontier"),
+        )
         messages = self.load_transcript()
         if messages and messages[0].get("role") == "user" and messages[0].get("content") == "$resume$":
             messages = messages[1:]
@@ -243,15 +256,14 @@ class LocalSession:
             messages = [{"role": "user", "content": task}]
         if messages[0].get("role") != "system":          # 上游 prompt.md → system
             messages.insert(0, {"role": "system", "content": self.system_prompt()})
+        # L1 入模前扫描：命中语法噪音或 Persona Lock 强信号即终止，不送入模型。
+        inbound = scan_inbound(task)
+        if not inbound["ok"]:
+            self.journal("input_blocked", stage=inbound["stage"], reason=inbound["reason"])
+            return self._finish("blocked:input", inbound["reason"] or "input rejected", meter)
         self.intent_sidecar = self._observe_intent(task)
         if self.intent_sidecar is not None:
             self.journal("intent_sidecar", **self.intent_sidecar)
-        meter = meter or TurnMeter(
-            window_tokens=int(self.cfg.get("context_window") or 0),
-            max_cost_usd=self.cfg.get("max_cost_usd"),
-            max_turns=self.cfg.get("max_turns"),
-            model_tier=str(self.cfg.get("model_tier") or "frontier"),
-        )
         last = ""
         while True:
             stop, why = meter.should_stop()
@@ -272,6 +284,9 @@ class LocalSession:
             msgs.append(assistant)
             if not calls:
                 last = reply
+                clean_reply, hits = scrub_text(last)
+                if hits:
+                    self.journal("output_redacted", kinds=hits)
                 self.save_transcript(msgs)
                 meter.observe(context_tokens=int(resp.get("context_tokens") or 0),
                               input_tokens=int(resp.get("input_tokens") or 0),
@@ -279,7 +294,7 @@ class LocalSession:
                               output_tokens=int(resp.get("output_tokens") or 0),
                               cost_usd=resp.get("cost_usd"))
                 self.journal("turn", turn=meter.snap.turn, calls=0, status=meter.status_line())
-                return self._finish("done", last, meter)
+                return self._finish("done", clean_reply, meter)
 
             for call in calls:
                 name = (call.get("function") or {}).get("name") or call.get("name") or ""

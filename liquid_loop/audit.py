@@ -16,6 +16,7 @@ import json
 import os
 import re
 
+from .output_privacy import scrub_text
 from .textutil import (
     now,
 )
@@ -50,6 +51,7 @@ class AuditChain:
 
     def append(self, event_type: str, data: str) -> str:
         self._maybe_rotate()
+        data, _ = scrub_text(str(data))
         prev = self._chain[-1] if self._chain else "genesis"
         chain_hash = hashlib.sha256(f"{event_type}:{data}:{prev}".encode()).hexdigest()[:16]
         self._chain.append(chain_hash)

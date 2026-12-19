@@ -1,4 +1,4 @@
-"""Liquid Loop 工作区认知运行时 v2.5.5：禁向量活态液态神经网络。
+"""Liquid Loop 工作区认知运行时 v2.5.6：禁向量活态液态神经网络。
 
 ## 输入 / 输出槽位
 - 包级导出 workspace 状态、记忆、审计、熵度量、自旋转、重加权、压缩、召回管线等符号；版本号 __version__。
@@ -7,9 +7,9 @@
 - 禁向量：一致性判定走精确字符串匹配，不走余弦；运行时机制以各导出模块实现为准。
 
 ## 历史与边界依据
-- v2.5.5 能力面：成核门槛 / 反证轨 / 老化回收 / 原理优先成核 / 因果演化 / 软取代 supersede / 治理查询 / 程序性记忆 / PerceptionGate / 分级存储归档 / 拍卖路由 / 桶队信用 / per-agent 成本计量 / 熵分项降级 / 本体化（锚点类型 / 关系公理 / 描述逻辑推理 / MCP 绑定 / 小时级自演化）/ 记忆治理三层分离 / 召回管线 / 上下文预算 / 双路召回归因 / 两段式召回 / 自适应 A-B 符号检验 / 记忆授权闸门 / 范围审计 / 有界重规划 / FreeHand 运行时 / 每轮计量硬止损 / ASR 离线训练候选隔离。
+- v2.5.6 能力面：成核门槛 / 反证轨 / 老化回收 / 原理优先成核 / 因果演化 / 软取代 supersede / 治理查询 / 程序性记忆 / PerceptionGate / 分级存储归档 / 拍卖路由 / 桶队信用 / per-agent 成本计量 / 熵分项降级 / 本体化（锚点类型 / 关系公理 / 描述逻辑推理 / MCP 绑定 / 小时级自演化）/ 记忆治理三层分离 / 召回管线 / 上下文预算 / 双路召回归因 / 两段式召回 / 自适应 A-B 符号检验 / 记忆授权闸门 / 范围审计 / 有界重规划 / FreeHand 运行时 / 每轮计量硬止损 / ASR 离线训练候选隔离 / 四层护栏（入模扫描 / 审批闸 / 结果隔离 / 输出脱敏）。
 """
-__version__ = "2.5.5"
+__version__ = "2.5.6"
 
 from .workspace import (
     WorkspaceState, Anchor, Evidence, Memory, Conflict,
@@ -35,7 +35,10 @@ from .procedural_memory import (
     ProceduralMemory, ProceduralRegistry, procmem_recall, procmem_admit,
 )
 # 蒸馏落地的公共原语（零侵入，供 cli / server / agent loop 接入）
-from .guard import should_escalate, confirm_gate, confirm_gate_with_ledger, CapabilityMenu, PerceptionGate
+from .guard import (
+    should_escalate, confirm_gate, confirm_gate_with_ledger, CapabilityMenu, PerceptionGate,
+    scan_inbound,
+)
 from .approval_ledger import (  # 审批决策账本（蒸馏 LoopForge #09，2026-12-03）
     ApprovalLedger, ApprovalRecord, ApprovalError, ApprovalDenied, StaleApproval,
     estimate_confidence,

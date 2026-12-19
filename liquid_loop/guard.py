@@ -100,6 +100,32 @@ def persona_lock_scan(content: str) -> dict:
     return {"blocked": False, "signals": [], "weak_signals": weak, "detail": ""}
 
 
+def scan_inbound(content: str) -> dict:
+    """入模前输入扫描（L1 缺口补齐）：复用语法层 + Persona Lock 语义层。
+
+    返回:
+      {"ok": bool, "stage": "syntax"|"persona_lock"|None, "reason": str|None,
+       "weak_signals": list[str]}
+
+    与 ``validate_for_write`` 的区别：本函数面向用户请求进入模型之前的拦截，
+    不做记忆写入语义；弱信号只记录、不拦截。``ok=False`` 时调用方应停止把该
+    请求送入模型，并把 ``reason`` 作为拒绝说明返回。
+    """
+    r = validate_content(content)
+    if r is not None:
+        return {"ok": False, "stage": "syntax", "reason": r, "weak_signals": []}
+    pl = persona_lock_scan(content)
+    if pl["blocked"]:
+        return {
+            "ok": False,
+            "stage": "persona_lock",
+            "reason": pl["detail"],
+            "weak_signals": pl["weak_signals"],
+        }
+    return {"ok": True, "stage": None, "reason": None,
+            "weak_signals": pl["weak_signals"]}
+
+
 def validate_for_write(content: str) -> dict:
     """写入管线统一守卫（validate + persona lock 双层）。
 

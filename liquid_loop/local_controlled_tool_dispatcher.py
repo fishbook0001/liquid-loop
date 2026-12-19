@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from .procedural_memory import ProceduralRegistry
+from .result_isolation import isolate_result
 from .tool_self_report import ToolDef, ToolRegistry, normalize_args
 
 LOCAL_MODULE_ID = "ll-local-controlled-tool-dispatcher"
@@ -265,10 +266,32 @@ class LocalControlledToolDispatcher:
         if handler is None:
             return self._blocked(tool_name, f"no handler registered for {tool_name}")
 
+        # L2 前置审批闸：spec 标记 approval_required 的工具，执行前须有审批结论。
+        # ask_user 的 handler 自身持有回调交互，不在此重复拦截。
+        approval_required = bool(tool.metadata.get("approval_required"))
+        if approval_required and tool_name != "ltd_ask_user":
+            if self.approval_callback is None:
+                return self._blocked(tool_name, "approval callback not injected")
+            decision = self.approval_callback(
+                tool_name, {"args": normalized, "risk": tool.risk}
+            )
+            if not (isinstance(decision, dict) and decision.get("approved") is True):
+                return self._blocked(tool_name, "approval denied by injected gate")
+
         try:
-            return handler(normalized)
+            outcome = handler(normalized)
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             return self._blocked(tool_name, str(exc))
+
+        if outcome.get("ok") is True:
+            isolation = isolate_result(
+                tool_name,
+                outcome.get("result"),
+                str(tool.metadata.get("source_label", "")),
+            )
+            outcome["result"] = isolation["result"]
+            outcome["provenance"] = isolation["provenance"]
+        return outcome
 
     def _resolve_path(self, raw_path: str) -> Path:
         if not isinstance(raw_path, str) or not raw_path.strip():

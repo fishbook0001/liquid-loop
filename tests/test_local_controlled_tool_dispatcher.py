@@ -15,6 +15,15 @@ from liquid_loop.local_controlled_tool_dispatcher import (
 from liquid_loop.procedural_memory import ProceduralRegistry
 
 
+def _approve(question: str, context: dict) -> dict:
+    """审批回调：L2 前置闸放行；返回结构与 ask_user 决策字典一致。"""
+    return {"approved": True, "question": question, "context": context}
+
+
+def _deny(question: str, context: dict) -> dict:
+    return {"approved": False, "question": question, "context": context}
+
+
 def test_registry_exposes_nine_mapped_tools_with_policy_metadata(tmp_path: Path) -> None:
     dispatcher = LocalControlledToolDispatcher(tmp_path)
     names = {tool.name for tool in dispatcher.registry.list_tools()}
@@ -39,7 +48,7 @@ def test_registry_exposes_nine_mapped_tools_with_policy_metadata(tmp_path: Path)
 
 
 def test_file_read_write_patch_roundtrip_inside_workspace(tmp_path: Path) -> None:
-    dispatcher = LocalControlledToolDispatcher(tmp_path)
+    dispatcher = LocalControlledToolDispatcher(tmp_path, approval_callback=_approve)
 
     write = dispatcher.call(
         "ltd_file_write",
@@ -60,7 +69,7 @@ def test_file_read_write_patch_roundtrip_inside_workspace(tmp_path: Path) -> Non
 
 
 def test_file_tool_rejects_path_traversal(tmp_path: Path) -> None:
-    dispatcher = LocalControlledToolDispatcher(tmp_path)
+    dispatcher = LocalControlledToolDispatcher(tmp_path, approval_callback=_approve)
 
     blocked_read = dispatcher.call("ltd_file_read", {"path": "../outside.txt"})
     blocked_write = dispatcher.call(
@@ -74,7 +83,7 @@ def test_file_tool_rejects_path_traversal(tmp_path: Path) -> None:
 
 
 def test_code_run_is_disabled_by_default_without_allowlist(tmp_path: Path) -> None:
-    dispatcher = LocalControlledToolDispatcher(tmp_path)
+    dispatcher = LocalControlledToolDispatcher(tmp_path, approval_callback=_approve)
 
     result = dispatcher.call("ltd_code_run", {"language": "python", "code": "print(1)"})
 
@@ -83,7 +92,7 @@ def test_code_run_is_disabled_by_default_without_allowlist(tmp_path: Path) -> No
 
 
 def test_web_tools_require_injected_browser_driver(tmp_path: Path) -> None:
-    dispatcher = LocalControlledToolDispatcher(tmp_path)
+    dispatcher = LocalControlledToolDispatcher(tmp_path, approval_callback=_approve)
 
     scan = dispatcher.call("ltd_web_scan", {"url": "https://example.com"})
     js = dispatcher.call(
@@ -104,7 +113,9 @@ def test_browser_driver_can_be_injected_for_controlled_calls(tmp_path: Path) -> 
         def execute_js(self, url: str, expression: str) -> dict:
             return {"url": url, "expression": expression, "value": "example.com"}
 
-    dispatcher = LocalControlledToolDispatcher(tmp_path, browser_driver=FakeBrowser())
+    dispatcher = LocalControlledToolDispatcher(
+        tmp_path, browser_driver=FakeBrowser(), approval_callback=_approve
+    )
 
     scan = dispatcher.call("ltd_web_scan", {"url": "https://example.com"})
     js = dispatcher.call(
@@ -193,7 +204,7 @@ def test_unknown_tool_and_invalid_param_type_return_blocked(tmp_path: Path) -> N
 
 
 def test_missing_file_and_missing_patch_target_return_blocked(tmp_path: Path) -> None:
-    dispatcher = LocalControlledToolDispatcher(tmp_path)
+    dispatcher = LocalControlledToolDispatcher(tmp_path, approval_callback=_approve)
     dispatcher.call("ltd_file_write", {"path": "target.txt", "content": "body"})
 
     missing = dispatcher.call("ltd_file_read", {"path": "missing.txt"})
@@ -240,3 +251,40 @@ def test_long_term_update_requires_procedural_registry(tmp_path: Path) -> None:
 
     assert result["ok"] is False
     assert "procedural registry" in result["error"]
+
+
+def test_approval_required_tool_blocked_without_callback(tmp_path: Path) -> None:
+    dispatcher = LocalControlledToolDispatcher(tmp_path)
+
+    blocked = dispatcher.call(
+        "ltd_file_write", {"path": "a.txt", "content": "x"}
+    )
+
+    assert blocked["ok"] is False
+    assert "approval callback" in blocked["error"]
+
+
+def test_approval_gate_denies_when_callback_rejects(tmp_path: Path) -> None:
+    dispatcher = LocalControlledToolDispatcher(tmp_path, approval_callback=_deny)
+
+    blocked = dispatcher.call(
+        "ltd_file_write", {"path": "a.txt", "content": "x"}
+    )
+
+    assert blocked["ok"] is False
+    assert "approval denied" in blocked["error"]
+
+
+def test_tool_result_carries_provenance_and_strips_invisible(tmp_path: Path) -> None:
+    dispatcher = LocalControlledToolDispatcher(tmp_path, approval_callback=_approve)
+    dispatcher.call(
+        "ltd_file_write", {"path": "a.txt", "content": "body\u200bwith zero-width"}
+    )
+
+    read = dispatcher.call("ltd_file_read", {"path": "a.txt"})
+
+    assert read["ok"] is True
+    assert "\u200b" not in read["result"]["content"]
+    assert read["provenance"]["untrusted_source"] == "ltd_file_read"
+    assert read["provenance"]["isolated"] is True
+    assert read["provenance"]["source_label"]
