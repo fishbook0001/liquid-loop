@@ -113,3 +113,32 @@ def test_storage_roundtrip_agent_id_scope(tmp_path):
     assert m.scope == "private"
     assert m.contributors == ["qwenpaw"]
     assert st2.evidences[0].agent_id == "qwenpaw"
+
+
+def test_source_tier_defaults_inherit_and_roundtrip(tmp_path):
+    from liquid_loop import storage
+    st = WorkspaceState()
+    anchor = st.add_anchor("T")
+    ev1 = st.add_evidence(anchor, "用户偏好简洁", agent_id="doubao", user_owned=True,
+                          source_ref="user_input")
+    ev2 = st.add_evidence(anchor, "用户偏好简洁", agent_id="doubao", user_owned=True,
+                          source_ref="user_input")
+    assert ev1.source_tier == "user"
+    assert ev1.source_ref == "user_input"
+    assert ev1.source_agent_id == "doubao"
+    storage.save(st, tmp_path)
+    st2 = storage.load(tmp_path)
+    assert st2.evidences[0].source_tier == "user"
+    assert st2.evidences[0].source_ref == "user_input"
+    assert st2.memories[0].source_tier == "user"
+
+
+def test_invalid_source_tier_rejected():
+    st = WorkspaceState()
+    anchor = st.add_anchor("T")
+    try:
+        st.add_evidence(anchor, "坏等级", agent_id="doubao", source_tier="bad")
+    except ValueError as exc:
+        assert "invalid source_tier" in str(exc)
+    else:
+        raise AssertionError("invalid source_tier must be rejected")

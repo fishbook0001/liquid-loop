@@ -425,6 +425,7 @@ class RARIndex:
         self.scope: dict = {}        # mid -> scope (memory)
         self.contrib: dict = {}      # mid -> contributors (memory)
         self.type: dict = {}         # mid -> type ("evidence"/"memory")
+        self.source_tier: dict = {}  # mid -> provenance tier
         self.pref: dict = {}         # mid -> set(pref objects)
         self.pref_inv: dict = {}     # pref_object -> set(mid)
         self.ctoks: dict = {}         # mid -> content-only token set (cached for jaccard)
@@ -444,6 +445,7 @@ class RARIndex:
             idx.content[mid] = content
             idx.cat[mid] = c.get("category", "")
             idx.type[mid] = c.get("type", "")
+            idx.source_tier[mid] = c.get("source_tier", "unknown")
             idx.ctoks[mid] = _tokens(content) | _tokens(_alias)   # 含被压旧版的措辞
             idx.ts[mid] = _epoch(c.get("timestamp", ""))
             idx.owner[mid] = c.get("owner", "")
@@ -525,9 +527,13 @@ class RARIndex:
                     if sc > prop.get(nb, 0.0):
                         prop[nb] = sc
 
-        # preference boost: when intent present, give pref memories a base score
-        # proportional to overlap between query tokens and their pref objects
         pref_score: dict = {}
+
+        # 来源等级小幅度召回加权：只调整排序，不改准入；unknown/external 为 0。
+        tier_weight = {"user": 0.10, "authority": 0.08, "verified": 0.05,
+                       "agent": 0.0, "external": 0.0, "unknown": 0.0}
+        source_score = {mid: tier_weight.get(self.source_tier.get(mid, "unknown"), 0.0)
+                        for mid in set(direct) | set(prop) | set(pref_score)}
         if pref_intent:
             for mid in self.pref:
                 ptoks = _pref_tokens(mid, self)
@@ -538,12 +544,13 @@ class RARIndex:
 
         # confidence-gated rerank: protect baseline high-jaccard hits, fill the
         # remaining slots with RAR (seeds + propagated neighbours + pref boosts).
-        protected = [mid for mid in direct if direct[mid] >= displace_thresh]
-        protected.sort(key=lambda m: (-direct[m], -self.ts.get(m, 0.0), m))  # 同分归一：新近优先，再按 id（确定性）
-        prot_set = set(protected)
-
         def _score(m):
-            return max(direct.get(m, 0.0), prop.get(m, 0.0), pref_score.get(m, 0.0))
+            return max(direct.get(m, 0.0), prop.get(m, 0.0), pref_score.get(m, 0.0)) \
+                + source_score.get(m, 0.0)
+
+        protected = [mid for mid in direct if direct[mid] >= displace_thresh]
+        protected.sort(key=lambda m: (-_score(m), -self.ts.get(m, 0.0), m))
+        prot_set = set(protected)
 
         pool = sorted(
             [m for m in direct if m not in prot_set] +
@@ -564,6 +571,8 @@ class RARIndex:
                 "direct": round(direct.get(mid, 0.0), 3),
                 "propagated": round(prop.get(mid, 0.0), 3),
                 "pref_score": round(pref_score.get(mid, 0.0), 3),
+                "source_tier": self.source_tier.get(mid, "unknown"),
+                "source_score": round(source_score.get(mid, 0.0), 3),
             }
             out.append((mid, round(sc, 3), meta))
         return out
@@ -609,6 +618,7 @@ class RARIndex:
                 "valid_from": getattr(e, "valid_from", ""),
                 "invalidated_at": getattr(e, "invalidated_at", ""),
                 "superseded_by": getattr(e, "superseded_by", ""),
+                "source_tier": getattr(e, "source_tier", "unknown"),
             })
         for m in state.memories:
             if m.scope == "consensus" or (m.scope == "private" and agent_id in m.contributors):
@@ -633,6 +643,7 @@ class RARIndex:
                     "owner": (sorted(m.contributors)[0] if m.contributors else ""),
                     "scope": m.scope, "contributors": m.contributors,
                     "anchor": _m_anchor,
+                    "source_tier": getattr(m, "source_tier", "unknown"),
                 })
         # 版本覆写：同对象内旧值退出返回（判据与 ll_recall 共用本函数）
         smap = suppression_map(cands)

@@ -409,6 +409,10 @@ class Evidence:
     valid_from: str = ""  # 生效时间戳(ISO)；空=回退timestamp视为生效起点
     invalidated_at: str = ""  # 失效时间戳(ISO)；空=当前有效，默认活跃查询排除非空
     source_ref: str = ""  # 来源引用(调研链接/论文DOI/上游memory_id等溯源)
+    # ── 来源质量分级（封闭枚举；空=未评估，不参与召回加权）──
+    # user=用户手写；authority=规则/规范/授权直注；verified=多源或工具核验；
+    # agent=本地 agent 推断；external=外部未核验材料；unknown=legacy/未评估。
+    source_tier: str = "unknown"
     # ── visual_evidence_sidecar（军师调研 2026-12-03 #08 · MemEye arXiv:2605.15128）──
     # 原图旁挂而不塞进 content；守禁向量。空=纯文本证据，按 caption_only 处理。
     visual_ref: str = ""  # img://本地路径#region=x,y,w,h；只认 img:// scheme
@@ -492,6 +496,7 @@ class Memory:
     # ── v2.1 权威直注核（authority_direct，规则类单源合法）──
     authority_source: str = ""  # 权威来源标识（如 marvis_rule_v1, liquid_loop_spec）
     authorization_record: str = ""  # 授权记录（如 user_authorized@2026-08-20, scope=R17-R27）
+    source_tier: str = "unknown"  # 结晶继承证据来源等级；unknown=legacy/未评估
     # ── LC_443 X-cand-14:参数化占位符(记忆模板槽位) ──
     template_slots: list = field(default_factory=list)  # 参数化占位符名(无{{}}),如 ["project_name","api_path"]
     # ── 2026-12-11 版本链与失效语义（与 Evidence 同名同义，可落盘）：

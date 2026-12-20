@@ -129,3 +129,21 @@ def test_recall_chinese_synonym_partial_overlap():
     idx = RARIndex.build(cands, version="v")
     hits = idx.recall("液态神经网络 硬件", top_k=5)
     assert "d1" in [h[0] for h in hits]
+
+
+def test_source_tier_metadata_and_small_rank_bonus():
+    cands = [
+        {"id": "plain", "type": "evidence", "category": "C",
+         "content": "本地 agent 推断的普通事实条目", "timestamp": "2026-08-01",
+         "owner": "trae", "scope": "", "contributors": [], "source_tier": "agent"},
+        {"id": "user", "type": "evidence", "category": "C",
+         "content": "本地 agent 推断的普通事实条目", "timestamp": "2026-08-01",
+         "owner": "vera", "scope": "", "contributors": [], "source_tier": "user"},
+    ]
+    idx = RARIndex.build(cands, version="v")
+    hits = idx.recall("普通事实条目", top_k=2)
+    assert [h[0] for h in hits] == ["user", "plain"]
+    assert hits[0][2]["source_tier"] == "user"
+    assert hits[0][2]["source_score"] == 0.10
+    assert hits[1][2]["source_tier"] == "agent"
+    assert hits[1][2]["source_score"] == 0.0

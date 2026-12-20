@@ -196,11 +196,14 @@ class WorkspaceOps1:
         self.updated_at = now()
         return a
 
+    _SOURCE_TIERS = {"user", "authority", "verified", "agent", "external", "unknown"}
+
     def add_evidence(self, anchor, content: str, quality: str = "normal", agent_id: str = "",
                      dedup: bool = False, relation: str = "support",
                      target_memory_id: str = "", principle: str = "",
                      priority: int = 0, confidence: float = 0.0,
-                     user_owned: bool = False) -> Evidence | None:
+                     user_owned: bool = False, source_tier: str = "",
+                     source_ref: str = "", source_agent_id: str = "") -> Evidence | None:
         """向指定锚点添加一条证据。
 
         anchor 参数兼容：锚点名称(str) | 锚点ID(str) | Anchor对象
@@ -243,6 +246,10 @@ class WorkspaceOps1:
             )
         except Exception:
             pass
+        if not source_tier:
+            source_tier = "user" if user_owned else "agent"
+        if source_tier not in self._SOURCE_TIERS:
+            raise ValueError(f"invalid source_tier: {source_tier}")
         e = Evidence(
             id=uid(), anchor_id=target.id, content=content,
             anchor_version_hash=target.version_hash,
@@ -250,6 +257,8 @@ class WorkspaceOps1:
             relation=relation, target_memory_id=target_memory_id,
             added_iter=self._iteration, principle=principle,
             priority=priority, confidence=confidence, user_owned=user_owned,
+            source_tier=source_tier, source_ref=source_ref,
+            source_agent_id=source_agent_id or agent_id,
         )
         self.evidences.append(e)
         target.evidence_ids.append(e.id)
@@ -298,6 +307,17 @@ class WorkspaceOps1:
         group = [e for e in self.evidences if e.anchor_id == anchor_id]
         if len(group) < 2:
             return
+
+        def _memory_source_tier(evs: list) -> str:
+            """结晶继承最高等级证据；权威/用户优先，其余按多源共识记 verified。"""
+            tiers = {getattr(e, "source_tier", "unknown") for e in evs}
+            for tier in ("user", "authority", "verified"):
+                if tier in tiers:
+                    return tier
+            if len({e.agent_id for e in evs if e.agent_id}) >= 2:
+                return "verified"
+            return "agent" if "agent" in tiers else "unknown"
+
         # 已结晶键集合（复合键判定，杜绝跨锚点/跨轨污染）
         # 优化：用本锚点证据 id 集合直接判定 memory 是否引用本锚点，
         # 避免对每条 evidence_id 做 next() 线性扫描（原 O(M·E_m·E) → O(M·E_m)）
@@ -330,6 +350,7 @@ class WorkspaceOps1:
                         scope="private",
                         contributors=[owner],
                         causal=causal,
+                        source_tier=_memory_source_tier([e for e in evs if e.content == content]),
                     ))
         # ── consensus 轨：跨 distinct owner 同 content >= 2 ──
         owners_by_content: dict = defaultdict(set)
@@ -407,6 +428,7 @@ class WorkspaceOps1:
                         observation_timestamps=obs_timestamps,
                         authority_source=auth_source,
                         authorization_record=f"auto_inferred@{now()},source={auth_source}",
+                        source_tier="authority",
                     ))
                 else:
                     # 多源观测一致 → consensus
@@ -419,6 +441,7 @@ class WorkspaceOps1:
                         causal=causal,
                         observation_hashes=obs_hashes,
                         observation_timestamps=obs_timestamps,
+                        source_tier=_memory_source_tier([e for e in group if e.content == content and e.agent_id in owners]),
                     ))
         # ── v1.4 原理优先成核（MSM 反哺：先教 why 再教 how）──
         # 共享 principle 的证据（即便 surface content 不同）结晶为「原理记忆」：
@@ -456,6 +479,7 @@ class WorkspaceOps1:
                     principle_grounded=True,
                     stability=1.0,
                     causal=causal,
+                    source_tier=_memory_source_tier(evs_p),
                 ))
         # 成核后触发自动描述回流（仅当描述为空）
         self._auto_describe_anchor(anchor_id)
