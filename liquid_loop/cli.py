@@ -11,8 +11,11 @@
 """
 
 import json
-import click
+import select
+import sys
 from pathlib import Path
+
+import click
 from . import __version__
 from .workspace import (
     WorkspaceState, Anchor, StateSnapshot,
@@ -1528,6 +1531,75 @@ def junshi_turnmeter(turns, window, max_cost, max_turns, tier):
     click.echo(_json.dumps(out, ensure_ascii=False, indent=2))
 
 
+BASH_APPROVAL_MODES = ("deny", "prompt", "allowlist")
+BASH_APPROVAL_ENFORCEMENT = {
+    "deny": "allowlist-only; non-allowlisted commands are denied without prompting",
+    "allowlist": "explicit-allowlist-only; no interactive approval callback is installed",
+    "prompt": "allowlist match or explicit interactive approval is required",
+}
+
+
+def build_bash_approval_callback(
+    mode: str,
+    *,
+    timeout_s: float = 30.0,
+    tty_available: bool | None = None,
+    stdin=None,
+):
+    """Build the CLI approval callback for ``--bash-approval prompt``.
+
+    The callback is fail-closed: non-TTY stdin, timeout, EOF, or any answer other
+    than exact ``y``/``yes`` returns an approval-denied decision.
+    """
+    if mode != "prompt":
+        return None
+
+    stdin = stdin or sys.stdin
+    if tty_available is None:
+        tty_available = bool(getattr(stdin, "isatty", lambda: False)())
+
+    def approval_callback(tool_name: str, context: dict) -> dict:
+        from .freehand_local import classify_bash_risk
+
+        if not tty_available:
+            return {
+                "approved": False,
+                "code": "interactive_approval_requires_tty",
+                "reason": "interactive approval requires a TTY",
+            }
+
+        command = str(context.get("command") or "")
+        workdir = str(context.get("workdir") or "")
+        risk = str(context.get("risk") or classify_bash_risk(command))
+        click.echo(
+            "\n[bash approval required]\n"
+            f"command: {command}\n"
+            f"cwd: {workdir}\n"
+            f"risk: {risk}\n"
+            "Approve this command? Type y or yes; anything else denies. [y/N]",
+            err=True,
+        )
+
+        readable, _, _ = select.select([stdin], [], [], timeout_s)
+        if not readable:
+            return {
+                "approved": False,
+                "code": "approval_timed_out",
+                "reason": "approval timed out before input",
+            }
+
+        answer = stdin.readline().strip().lower()
+        if answer in {"y", "yes"}:
+            return {"approved": True, "code": "user_approved", "reason": "user approved"}
+        return {
+            "approved": False,
+            "code": "user_denied",
+            "reason": "approval denied by user",
+        }
+
+    return approval_callback
+
+
 @main.command("junshi-freehand")
 @click.option("--task", required=True, help="交给模型的原始任务")
 @click.option("--base-url", default="", help="OpenAI 兼容端点根地址，如 http://127.0.0.1:8080/v1")
@@ -1540,14 +1612,42 @@ def junshi_turnmeter(turns, window, max_cost, max_turns, tier):
 @click.option("--max-turns", type=int, default=1000, help="最大轮次（上游默认 1000）")
 @click.option("--tier", default="frontier", help="frontier | mid | small")
 @click.option("--timeout", type=float, default=300.0, help="单次 LLM 请求超时秒")
+@click.option(
+    "--bash-allow",
+    "bash_allow",
+    multiple=True,
+    help="允许的 bash 命令前缀或完整规则；可重复传入，也支持逗号分隔",
+)
+@click.option(
+    "--bash-approval",
+    type=click.Choice(BASH_APPROVAL_MODES),
+    default="deny",
+    show_default=True,
+    help="非 allowlist 命令的审批模式：deny=拒绝，prompt=TTY 交互审批，allowlist=仅放行项",
+)
+@click.option(
+    "--bash-approval-timeout",
+    type=float,
+    default=30.0,
+    show_default=True,
+    help="交互审批等待秒数；超时按拒绝处理",
+)
 @click.option("--dry-run", is_flag=True, help="只建会话并打印首轮 prompt，不发请求")
 def junshi_freehand(task, base_url, model, api_key, session_dir, workdir, window,
-                    max_cost, max_turns, tier, timeout, dry_run):
+                    max_cost, max_turns, tier, timeout, bash_allow, bash_approval,
+                    bash_approval_timeout, dry_run):
     """FreeHand 本地化轻量运行时：ReAct 循环 + bash + 可编辑 transcript + 每轮状态行。"""
     import json as _json
     from pathlib import Path
-    from .freehand_local import LocalSession, OpenAIChatClient
+    from .freehand_local import LocalSession, OpenAIChatClient, normalize_bash_allowlist
 
+    if bash_approval_timeout <= 0:
+        raise click.ClickException("--bash-approval-timeout must be > 0")
+
+    allowlist = list(normalize_bash_allowlist(bash_allow))
+    approval_callback = build_bash_approval_callback(
+        bash_approval, timeout_s=bash_approval_timeout
+    )
     sess = LocalSession(
         Path(session_dir) if session_dir else Path.cwd() / "freehand-session",
         workdir=workdir or str(Path.cwd()),
@@ -1555,20 +1655,36 @@ def junshi_freehand(task, base_url, model, api_key, session_dir, workdir, window
         max_cost_usd=max_cost,
         max_turns=max_turns,
         model_tier=tier,
+        bash_allowlist=bash_allow,
+        bash_approval_mode=bash_approval,
+        approval_callback=approval_callback,
     )
     if dry_run:
         from .freehand_local import bash_tool_spec
+        bash_policy = {
+            "mode": bash_approval,
+            "allowlist": allowlist,
+            "approval_callback": "interactive" if bash_approval == "prompt" else "none",
+            "approval_timeout_s": bash_approval_timeout,
+            "tty_available": sys.stdin.isatty(),
+            "enforcement": BASH_APPROVAL_ENFORCEMENT[bash_approval],
+            "warning": (
+                "command-level mitigation only; this is not a shell parser, sandbox, "
+                "or substitute for OS isolation and least-privilege execution"
+            ),
+        }
         click.echo(_json.dumps({"system": sess.system_prompt(), "tools": [bash_tool_spec()],
                                 "transcript": str(sess.transcript_path),
+                                "bash_policy": bash_policy,
                                 "config": sess.cfg}, ensure_ascii=False, indent=2))
         return
     if not base_url or not model:
         raise click.ClickException("实跑需要 --base-url 与 --model（或用 --dry-run 只看 prompt）")
     client = OpenAIChatClient(base_url, model=model, api_key=api_key, timeout=timeout)
     result = sess.run(task, client,
-                      on_turn=lambda snap: click.echo(f"[turn {snap.turn}] {snap.status}", err=True))
+                      on_turn=lambda snap: click.echo(f"[turn {snap.turn}]", err=True))
     click.echo(_json.dumps({"status": result["status"], "turns": result["turns"],
-                            "reply": result["reply"], "session": str(sess.dir)},
+                            "reply": result["reply"], "session": str(sess.root)},
                            ensure_ascii=False, indent=2))
 
 

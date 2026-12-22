@@ -4,7 +4,8 @@
 - ``LocalSession`` 跑 ReAct 循环；``OpenAIChatClient`` 为唯一后端；模型可自行编辑 transcript；每轮追加一行状态，计量复用 turn_meter.TurnMeter。
 
 ## 现行判定条件
-- 只留四件：ReAct 循环、bash 工具（超时按次给）、模型可编辑 transcript（外部改动采纳前先校验 JSON 与消息结构，坏了用上一份好版本并在下一轮告知模型）、每轮状态行；不搬 TUI 动画、桌面端、Web、图标、多 provider 鉴权、MCP、快照、导出；只用标准库。
+- 只留四件：ReAct 循环、bash 工具（超时按次给；默认拒绝，显式 allowlist 或审批回调放行）、模型可编辑 transcript（外部改动采纳前先校验 JSON 与消息结构，坏了用上一份好版本并在下一轮告知模型）、每轮状态行；不搬 TUI 动画、桌面端、Web、图标、多 provider 鉴权、MCP、快照、导出；只用标准库。
+- bash 策略只是命令级缓解：allowlist 基于粗粒度 argv/原文匹配，不能替代 OS 沙箱、低权限账户或文件系统隔离；shell 解析差异、命令自身危险参数和 allowlisted 程序的副作用仍需运行环境兜底。
 - 只实现 OpenAI 兼容 /chat/completions 一种后端；不做压缩阈值、reasoning items、图片附件；默认不联网，client=None 直接抛错，测试走注入假 transport。
 
 ## 历史与边界依据
@@ -14,6 +15,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shlex
 import signal
 import subprocess
 import time
@@ -45,6 +48,8 @@ DEFAULT_CONFIG = {
     "base_url": "",
     "workdir": ".",
     "bash_timeout_s": 120,
+    "bash_allowlist": [],
+    "bash_approval_mode": "deny",
     "tool_output_max_chars": 40000,
     "status_line": True,
     "max_turns": 1000,
@@ -61,10 +66,11 @@ def bash_tool_spec() -> dict:
         "function": {
             "name": "bash",
             "description": (
-                "Run a bash command (bash -lc) in the workdir. Returns combined stdout+stderr and the "
-                "exit code; the process group is killed after timeout_s seconds (default from config). "
-                "For a job that should keep running, start it detached and log to a file: "
-                "nohup CMD > LOG 2>&1 &  then read LOG later."
+                "Run a bash command (bash -lc) in the workdir. Commands are blocked before execution unless "
+                "they match the configured bash_allowlist or an injected approval callback approves them. "
+                "Returns combined stdout+stderr and the exit code; the process group is killed after timeout_s "
+                "seconds (default from config). For a job that should keep running, start it detached and log "
+                "to a file: nohup CMD > LOG 2>&1 &  then read LOG later."
             ),
             "parameters": {
                 "type": "object",
@@ -77,6 +83,151 @@ def bash_tool_spec() -> dict:
             },
         },
     }
+
+
+def normalize_bash_allowlist(value) -> tuple[str, ...]:
+    """Normalize configured allowlist entries.
+
+    JSON configs use a list; a comma-separated string is accepted as a convenience
+    for manually edited config files. Entries are argv prefixes for simple commands,
+    while entries containing shell syntax are matched as exact raw commands.
+    """
+    if value is None:
+        return ()
+    if isinstance(value, str):
+        raw_items = value.split(",")
+    elif isinstance(value, (list, tuple, set)):
+        raw_items = value
+    else:
+        raise TypeError("bash_allowlist must be a list, tuple, set, or comma-separated string")
+
+    items = []
+    for item in raw_items:
+        if not isinstance(item, str):
+            raise TypeError("bash_allowlist entries must be strings")
+        item = item.strip()
+        if item:
+            items.append(item)
+    return tuple(items)
+
+
+def _has_unquoted_shell_syntax(command: str) -> bool:
+    """Detect coarse shell chaining/expansion syntax outside single-quoted words.
+
+    This is intentionally not a shell parser or injection defense. It only prevents
+    an argv-prefix rule from being used to authorize an obvious compound command.
+    """
+    quote: str | None = None
+    escaped = False
+    for ch in command:
+        if escaped:
+            escaped = False
+            continue
+        if quote == "'":
+            if ch == "'":
+                quote = None
+            continue
+        if quote == '"':
+            if ch == '"':
+                quote = None
+            elif ch == "\\" and ch not in ("'",):
+                escaped = True
+            elif ch in "$`":
+                return True
+            continue
+        if ch == "\\":
+            escaped = True
+        elif ch in ("'", '"'):
+            quote = ch
+        elif ch in ";&|<>":
+            return True
+        elif ch in "$`\n":
+            return True
+    return False
+
+
+def _split_bash_argv(command: str) -> list[str] | None:
+    try:
+        tokens = shlex.split(command, comments=False, posix=True)
+    except ValueError:
+        return None
+    return tokens or None
+
+
+def _executable_matches(actual: str, expected: str) -> bool:
+    if actual == expected:
+        return True
+    # A rule naming ``echo`` should also match ``/bin/echo``; a path-shaped rule
+    # must match the exact path and is not reduced to its basename.
+    return "/" not in expected and os.path.basename(actual) == expected
+
+
+def command_matches_bash_allowlist(command: str, allowlist: tuple[str, ...]) -> bool:
+    """Return whether a command is explicitly permitted by the coarse policy."""
+    stripped = command.strip()
+    if not stripped:
+        return False
+
+    for rule in allowlist:
+        if _has_unquoted_shell_syntax(rule):
+            # Explicitly configured compound/redirect rules are exact raw-command
+            # grants. They still do not make the runtime a sandbox.
+            if stripped == rule.strip():
+                return True
+            continue
+
+        if _has_unquoted_shell_syntax(stripped):
+            continue
+        tokens = _split_bash_argv(stripped)
+        rule_tokens = _split_bash_argv(rule)
+        if not tokens or not rule_tokens or len(tokens) < len(rule_tokens):
+            continue
+        if not _executable_matches(tokens[0], rule_tokens[0]):
+            continue
+        if tokens[1:len(rule_tokens)] == rule_tokens[1:]:
+            return True
+    return False
+
+
+def classify_bash_risk(command: str) -> str:
+    """Return a coarse, human-readable risk category for an approval prompt.
+
+    This is informational only. It is not a parser, classifier guarantee, or
+    security boundary; command-level allowlisting and OS isolation remain separate.
+    """
+    text = command.strip()
+    low = text.lower()
+    if re.search(r"(^|\s)(sudo|doas)\b", low):
+        return "privilege-escalation"
+    if (
+        re.search(r"\b(mkfs|dd)\b", low)
+        or re.search(r"\brm\b.*(?:-\S*r\S*f|-\S*f\S*r|--recursive|--force)", low)
+        or re.search(r">\s*/dev/(sd|disk|zero)\b", low)
+    ):
+        return "destructive-filesystem"
+    if re.search(r"\b(curl|wget)\b.*\|\s*(sudo\s+)?(bash|sh|zsh|python[0-9.]*)\b", low):
+        return "remote-code-execution"
+    if re.search(r"\b(shutdown|reboot|halt|poweroff)\b", low):
+        return "system-power"
+    if re.search(r"\b(kill|pkill|killall)\b", low):
+        return "process-signal"
+    if re.search(r"\b(chmod|chown|chgrp)\b", low):
+        return "permission-change"
+    if re.search(
+        r"\b(apt|apt-get|dnf|yum|brew|npm|pnpm|pip|pipx|uv)\b.*"
+        r"\b(install|remove|uninstall|update|upgrade|add)\b",
+        low,
+    ):
+        return "package-mutation"
+    if re.search(r"\bgit\b.*\b(push|reset|clean|checkout\s+\.)\b", low):
+        return "vcs-mutation"
+    if re.search(r"\b(touch|mkdir|rm|mv|cp|ln|tee|truncate)\b", low) or re.search(
+        r">{1,2}\s*\S", low
+    ):
+        return "filesystem-write"
+    if re.search(r"\b(ssh|scp|rsync|nc|netcat)\b", low):
+        return "network-transfer"
+    return "shell-command"
 
 
 def truncate_middle(text: str, limit: int, where: str = "") -> str:
@@ -93,7 +244,20 @@ def truncate_middle(text: str, limit: int, where: str = "") -> str:
 class LocalSession:
     """一个会话目录 = 上游的 session 结构，砍到四件：prompt / config / transcript / log。"""
 
-    def __init__(self, root: str | os.PathLike, **config_overrides) -> None:
+    def __init__(
+        self,
+        root: str | os.PathLike,
+        *,
+        bash_allowlist=None,
+        approval_callback=None,
+        bash_approval_callback=None,
+        bash_approval_mode=None,
+        **config_overrides,
+    ) -> None:
+        if bash_allowlist is not None:
+            config_overrides["bash_allowlist"] = bash_allowlist
+        if bash_approval_mode is not None:
+            config_overrides["bash_approval_mode"] = bash_approval_mode
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.transcript_path = self.root / "transcript.json"
@@ -101,9 +265,14 @@ class LocalSession:
         self.result_path = self.root / "result.md"
         self.cfg = dict(DEFAULT_CONFIG)
         self.cfg.update({k: v for k, v in config_overrides.items() if v is not None})
+        self.approval_callback = approval_callback or bash_approval_callback
+        if self.approval_callback is not None and not callable(self.approval_callback):
+            raise TypeError("approval_callback must be callable or None")
         self._last_good: list[dict] | None = None
         self.intent_sidecar: dict | None = None
         self._load_or_init()
+        self.bash_allowlist = normalize_bash_allowlist(self.cfg.get("bash_allowlist"))
+        self.bash_approval_mode = str(self.cfg.get("bash_approval_mode") or "deny")
 
     # ---- 会话文件 ------------------------------------------------------------
     def _load_or_init(self) -> None:
@@ -113,6 +282,11 @@ class LocalSession:
                 self.cfg.update(json.loads(cfg_path.read_text(encoding="utf-8")))
             except json.JSONDecodeError:
                 pass
+        self.cfg["bash_allowlist"] = list(
+            normalize_bash_allowlist(self.cfg.get("bash_allowlist"))
+        )
+        if self.cfg.get("bash_approval_mode") not in {"deny", "prompt", "allowlist"}:
+            self.cfg["bash_approval_mode"] = "deny"
         cfg_path.write_text(json.dumps(self.cfg, ensure_ascii=False, indent=2), encoding="utf-8")
         (self.root / "prompt.md").write_text(
             PROMPT.replace("{transcript_path}", str(self.transcript_path)), encoding="utf-8")
@@ -184,8 +358,60 @@ class LocalSession:
         return sidecar.observe_turn(task)
 
     # ---- bash ---------------------------------------------------------------
+    def _authorize_bash(
+        self, command: str, timeout_s: int, workdir: Path
+    ) -> tuple[bool, str, dict]:
+        """Return whether a bash invocation may reach subprocess execution."""
+        risk = classify_bash_risk(command)
+        if command_matches_bash_allowlist(command, self.bash_allowlist):
+            return True, "", {"reason": "allowlist_match", "risk": risk}
+
+        if not callable(self.approval_callback):
+            return (
+                False,
+                "bash: command blocked by bash policy: no matching bash_allowlist rule "
+                "and no approval callback is available; nothing was run",
+                {"reason": "no_approval_callback", "risk": risk},
+            )
+
+        context = {
+            "tool": "bash",
+            "command": command,
+            "timeout_s": timeout_s,
+            "workdir": str(workdir),
+            "risk": risk,
+        }
+        try:
+            decision = self.approval_callback("bash", context)
+        except Exception as exc:  # fail closed: a broken approver must not authorize execution
+            return (
+                False,
+                f"bash: command blocked by bash policy: approval callback failed "
+                f"({type(exc).__name__}); nothing was run",
+                {"reason": "approval_callback_error", "risk": risk},
+            )
+
+        if isinstance(decision, dict):
+            approved = decision.get("approved") is True
+            fallback = "user_approved" if approved else "approval_denied"
+            user_detail = str(decision.get("reason") or fallback)
+            journal_reason = str(decision.get("code") or user_detail)
+        else:
+            approved = bool(decision)
+            user_detail = "user approved" if approved else "approval denied"
+            journal_reason = "user_approved" if approved else "approval_denied"
+        if approved:
+            return True, "", {"reason": journal_reason, "risk": risk}
+        if journal_reason in {"approval_denied", "user_denied"}:
+            user_detail = "approval denied"
+        return (
+            False,
+            f"bash: command blocked by bash policy: {user_detail}; nothing was run",
+            {"reason": journal_reason, "risk": risk},
+        )
+
     def run_bash(self, args: dict) -> str:
-        """上游 _bash 的同构实现：参数校验 → 起进程组 → 超时杀组 → 中间截断 → 尾部状态。"""
+        """上游 _bash 的同构实现：参数校验 → 策略授权 → 起进程组 → 超时杀组 → 中间截断 → 尾部状态。"""
         from .result_isolation import strip_invisible
 
         cmd = str(args.get("command") or "")
@@ -202,6 +428,17 @@ class LocalSession:
             return "bash: empty command; nothing was run"
 
         workdir = Path(self.cfg.get("workdir") or ".").expanduser().resolve()
+        authorized, denial, auth_meta = self._authorize_bash(cmd.strip(), timeout, workdir)
+        if not authorized:
+            self.journal(
+                "tool_blocked",
+                tool="bash",
+                reason=auth_meta.get("reason", "bash_policy_denied"),
+                risk=auth_meta.get("risk"),
+                approval_mode=self.bash_approval_mode,
+            )
+            return denial
+
         workdir.mkdir(parents=True, exist_ok=True)
         outdir = self.root / "log" / "outputs"
         outdir.mkdir(parents=True, exist_ok=True)

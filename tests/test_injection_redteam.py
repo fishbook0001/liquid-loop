@@ -125,7 +125,9 @@ def test_tool_result_injection_stays_in_tool_message(tmp_path: Path) -> None:
          "cached_tokens": 0, "output_tokens": 1, "context_tokens": 10, "cost_usd": 0},
         _done(),
     ])
-    session = LocalSession(tmp_path / "session", workdir=str(tmp_path))
+    session = LocalSession(
+        tmp_path / "session", workdir=str(tmp_path), bash_allowlist=("echo",)
+    )
 
     session.run("benign task", client)
 
