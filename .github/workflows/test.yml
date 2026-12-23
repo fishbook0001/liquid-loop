@@ -35,9 +35,11 @@ jobs:
         run: ruff check --config pyproject.toml liquid_loop tests --statistics
 
       # ── 观测项：B 级 backlog（E501/UP/I001/SIM…）非阻断 ──────────────
+      #    ruff 的 --statistics 与 --diff 不能同时使用；当前 pyproject 仅启用 A 级，
+      #    这里保留统计输出。需要查看自动修复 diff 时单独运行 --diff。
       - name: ruff B 级 backlog (non-blocking)
         continue-on-error: true
-        run: ruff check --config pyproject.toml liquid_loop tests --statistics --diff
+        run: ruff check --config pyproject.toml liquid_loop tests --statistics
 
       # ── 阻断项：测试 ────────────────────────────────────────────────
       - name: pytest (blocking)
