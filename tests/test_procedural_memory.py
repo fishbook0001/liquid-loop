@@ -205,3 +205,29 @@ def test_promote_non_irreversible_rejected(reg):
     rep = reg.promote("pn1", by="human")
     assert rep["ok"] is False
     assert reg._items["pn1"].gate_status == "canary"
+
+
+def test_structure_profile_derived_without_changing_gates(reg):
+    """结构画像只读派生：不改准入分、状态或召回判定。"""
+    rep = reg.admit(
+        "sp1",
+        ["deploy", "web"],
+        "run deploy.sh --env prod",
+        evidence="returns rows; writes schema",
+        contract={"inputs": ["env"], "outputs": ["rows", "schema"]},
+    )
+    pm = reg._items["sp1"]
+    profile = pm.structure_profile
+
+    assert profile["position"]["layer"] == "procedural_memory"
+    assert profile["position"]["status"] == rep["gate_status"]
+    assert profile["force"]["tag_count"] == 2
+    assert profile["force"]["relation_count"] == 0
+    assert profile["force"]["contract_outputs"] == ["rows", "schema"]
+    assert profile["interest"]["evidence_present"] is True
+    assert profile["cost"]["contract_output_gap"] == 0
+    assert profile["notes"]["classification"] == "derived_read_only"
+
+    # shadow 尚未达到可召回条件；画像只随持久化条目输出，不改变召回门槛。
+    assert reg.recall_for_task("deploy web", top_k=1) == []
+    assert pm.as_dict()["structure_profile"]["position"]["skill_id"] == "sp1"

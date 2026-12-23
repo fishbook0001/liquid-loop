@@ -82,6 +82,42 @@ class ProceduralMemory:
         return self.success_count / self.use_count
 
     @property
+    def structure_profile(self) -> dict:
+        """派生只读结构画像：位次、合力、利益与维持成本。
+
+        不参与功能/契约/回归门、晋级状态或召回排序；只把既有标签、关系、
+        契约、证据和使用记录整理成可审计视图。
+        """
+        outputs = list(self.contract.get("outputs", []) or []) if isinstance(self.contract, dict) else []
+        covered = sum(1 for output in outputs if output and output in (self.evidence or ""))
+        return {
+            "position": {
+                "layer": "procedural_memory",
+                "skill_id": self.skill_id,
+                "status": self.gate_status,
+            },
+            "force": {
+                "tag_count": len(self.task_tags),
+                "relation_count": len(self.relations),
+                "contract_outputs": outputs,
+            },
+            "interest": {
+                "evidence_present": bool(self.evidence),
+                "use_count": self.use_count,
+                "success_rate": round(self.success_rate, 3),
+            },
+            "cost": {
+                "contract_output_count": len(outputs),
+                "contract_output_gap": max(0, len(outputs) - covered),
+            },
+            "notes": {
+                "classification": "derived_read_only",
+                "mutates_gates": False,
+                "mutates_recall": False,
+            },
+        }
+
+    @property
     def usable(self) -> bool:
         """是否可被任务召回（降级/待审不可召回）。"""
         return self.gate_status in ("active", "canary")
@@ -100,6 +136,7 @@ class ProceduralMemory:
             "success_rate": round(self.success_rate, 3),
             "contract": self.contract,
             "relations": [dict(r) for r in self.relations if isinstance(r, dict)],
+            "structure_profile": self.structure_profile,
             "irreversible": self.irreversible,
             "requires_human": self.requires_human,
             "created_at": self.created_at,
