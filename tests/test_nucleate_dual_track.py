@@ -121,8 +121,8 @@ def test_source_tier_defaults_inherit_and_roundtrip(tmp_path):
     anchor = st.add_anchor("T")
     ev1 = st.add_evidence(anchor, "用户偏好简洁", agent_id="doubao", user_owned=True,
                           source_ref="user_input")
-    ev2 = st.add_evidence(anchor, "用户偏好简洁", agent_id="doubao", user_owned=True,
-                          source_ref="user_input")
+    st.add_evidence(anchor, "用户偏好简洁", agent_id="doubao", user_owned=True,
+                    source_ref="user_input")
     assert ev1.source_tier == "user"
     assert ev1.source_ref == "user_input"
     assert ev1.source_agent_id == "doubao"

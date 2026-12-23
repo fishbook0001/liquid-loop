@@ -16,7 +16,7 @@ from liquid_loop_orchestrator.intent_worker import (
     build_readonly_file_contract,
     contract_fingerprint,
 )
-from liquid_loop_orchestrator.orchestrator import MAX_ATTEMPTS, OrchestratorCore
+from liquid_loop_orchestrator.orchestrator import MAX_ATTEMPTS
 
 
 def _write_file(root: Path, name: str = "hello.txt", content: str = "READOK-marker") -> Path:
@@ -216,7 +216,7 @@ def test_restart_recovery_marks_interrupted_and_preserves_pending(tmp_path: Path
 
     # 任务 B：尚未派发（pending）。
     c_b = build_readonly_file_contract(path="b.txt", workspace_root=tmp_path)
-    t_b = worker.oc.enqueue(c_b)
+    worker.oc.enqueue(c_b)
 
     # 任务 C：已完成（done），不得被恢复逻辑改动。
     c_c = build_readonly_file_contract(path="c.txt", workspace_root=tmp_path)

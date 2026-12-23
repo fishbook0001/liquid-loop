@@ -9,8 +9,6 @@ import json
 import time
 from pathlib import Path
 
-import pytest
-
 from liquid_loop_orchestrator.bash_adapter import (
     BashApprovalGate,
     BashAuditLog,
