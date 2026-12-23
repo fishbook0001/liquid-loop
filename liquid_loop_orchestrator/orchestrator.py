@@ -20,6 +20,7 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable, Optional
 
 from liquid_loop.session import (
@@ -102,12 +103,15 @@ class OrchestratorCore:
         acceptance: Optional[AcceptanceGate] = None,
         session_root: Optional[str] = None,
         goal_tracker: Optional[GoalTracker] = None,
+        max_attempts: int = MAX_ATTEMPTS,
     ):
         self.safety = safety or SafetyBrake()
         self.load = load or LoadController()
         self.acceptance = acceptance or AcceptanceGate()
-        self.session_root = session_root            # 非 None → 任务状态落盘（复用 session.py）
+        # 非 None → 任务状态落盘（复用 session.py）；统一 Path，避免 str / Path 拼接失败。
+        self.session_root = Path(session_root) if session_root else None
         self.goal_tracker = goal_tracker
+        self.max_attempts = max(1, int(max_attempts))
         self.tasks: dict[str, OrchestratorTask] = {}
         self._bid_provider: Optional[Callable[[OrchestratorTask], list]] = None
 
@@ -296,13 +300,103 @@ class OrchestratorCore:
     # ── 失败重拍卖（attempt 上限）─────────────────────────────────
     def retry(self, task_id: str) -> OrchestratorTask:
         task = self._require(task_id)
-        if task.attempt >= MAX_ATTEMPTS:
+        if task.attempt >= self.max_attempts:
             task.status = "failed"
             task.error = "max_attempts"
             self._persist(task)
             return task
         task.status = "pending"
         return self.dispatch(task_id)
+
+    # ── 执行态标记 / 执行异常失败（worker 回写用）─────────────────
+    def mark_running(self, task_id: str) -> OrchestratorTask:
+        """assigned → running；已在终态或其他态时不回退状态。"""
+        task = self._require(task_id)
+        if task.status in ("assigned", "running"):
+            task.status = "running"
+            self._persist(task)
+        return task
+
+    def fail(self, task_id: str, error: str, *, code: str = "executor_error") -> OrchestratorTask:
+        """执行器异常/拦截回写失败。done 为终态，不得被失败回写覆盖。"""
+        task = self._require(task_id)
+        if task.status == "done":
+            return task
+        task.status = "failed"
+        task.error = f"{code}: {error}" if error else code
+        task.decision.setdefault("execution", {})["last_error"] = task.error
+        self._persist(task)
+        return task
+
+    # ── 重启恢复：扫描持久化任务，统一不安全重放边界 ───────────────
+    def recover_interrupted(
+        self,
+        *,
+        interrupted_statuses: tuple[str, ...] = ("assigned", "running"),
+    ) -> dict[str, Any]:
+        """重启后扫描 ``session_root/.liquid/sessions`` 的检查点。
+
+        安全默认（当前最小机制）：
+        - ``assigned``/``running`` 是“已派发/执行中”的任务，执行器是否产生副作用、
+          是否幂等均无持久化保证，**不自动重放**；统一置 ``failed`` 并标注
+          ``interrupted_restart``，由调用方在确认安全后显式 ``retry``。
+        - ``pending`` 保留（尚未派发，worker 可直接继续）；``awaiting_confirm`` 保留
+          （仍在等人工）；``done``/``failed``/``aborted`` 为终态，不动。
+        - 扫描到的检查点载入内存（不覆盖本进程已更新的同 id 任务）。
+
+        返回分类计数与被标记任务 id 列表。无 session_root 时返回全零摘要。
+        """
+        summary: dict[str, Any] = {
+            "scanned": 0,
+            "loaded": 0,
+            "interrupted": [],
+            "pending": 0,
+            "awaiting_confirm": 0,
+            "done": 0,
+            "failed": 0,
+            "aborted": 0,
+            "other": 0,
+        }
+        if not self.session_root:
+            return summary
+        sdir = Path(self.session_root) / ".liquid" / "sessions"
+        if not sdir.exists():
+            return summary
+        for path in sorted(sdir.glob("*.json")):
+            summary["scanned"] += 1
+            try:
+                st = load_session(path.stem, root=self.session_root)
+                if st is None or not isinstance(st.checkpoint, dict):
+                    continue
+                task = OrchestratorTask.from_dict(st.checkpoint)
+            except Exception:
+                continue  # 损坏检查点跳过，不阻断其余恢复
+            if not task.task_id:
+                continue
+            if task.task_id not in self.tasks:
+                self.tasks[task.task_id] = task
+                summary["loaded"] += 1
+            else:
+                task = self.tasks[task.task_id]  # 本进程更新优先
+            if task.status in interrupted_statuses:
+                task.status = "failed"
+                task.error = "interrupted_restart: 进程重启时任务处于执行中，未自动重放；确认安全后显式 retry"
+                task.decision.setdefault("recovery", {})["interrupted_at_restart"] = True
+                self._persist(task)
+                summary["interrupted"].append(task.task_id)
+            elif task.status == "pending":
+                summary["pending"] += 1
+            elif task.status == "awaiting_confirm":
+                summary["awaiting_confirm"] += 1
+            elif task.status == "done":
+                summary["done"] += 1
+            elif task.status == "failed":
+                summary["failed"] += 1
+            elif task.status == "aborted":
+                summary["aborted"] += 1
+            else:
+                summary["other"] += 1
+        return summary
 
     # ── 中止（复用 session.mark_abort）────────────────────────────
     def abort(self, task_id: str, missing_tool_results: Optional[list] = None) -> OrchestratorTask:

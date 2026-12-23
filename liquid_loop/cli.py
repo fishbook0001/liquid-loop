@@ -1688,6 +1688,141 @@ def junshi_freehand(task, base_url, model, api_key, session_dir, workdir, window
                            ensure_ascii=False, indent=2))
 
 
+@main.command("intent-run")
+@click.option("--read-file", "read_file", default="",
+              help="只读读取的工作区内文件路径（结构化参数，禁止自由 shell）")
+@click.option("--workspace-root", "workspace_root", required=True,
+              help="允许读取的工作区根目录；路径逃逸会被拦截")
+@click.option("--text", default="", help="任务目标描述（可选，默认按读取文件生成）")
+@click.option("--expect-contains", "expect_contains", default="",
+              help="验收要求结果包含的文本片段（可选）")
+@click.option("--state-dir", "state_dir", default="",
+              help="编排状态持久化目录，默认 <workspace>/.liquid/intent-worker")
+@click.option("--audit-log", "audit_log", default="",
+              help="worker JSONL 审计路径，默认 <state-dir>/intent-audit.jsonl")
+@click.option("--max-attempts", type=int, default=3, show_default=True,
+              help="失败重试上限（编排器 MAX_ATTEMPTS）")
+@click.option("--agent-id", "agent_id", default="local-intent-worker",
+              help="执行身份 id（需通过身份校验）")
+@click.option("--dry-run", is_flag=True, help="只打印契约与验收标准，不入队不执行")
+def intent_run(read_file, workspace_root, text, expect_contains, state_dir,
+               audit_log, max_attempts, agent_id, dry_run):
+    """一次性只读任务 worker：入队 → 预检 → 受控只读执行 → 验收回写。
+
+    当前仅支持 ``ltd_file_read`` 有界只读任务；非 read 授权、写类/代码执行工具
+    在执行前被拒绝。默认不做任何 bash 执行。
+    """
+    import hashlib as _hashlib
+    import json as _json
+    from pathlib import Path as _Path
+    from .identity import require_agent_id
+    from liquid_loop_orchestrator.intent_worker import (
+        build_readonly_file_contract,
+        IntentWorker,
+    )
+
+    try:
+        agent_id = require_agent_id(agent_id, where="intent-run")
+    except Exception as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if not read_file:
+        raise click.ClickException(
+            "--read-file 必填：当前一次性 worker 仅支持有界只读文件读取；"
+            "自由文本规划需带显式结构化工具参数（见 intent_worker）"
+        )
+
+    root = _Path(workspace_root).expanduser().resolve()
+    state = _Path(state_dir).expanduser() if state_dir else root / ".liquid" / "intent-worker"
+    audit = _Path(audit_log).expanduser() if audit_log else state / "intent-audit.jsonl"
+
+    contract = build_readonly_file_contract(
+        path=read_file,
+        workspace_root=root,
+        goal=text,
+        expect_contains=expect_contains,
+        agent_id=agent_id,
+    )
+    contract_hash = _hashlib.sha256(
+        _json.dumps(contract.to_dict(), sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()[:16]
+    if dry_run:
+        click.echo(_json.dumps({
+            "dry_run": True,
+            "contract": contract.to_dict(),
+            "contract_hash": contract_hash,
+            "state_dir": str(state),
+            "audit_log": str(audit),
+        }, ensure_ascii=False, indent=2))
+        return
+
+    worker = IntentWorker(
+        workspace_root=root,
+        session_root=state,
+        audit_path=audit,
+        max_attempts=max_attempts,
+    )
+    outcome = worker.run_contract(contract)
+    click.echo(_json.dumps(outcome, ensure_ascii=False, indent=2, default=str))
+    if outcome.get("status") != "done":
+        raise click.ClickException(
+            f"intent task not done: {outcome.get('status')} {outcome.get('error') or ''}".strip()
+        )
+
+
+@main.command("intent-bash")
+@click.option("--command", required=True, help="要执行的 shell 命令")
+@click.option("--workdir", default="", help="工作目录，默认当前目录")
+@click.option("--allow", "allow", multiple=True,
+              help="允许的 bash 前缀规则；可重复传入（与 freehand 同一套匹配）")
+@click.option("--approval-mode", type=click.Choice(["deny", "allowlist", "prompt"]),
+              default="deny", show_default=True,
+              help="deny/allowlist=仅白名单；prompt=TTY 显式审批，非 TTY 与超时 fail-closed")
+@click.option("--approval-timeout", type=float, default=30.0, show_default=True,
+              help="prompt 模式等待审批秒数")
+@click.option("--task-id", "task_id", default="cli-one-shot",
+              help="绑定审批票据的任务 id")
+@click.option("--state-dir", "state_dir", default="",
+              help="审计目录，默认 ./.liquid/intent-bash")
+@click.option("--audit-log", "audit_log", default="",
+              help="JSONL 审计路径，默认 <state-dir>/bash-audit.jsonl")
+def intent_bash(command, workdir, allow, approval_mode, approval_timeout,
+                task_id, state_dir, audit_log):
+    """一次性受控 bash 执行：默认拒绝，白名单或显式审批通过才运行，全程审计。
+
+    不启动常驻服务、不接入 launchd；命令在显式指定的 workdir 下以独立进程组执行，
+    超时杀整个进程组。
+    """
+    import json as _json
+    from pathlib import Path as _Path
+    from liquid_loop_orchestrator.bash_adapter import BashExecutor
+
+    if approval_timeout <= 0:
+        raise click.ClickException("--approval-timeout must be > 0")
+
+    cwd = _Path(workdir).expanduser().resolve() if workdir else _Path.cwd()
+    state = _Path(state_dir).expanduser() if state_dir else _Path.cwd() / ".liquid" / "intent-bash"
+    audit = _Path(audit_log).expanduser() if audit_log else state / "bash-audit.jsonl"
+
+    approver = None
+    if approval_mode == "prompt":
+        approver = build_bash_approval_callback("prompt", timeout_s=approval_timeout)
+        if approver is None:
+            raise click.ClickException("prompt approval unavailable in this environment")
+
+    executor = BashExecutor(
+        workdir=cwd,
+        allowlist=list(allow),
+        approver=approver,
+        approval_timeout_s=None,  # 内置 TTY 回调自行处理 select 超时
+        audit_path=audit,
+    )
+    result = executor.execute(command, task_id=task_id)
+    click.echo(_json.dumps(result, ensure_ascii=False, indent=2, default=str))
+    if not result.get("ok"):
+        raise click.ClickException(f"bash not executed: {result.get('error')}")
+
+
 @main.command("junshi-failure-audit")
 @click.option("--success", required=True, help="完整成功轨迹 JSON 数组")
 @click.option("--failure", required=True, help="压缩失败轨迹 JSON 数组")
