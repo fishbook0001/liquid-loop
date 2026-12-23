@@ -236,7 +236,7 @@ def evaluate(entry: dict) -> str:
     return "keep"
 
 
-def apply_decision(entry: dict, decision: str) -> str:
+def apply_decision(entry: dict[str, str], decision: str) -> str:
     """执行状态迁移，返回迁移后的状态。"""
     if decision == "promote":
         entry["status"] = STABLE

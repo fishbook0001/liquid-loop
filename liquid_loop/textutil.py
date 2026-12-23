@@ -57,7 +57,8 @@ def _get_version() -> str:
     pyproject = Path(__file__).parent.parent / "pyproject.toml"
     if pyproject.exists():
         data = tomllib.loads(pyproject.read_text())
-        return data.get("project", {}).get("version", "2.5.6")
+        version: str = data.get("project", {}).get("version", "2.5.6")
+        return version
     return "2.5.6"
 
 def _tokenize(text: str) -> list[str]:
@@ -98,7 +99,8 @@ def _keyword_overlap(a: str, b: str, cache: dict | None = None) -> float:
         h1, h2 = hashlib.md5(a.encode()).hexdigest()[:8], hashlib.md5(b.encode()).hexdigest()[:8]
         key = f"{min(h1,h2)}:{max(h1,h2)}"  # str key，JSON 兼容
         if key in cache:
-            return cache[key]
+            cached: float = cache[key]
+            return cached
     tokens1 = set(re.findall(r"[一-鿿]|[a-zA-Z0-9]+", a.lower()))
     tokens2 = set(re.findall(r"[一-鿿]|[a-zA-Z0-9]+", b.lower()))
     if not tokens1 or not tokens2:
@@ -132,7 +134,8 @@ def _dissolve_votes_path(root: Path) -> Path:
 def _load_dissolve_votes(root: Path) -> dict:
     p = _dissolve_votes_path(root)
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        data: dict = json.loads(p.read_text(encoding="utf-8"))
+        return data
     except Exception:
         return {}
 

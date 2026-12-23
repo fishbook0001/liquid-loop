@@ -101,7 +101,8 @@ def _sign_test_p(pos: int, n: int) -> float:
     """单侧精确符号检验：P(X >= pos | H0: p=0.5)。"""
     if n <= 0:
         return 1.0
-    return sum(math.comb(n, k) for k in range(pos, n + 1)) / (2 ** n)
+    result: float = sum(math.comb(n, k) for k in range(pos, n + 1)) / (2 ** n)
+    return result
 
 
 def pair_arms(cases: Iterable[Any],

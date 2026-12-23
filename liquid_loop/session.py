@@ -47,9 +47,9 @@ class SessionState:
     def __init__(self, session_id: str, status: str = "running"):
         self.session_id = session_id
         self.status = status  # running | aborted | done
-        self.tool_calls = []            # 已发起的 tool call 记录
-        self.missing_tool_results = []  # 崩溃/abort 时缺失的 tool result（待补齐）
-        self.checkpoint = {}            # 任意可序列化检查点
+        self.tool_calls: list[dict] = []            # 已发起的 tool call 记录
+        self.missing_tool_results: list[dict] = []  # 崩溃/abort 时缺失的 tool result（待补齐）
+        self.checkpoint: dict = {}                  # 任意可序列化检查点
         self.updated_at = _now()
 
     def to_dict(self) -> dict:

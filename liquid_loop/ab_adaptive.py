@@ -32,7 +32,8 @@ def binom_sf(k: int, n: int, p: float = 0.5) -> float:
         return 0.0
     if p != 0.5:
         return _binom_sf_general(k, n, p)
-    return sum(math.comb(n, i) for i in range(k, n + 1)) / (2 ** n)
+    result: float = sum(math.comb(n, i) for i in range(k, n + 1)) / (2 ** n)
+    return result
 
 
 def _binom_sf_general(k: int, n: int, p: float) -> float:

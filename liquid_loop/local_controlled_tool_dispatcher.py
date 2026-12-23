@@ -279,7 +279,7 @@ class LocalControlledToolDispatcher:
                 return self._blocked(tool_name, "approval denied by injected gate")
 
         try:
-            outcome = handler(normalized)
+            outcome: dict[str, Any] = handler(normalized)
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             return self._blocked(tool_name, str(exc))
 

@@ -352,7 +352,8 @@ def save(state: WorkspaceState, workspace_root: Path):
     state.evict_expired()  # 蒸馏 #202：落盘前回收过期临时记忆（集中清理点，向后兼容）
     # 08-18 工程化修复：归档压实——archived 证据迁出主 state.json 至 archive.jsonl，
     # 活跃集只保留非归档证据（缓解全量 load/save 膨胀；recall 侧 A1 已排除 archived）。
-    _active, _archived = [], []
+    _active: list[Evidence] = []
+    _archived: list[Evidence] = []
     for e in state.evidences:
         (_archived if getattr(e, "archived", False) else _active).append(e)
     if _archived:

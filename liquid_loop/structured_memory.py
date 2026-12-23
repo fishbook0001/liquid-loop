@@ -125,7 +125,7 @@ class StructuredMemory:
         }
 
     def _anchors(self, event: dict) -> list[str]:
-        out = []
+        out: list[str] = []
         for bucket in ("facts", "interactions"):
             for u in event.get(bucket) or []:
                 if isinstance(u, dict):
@@ -157,7 +157,8 @@ class StructuredMemory:
             for a in ev.get("anchors") or []:
                 groups.setdefault(a, []).append(ev)
 
-        made, used = [], set()
+        made: list[dict] = []
+        used: set[str] = set()
         for anchor, evs in sorted(groups.items(), key=lambda kv: -len(kv[1])):
             fresh = [e for e in evs if e["id"] not in used]
             if len(fresh) < 2:

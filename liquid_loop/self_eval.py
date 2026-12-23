@@ -71,7 +71,8 @@ def _dist_of(s: str) -> dict:
 
 def string_divergence(a: str, b: str, beta: float = 0.5) -> float:
     """两条答案字符串间的 token 分布散度（U-OPSD D_β 的字符串级落地）。"""
-    return diverg_beta(_dist_of(a), _dist_of(b), beta)
+    result: float = diverg_beta(_dist_of(a), _dist_of(b), beta)
+    return result
 
 
 def consensus_self_check(answers, tau: float = 0.5, beta: float = 0.5) -> dict:

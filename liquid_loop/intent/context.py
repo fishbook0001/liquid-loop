@@ -269,10 +269,12 @@ def nearest_entity(text: str, marker: str, spans=None) -> str:
         return ""
     at = text.find(marker)
     if at < 0:
-        return spans[-1][0]
+        first_entity: str = spans[-1][0]
+        return first_entity
     after = [(s, p) for s, p in spans if p >= at]
     if after:
-        return after[0][0]
+        after_entity: str = after[0][0]
+        return after_entity
     before = [(s, p) for s, p in spans if p < at]
     return before[-1][0] if before else ""
 

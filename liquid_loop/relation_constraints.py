@@ -56,12 +56,12 @@ def get_relation_axioms(relation_name: str) -> tuple:
 
 def is_symmetric(relation_name: str) -> bool:
     """查询关系公理中的对称性标记。"""
-    return get_relation_axioms(relation_name)[0]
+    return bool(get_relation_axioms(relation_name)[0])
 
 
 def is_transitive(relation_name: str) -> bool:
     """查询关系公理中的传递性标记。"""
-    return get_relation_axioms(relation_name)[1]
+    return bool(get_relation_axioms(relation_name)[1])
 
 
 def get_inverse(relation_name: str) -> str:
@@ -88,7 +88,7 @@ def infer_transitive(relations: list) -> list:
     """根据传递公理，为现有关系生成传递闭包建议。
     仅返回建议，不修改原始数据。
     """
-    adj = {}
+    adj: dict[str, list[tuple[str, str]]] = {}
     for r in relations:
         if is_transitive(r.relation_type):
             adj.setdefault(r.source_id, []).append((r.target_id, r.relation_type))

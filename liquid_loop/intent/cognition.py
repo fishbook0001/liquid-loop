@@ -90,7 +90,7 @@ def bind(sig: Signals, candidates: list) -> list:
     return out
 
 
-def margin(bindings: list) -> float:
+def margin(bindings: list[Binding]) -> float:
     """第一与第二候选的分差。分差过小说明有歧义，分析层据此拒绝破坏性动作。"""
     if len(bindings) < 2:
         return bindings[0].score if bindings else 0.0
